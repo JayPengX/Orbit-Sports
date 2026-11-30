@@ -20,6 +20,20 @@ import { fold } from './text.mjs';
 //        made the NBA asks, its 300, 82 and 125 a season), 'pa' (3.1 plate
 //        appearances a team game), 'ip' (an inning a team game), none: all.
 export const ATHLETE_STATS = {
+  // The NFL's (11-26), ESPN's byathlete categories as the NBA's: yards and touchdowns, a season's totals.
+  football: [
+    ['passYds', 'passing', 'passingYards', '傳球碼數', 'Passing yards', 'n'],
+    ['passTd', 'passing', 'passingTouchdowns', '傳球達陣', 'Passing TDs', 'n'],
+    ['qbr', 'passing', 'QBR', '四分衛評分', 'QBR', 'one', 'pass'],
+    ['rushYds', 'rushing', 'rushingYards', '跑陣碼數', 'Rushing yards', 'n'],
+    ['rushTd', 'rushing', 'rushingTouchdowns', '跑陣達陣', 'Rushing TDs', 'n'],
+    ['rec', 'receiving', 'receptions', '接球次數', 'Receptions', 'n'],
+    ['recYds', 'receiving', 'receivingYards', '接球碼數', 'Receiving yards', 'n'],
+    ['recTd', 'receiving', 'receivingTouchdowns', '接球達陣', 'Receiving TDs', 'n'],
+    ['tackles', 'defensive', 'totalTackles', '擒抱', 'Tackles', 'n'],
+    ['sacks', 'defensive', 'sacks', '擒殺', 'Sacks', 'one'],
+    ['int', 'defensiveinterceptions', 'interceptions', '抄截', 'Interceptions', 'n']
+  ],
   basketball: [
     ['pts', 'offensive', 'avgPoints', '得分', 'Points', 'pg', 'games'],
     ['reb', 'general', 'avgRebounds', '籃板', 'Rebounds', 'pg', 'games'],
@@ -65,7 +79,7 @@ const ESPN_SOCCER = [
   ['goalsLeaders', '進球', 'Goals'],
   ['assistsLeaders', '助攻', 'Assists']
 ];
-export const LEADER_STATS = { basketball: ATHLETE_STATS.basketball, baseball: ATHLETE_STATS.baseball, soccer: ESPN_SOCCER };
+export const LEADER_STATS = { basketball: ATHLETE_STATS.basketball, baseball: ATHLETE_STATS.baseball, football: ATHLETE_STATS.football, soccer: ESPN_SOCCER };
 // How many a league's list ranks.
 export const LEAGUE_TOP = 100;
 // (Racing's from Jolpica: F1 alone.)
@@ -153,6 +167,8 @@ function qualifier(players, share = 1) {
     const b = p.by.batting || {};
     const pi = p.by.pitching || {};
     if (who === 'games') return (Number(g.gamesPlayed) || 0) >= games.general * 0.7 * share;
+    // (The NFL's passers: 14 throws a team game, as its own leaders count them.)
+    if (who === 'pass') return (Number(p.by.passing?.passingAttempts) || 0) >= 14 * games.general * share;
     if (who === 'fg') return (Number(o.fieldGoalsMade) || 0) >= nba(300);
     if (who === '3p') return (Number(o.threePointFieldGoalsMade) || 0) >= nba(82);
     if (who === 'ft') return (Number(o.freeThrowsMade) || 0) >= nba(125);
@@ -397,7 +413,7 @@ export function parseF1Leaders(pages, poles, drivers = []) {
 // team page each stat's top three of the club's own. Both through the proxy,
 // trimmed (fotmob-page, fotmob-stat). ESPN's two lists are what's left when
 // FotMob can't be read.
-export const FOTMOB_LEAGUE = { epl: 47, bundesliga: 54, seriea: 55, ligue1: 53, mls: 130, ucl: 42, uel: 73, uecl: 10216, facup: 132, scotland: 64, nationsleague: 9806 };
+export const FOTMOB_LEAGUE = { epl: 47, laliga: 87, bundesliga: 54, seriea: 55, ligue1: 53, mls: 130, ucl: 42, uel: 73, uecl: 10216, facup: 132, scotland: 64, nationsleague: 9806 };
 export const fotmobLeagueUrl = league => (FOTMOB_LEAGUE[league] ? `https://www.fotmob.com/api/data/leagues?id=${FOTMOB_LEAGUE[league]}` : null);
 export const fotmobTeamUrl = id => `https://www.fotmob.com/api/data/teams?id=${encodeURIComponent(id)}`;
 // A club's own league that Orbit Sports doesn't follow (one opened from a

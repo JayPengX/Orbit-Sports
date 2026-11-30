@@ -1895,6 +1895,7 @@ export const STANDING_COLUMNS = {
   soccer: ['GP', 'W', 'D', 'L', 'GD', 'P', 'GAP'],
   baseball: ['W', 'L', 'PCT', 'GB', 'STRK'],
   basketball: ['W', 'L', 'PCT', 'GB', 'STRK'],
+  football: ['W', 'L', 'T', 'PCT', 'DIFF', 'STRK'],
   racing: ['W', 'POD', 'PTS', 'GAP']
 };
 // The columns that matter most on a narrow screen.
@@ -1902,6 +1903,7 @@ export const COMPACT_COLUMNS = {
   soccer: ['GP', 'GD', 'P', 'GAP'],
   baseball: ['W', 'L', 'PCT', 'GB'],
   basketball: ['W', 'L', 'PCT', 'GB'],
+  football: ['W', 'L', 'PCT'],
   racing: ['PTS', 'GAP']
 };
 

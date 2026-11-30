@@ -36,6 +36,10 @@ export const TIEBREAKS = {
   nba: { steps: ['h2h'], zh: '勝率 › 對戰 › 分區冠軍 › 分區戰績', en: 'Win % › H2H › Div. leader › Div. record' },
   mlb: { steps: ['h2h'], zh: '勝率 › 對戰 › 分區內 › 聯盟內戰績', en: 'Win % › H2H › In division › In league' },
   cpbl: { steps: ['h2h'], zh: '勝率 › 對戰 › 得失分差', en: 'Win % › H2H › Run diff.' },
+  // (11-26: LaLiga by the games between them first, the NFL and TPBL as their own rules.)
+  laliga: { steps: ['h2h'], zh: '積分 › 對戰 › 淨勝球 › 進球', en: 'Pts › H2H › GD › Goals' },
+  nfl: { steps: ['h2h'], zh: '勝率 › 對戰 › 分區戰績 › 共同對手', en: 'Win % › H2H › Div. record › Common games' },
+  tpbl: { steps: ['h2h'], zh: '勝率 › 對戰 › 對戰得失分', en: 'Win % › H2H › H2H points' },
   f1: { steps: ['wins'], zh: '積分 › 冠軍數 › 亞軍數', en: 'Pts › Wins › 2nds' }
 };
 // The numbers a table re-sorts by after finals it hasn't counted (the

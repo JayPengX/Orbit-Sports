@@ -31,6 +31,12 @@ export const FORMATS = {
       RD16: leagues2(g).flatMap(rows => [{ ...waits(rows, 1, ''), seeds: [1, 8], labels: ['', '附加賽'] }, pair(rows, 4, 5), pair(rows, 3, 6), { ...waits(rows, 2, '7/8'), seeds: [2, 7] }])
     })
   },
+  // The NFL's (11-26): each conference's 7 seeds, 2 v 7, 3 v 6, 4 v 5, the 1 seed waiting for the
+  // lowest left; then the conference finals and the Super Bowl (ESPN's notes as keys, kit knockoutRound).
+  nfl: {
+    rounds: [R('wildcard', '外卡賽', 'Wild Card', 6), R('divisional', '分區賽', 'Divisional', 4), R('conference', '聯會冠軍賽', 'Conference', 2), R('superbowl', '超級盃', 'Super Bowl', 1)],
+    project: g => leagues2(g).reduce((o, rows) => ({ wildcard: [...(o.wildcard || []), pair(rows, 2, 7), pair(rows, 3, 6), pair(rows, 4, 5)], divisional: [...(o.divisional || []), waits(rows, 1, '最低種子')] }), {})
+  },
   mls: {
     rounds: [R('wildcard', '外卡賽', 'Wild Card', 2), R('round-one', '首輪', 'Round One', 8), R('conf-semis', '分區準決賽', 'Conf. Semifinals', 4), R('conf-finals', '分區冠軍賽', 'Conf. Finals', 2), R('final', 'MLS 盃決賽', 'MLS Cup', 1)],
     // MLS's own round dates, set before the sides are (Jay 2026-11-01: "is
@@ -111,7 +117,7 @@ const leagues2 = groups => bySeed(groups).filter(g => g.rows?.length >= 6).slice
 // the games each is ahead of (+) or behind the last wild card. And the
 // divisions' own rows marked the same (a bar: 分區第一, 外卡).
 // MLB's: 3 division leaders, 3 wild cards a league.
-const PICTURE = { mlb: { leaders: 3, cards: 3, more: 3 } };
+const PICTURE = { mlb: { leaders: 3, cards: 3, more: 3 }, nfl: { leaders: 4, cards: 3, more: 3 } };
 export const PICTURE_COLOR = { lead: '#81D6AC', card: '#6CA6F0' };
 export function seedPicture(groups, league, lang = 'zh') {
   const f = PICTURE[league];
@@ -132,7 +138,7 @@ export function seedPicture(groups, league, lang = 'zh') {
         const GB = i < f.leaders ? '' : i === seeds - 1 || gb === 0 ? '-' : gb < 0 ? `+${half(-gb)}` : half(gb);
         return { ...marked(r), stats: { ...r.stats, GB } };
       });
-      const name = en ? `${g.name} playoff picture` : `${{ 'American League': '美聯', 'National League': '國聯' }[g.name] || g.name}季後賽席次`;
+      const name = en ? `${g.name} playoff picture` : `${{ 'American League': '美聯', 'National League': '國聯', 'American Football Conference': '美聯', 'National Football Conference': '國聯', AFC: '美聯', NFC: '國聯' }[g.name] || g.name}季後賽席次`;
       return { name, en: g.name, rows, picture: true };
     });
   return { picture, divisions };

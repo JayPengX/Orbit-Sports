@@ -797,6 +797,16 @@ async function readDay(leagues, date, { current = false, night = false, pages = 
   // Only the leagues whose own kept days hold it (home's reach is every
   // league's together: a day of UECL's last season isn't asked of NBA).
   leagues = leagues.filter(k => within(date, leagueBounds(k)) && (!pages || pages.has(k)));
+  // (A league not theirs with no game that day or the next by its game days, once known: not
+  // read. Every league asked on every day made the first screen wait on pages of nothing, slower
+  // with each league added, Jay 11-27.)
+  if (!pages) {
+    const mine = new Set(pickLeagues());
+    leagues = leagues.filter(k => {
+      const days = mine.has(k) || !LEAGUES[k].espn ? null : leagueDays(k);
+      return !days || days.has(date) || days.has(addDays(date, 1)) || days.has(addDays(date, -1));
+    });
+  }
   const dates = espnDaysOf(date);
   const isToday = date === today();
   // A league that couldn't be read is counted, never taken for "no games";
@@ -5519,6 +5529,9 @@ async function boot() {
   window.__bootStep?.(t('loadingPicks'), 0.94);
   await homeReady(until);
   $('loading').hidden = true;
+  // (Every league's game days, once 首頁 is up: what the next days' reads skip by, readDay. Kept on
+  // the phone, they're there from the start the next time it's opened.)
+  setTimeout(() => Object.keys(LEAGUES).filter(k => LEAGUES[k].espn).forEach(k => leagueDays(k)), 1500);
   // The sheets' code once 首頁 is up (a tap on a game opens at once), not
   // ahead of the day's games on a slow link.
   sheets().catch(() => {});

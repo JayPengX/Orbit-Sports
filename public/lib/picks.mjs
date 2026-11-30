@@ -382,7 +382,7 @@ export function clash(x, y) {
 // prices), the clubs people tune in for, when it's on in Taiwan, and how
 // it's going if it's on. What the person opens still counts (their own
 // taste across sports), a little.
-export const PRESTIGE = { ucl: 0.5, epl: 0.45, nba: 0.45, mlb: 0.4, f1: 0.4, cpbl: 0.35, bundesliga: 0.3, seriea: 0.3, ligue1: 0.22, uel: 0.25, facup: 0.25, nationsleague: 0.2, mls: 0.12, uecl: 0.12, scotland: 0.08 };
+export const PRESTIGE = { ucl: 0.5, epl: 0.45, nba: 0.45, mlb: 0.4, f1: 0.4, cpbl: 0.35, bundesliga: 0.3, seriea: 0.3, ligue1: 0.22, uel: 0.25, facup: 0.25, nationsleague: 0.2, mls: 0.12, uecl: 0.12, scotland: 0.08, laliga: 0.35, nfl: 0.3, tpbl: 0.25 };
 // Filling takes every free hour: the best game there is in it, however
 // small (Jay 2026-11-03: "when I mean fill it should literally fill it").
 export const FILL_MIN = -Infinity;
