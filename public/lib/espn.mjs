@@ -823,8 +823,8 @@ export function parseAsia(games, league, lang = detectLocale()) {
       short: lang === 'en' ? x.en : teamNameZh(play, x.en)?.short || x.short || x.zh,
       en: x.en,
       abbr: x.en.slice(0, 3).toUpperCase(),
-      // (A league's own list may carry the logo: TPBL's.)
-      logo: x.logo || teamBadge(play, x.en),
+      // (The kit's first: TPBL's own addresses turn other sites away.)
+      logo: teamBadge(play, x.en) || x.logo,
       color: null,
       score: score ?? '',
       winner: done && score != null && other != null && score > other,
