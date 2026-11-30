@@ -1720,7 +1720,8 @@ span.hero-team { cursor: default; }
 .zone-key.out-key b { font-weight: 600; color: var(--q-text); opacity: 0.45; }
 .zone-lead { color: var(--q-muted); margin-right: -6px; }
 .zone-legend { flex-direction: column; align-items: flex-start; }
-.zone-row { display: flex; flex-wrap: nowrap; gap: 6px 14px; align-items: center; }
+/* (Wrapped, Jay 11-30: the Champions League's four keys ran past a phone's edge, the last cut off.) */
+.zone-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .zone-key { gap: 4px 6px; }
 .zone-key .race-g.rank-lock { display: inline-grid; width: auto; height: auto; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--q-muted); }
 .zone-key .rank-lock svg { width: 11px; height: 11px; }
