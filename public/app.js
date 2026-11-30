@@ -1926,7 +1926,9 @@ function renderHome() {
   // many, 更多推薦), not as a day still going with an ended corner.
   let todayOver = h.date === today() && mine.length > 0 && mine.every(e => e.status.state === 'post' || e.status.void) && !slot.stale && !slot.loading;
   // 填滿空檔: every sport's games can fill a free hour (the others read alongside).
-  const fillPool = () => (state.prefs.fill && h.filter !== 'teams' ? filtered((slot.others || []).filter(shown)) : []);
+  // (Only games on TV here, and only around games of theirs: with none of theirs the day is the
+  // others' best, the same big card 填滿空檔 off gives, Jay 11-27: one filled game sat alone, small.)
+  const fillPool = () => (state.prefs.fill && h.filter !== 'teams' && rank(filtered(mine), 1, pctx, past)[0].length ? filtered((slot.others || []).filter(shown).filter(onTv)) : []);
   if (state.prefs.fill && !slot.othersAt && !slot.othersLoading) loadOthers(h.date);
   // A day's first drawing waits in its shape (up to 6 s) for what its list
   // is made of, so no game pops in among the ones drawn and pushes them down
@@ -4418,7 +4420,8 @@ function withAgain(pill, e) {
   const r = replayHint(e);
   if (!r) return pill;
   const en = locale === 'en';
-  const text = r.video ? (en ? 'ELTA · replay' : '愛爾達・重播') : `${r.channels[0].short[en ? 'en' : 'zh']}${en ? ' · replay' : '・回看'}`;
+  // (Apple TV's own replay, MLS's: never said as ELTA's, Jay 11-29. One word with ui.js tvLine's.)
+  const text = r.apple ? (en ? 'Apple TV · replay' : 'Apple TV・重播') : r.video ? (en ? 'ELTA · replay' : '愛爾達・重播') : `${r.channels[0].short[en ? 'en' : 'zh']}${en ? ' · replay' : '・回看'}`;
   return el('span', { class: 'tf-when' }, [pill, el('span', { class: 'tf-tv', text })]);
 }
 // An opponent on a followed card: in English by the name fans use (Brewers, not Milwaukee Brewers).
