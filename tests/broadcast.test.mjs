@@ -562,3 +562,12 @@ test("past ELTA's list: the guess gives way to ELTA's own word once its list has
   const real = broadcastsFor(mon, newList, { sides: [[mon.home.name], [mon.away.name]], others: newGames, sidesOf: o => [[o.home.name], [o.away.name]] });
   assert.ok(real.length && real.every(b => !b.guess && b.ch));
 });
+
+// Jay 11-29: MAX6 had 艾佛頓 v 利物浦 (its 加長無廣告板 from 18:50, the game at 20:00), the sheet not.
+test('a program naming both sides early (an extended show from 70 minutes before) is the game', () => {
+  const list = elta('2026-11-29');
+  const e = { id: 'evl', league: 'epl', kind: 'match', start: '2026-11-29T12:00:00Z', status: { state: 'pre' }, home: { name: 'Everton' }, away: { name: 'Liverpool' } };
+  const chs = broadcastsFor(e, list, { sides: ['艾佛頓', '利物浦'] }).map(b => b.ch).sort();
+  assert.ok(chs.includes(545), String(chs));
+  assert.ok(chs.includes(101));
+});

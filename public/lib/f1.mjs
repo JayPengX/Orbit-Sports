@@ -783,6 +783,36 @@ export function flagNow(feed) {
 export { POINTS };
 // The points a car would take if the flag fell now: its place, or none out of it.
 export const pointsFor = (abbr, pos, out = false) => (out ? 0 : POINTS[abbr]?.[pos - 1] || 0);
+// The first place still being fought for once the title's won (Jay 11-29, the last race: "keep the
+// champion on top but focus on the third place fight and tell us how third will be determined"):
+// `pts` the points in the table's order, `left` { races, sprints } still to run (this one counted),
+// `team` the constructors' (two cars a race). → { place (1-based), rows: [indexes in it] } or null.
+// A place is open when the one below it can still catch it; its fight is the place's holder and
+// everyone below who can.
+export function openPlace(pts, left, team = false) {
+  const most = (left?.races || 0) * (POINTS.Race[0] + (team ? POINTS.Race[1] : 0)) + (left?.sprints || 0) * (POINTS.SR[0] + (team ? POINTS.SR[1] : 0));
+  if (!most) return null;
+  for (let k = 1; k < pts.length - 1; k++) {
+    if (pts[k] - pts[k + 1] > most) continue;
+    const rows = [k];
+    for (let j = k + 1; j < pts.length && pts[k] - pts[j] <= most; j++) rows.push(j);
+    return { place: k + 1, rows };
+  }
+  return null;
+}
+// The last race decides it: the worst finish that still keeps the place's holder there whatever the
+// others do (their best is a win), 0 when none does. (Level on points goes to the count-back: not
+// counted on, so a tie needs a point more.)
+export function holdWith(pts, fight) {
+  if (!fight) return 0;
+  const [h, ...rest] = fight.rows;
+  const need = Math.max(...rest.map(j => pts[j] + POINTS.Race[0])) - pts[h] + 1;
+  let pos = 0;
+  POINTS.Race.forEach((p, i) => {
+    if (p >= need) pos = i + 1;
+  });
+  return need <= 0 ? POINTS.Race.length + 1 : pos;
+}
 // The table as it stands: each row ({ key, pts, rank, … }) with the points
 // it takes now (`gains`: key → points) added, in the new order (the points,
 // then the order it stood in), each with where it was and is.
