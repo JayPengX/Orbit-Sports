@@ -813,6 +813,14 @@ export function holdWith(pts, fight) {
   });
   return need <= 0 ? POINTS.Race.length + 1 : pos;
 }
+// The last race's fight for a place in plain words (Jay 11-30: "just say if he is in front"):
+// { lead: the holder's row, chasers: rows, level } — the holder, ahead on points, keeps it by finishing
+// ahead of every chaser (more points for them is only behind him); level, whoever scores more.
+export function lastRaceFight(pts, fight) {
+  if (!fight || fight.rows.length < 2) return null;
+  const [h, ...rest] = fight.rows;
+  return { lead: h, chasers: rest, level: rest.some(j => pts[j] >= pts[h]) };
+}
 // The table as it stands: each row ({ key, pts, rank, … }) with the points
 // it takes now (`gains`: key → points) added, in the new order (the points,
 // then the order it stood in), each with where it was and is.
