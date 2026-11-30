@@ -37,6 +37,8 @@ export const leagueLogo = key => (!LEAGUES[key] ? null : isEpl(key) ? new URL('.
 // dark logo, clear of its wordmark). Null where there's none.
 export function leagueLogoDark(key) {
   if (isEpl(key)) return new URL('../img/epl-dark.png', import.meta.url).href;
+  // (TPBL's white wordmark, the kit's.)
+  if ((LEAGUES[key]?.play || key) === 'tpbl') return kitLeagueLogo('tpbl', true);
   const light = leagueLogo(key);
   // (The original or the kit's small one through ESPN's resizer: its path inside.)
   return /^https:\/\/a\.espncdn\.com\/(i|combiner)\b/.test(light || '') && light.includes('/500/') ? light.replace('/500/', '/500-dark/') : null;
@@ -46,9 +48,9 @@ export function leagueLogoDark(key) {
 // what's at stake first, how far through its season a league is (its last
 // quarter: a title or the play-offs being settled, 中華職棒's 台灣大賽,
 // MLS's run-in; past half: getting there), then, stakes alike, how watchable
-// it is in Taiwan (every league here is on ELTA or Apple TV: how much it's
-// followed here and at what hour), then its level.
-export const TAIWAN_WATCH = ['cpbl', 'mlb', 'nba', 'epl', 'f1', 'ucl', 'bundesliga', 'seriea', 'ligue1', 'uel', 'mls', 'facup', 'nationsleague', 'uecl', 'scotland'];
+// it is in Taiwan (how much it's followed here and at what hour), then its level.
+// (11-26: TPBL beside the NBA, LaLiga among the big leagues, the NFL with the US leagues.)
+export const TAIWAN_WATCH = ['cpbl', 'mlb', 'nba', 'tpbl', 'epl', 'f1', 'ucl', 'laliga', 'bundesliga', 'seriea', 'ligue1', 'nfl', 'uel', 'mls', 'facup', 'nationsleague', 'uecl', 'scotland'];
 // `bounds`: a league's season ({ from, to } days, lib/bounds.mjs) or null; `day` today.
 export function stakesOf(bounds, day) {
   if (!bounds) return 0;
