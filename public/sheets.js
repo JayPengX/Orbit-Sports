@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, cpblGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList } from './lib/espn.mjs';
+import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -439,8 +439,8 @@ export async function openMatch(e) {
           data = behind(withNewest(sm || data, e));
           fillNumbers();
         } else data = behind(withNewest(data, e));
-      } else if (e.league === 'cpbl') {
-        const sm = await cpblGame(e).catch(() => null);
+      } else if (e.league === 'cpbl' || e.league === 'tpbl') {
+        const sm = await asiaGame(e).catch(() => null);
         boxUnread = !sm && !data;
         data = sm || data;
       }
@@ -652,8 +652,9 @@ export async function openMatch(e) {
     paint();
     loadLine();
     // CPBL's box score, the league's own: the line score, 數據, 球員 and 過程.
-    if (e.league === 'cpbl' && e.status.state !== 'pre')
-      cpblGame(e)
+    // (TPBL's the same, its site's: quarters, players and team numbers as an NBA game's.)
+    if ((e.league === 'cpbl' || e.league === 'tpbl') && e.status.state !== 'pre')
+      asiaGame(e)
         .catch(() => null)
         .then(sm => {
           boxUnread = !sm && !data;
