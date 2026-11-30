@@ -72,7 +72,8 @@ test("the series' games say it too: G2 won 2-0, G3 not to be played", () => {
 // Jay 11-30: the G3s after 2-0 (ESPN "Canceled") read 延期 on 12/3; Dallas's, still "scheduled", too.
 test('a series game not needed is gone from the day, canceled or still listed', () => {
   const won = { summary: 'CLB win series 2-0', completed: true, games: 3, wins: { 183: 0, 20232: 2 } };
-  const g3 = { id: 'x3', kind: 'match', league: 'mls', start: '2026-12-03T00:30Z', status: { state: 'post', void: true }, home: { id: '183', abbr: 'MIA' }, away: { id: '20232', abbr: 'CLB' }, round: { key: 'round-one' }, series: won };
+  // (As ESPN sends it, 12/2: completed, no wins counted, the note saying it.)
+  const g3 = { id: 'x3', kind: 'match', league: 'mls', start: '2026-12-03T00:30Z', status: { state: 'post', void: true }, note: 'CIN win series 2-0', home: { id: '18986', abbr: 'NSH' }, away: { id: '18267', abbr: 'CIN' }, round: { key: 'round-one' }, series: { completed: true, games: 3, wins: {} } };
   const dal = { ...g3, id: 'x4', status: { state: 'pre' }, home: { id: '185', abbr: 'POR' }, away: { id: '9723', abbr: 'DAL' }, series: { ...won, wins: { 185: 0, 9723: 2 } } };
   const open = { ...g3, id: 'x5', status: { state: 'pre' }, home: { id: '1', abbr: 'NE' }, away: { id: '2', abbr: 'PHI' }, series: { completed: false, games: 3, wins: { 1: 1, 2: 1 } } };
   assert.deepEqual(settleSeries([g3, dal, open]).map(e => e.id), ['x5']);
@@ -91,4 +92,15 @@ test("MLS's semifinals are made from Round One's winners as soon as they're thro
   const names = t => t.sides.map(s => s?.id || (t.options?.[t.sides.indexOf(s)] || []).map(x => x.id).join('/'));
   assert.deepEqual(semis.ties.map(names), [['CIN', 'CLT'], ['CLB', 'NE/PHI'], ['VAN', 'STL/LAFC'], ['DAL', 'SJ/HOU']]);
   assert.equal(one.ties[0].sides[0].id, 'NSH');
+});
+
+// The day's copy from before G2 (pre, "1-0") once the series is won elsewhere: gone too.
+test("a G3 from the night before's copy is gone once the series is known won", async () => {
+  const { notNeeded, settleSeries: settle } = await import('../public/lib/espn.mjs');
+  const side = (id, abbr, score, winner) => ({ id, abbr, score, winner });
+  const g2 = { id: 'v2', kind: 'match', league: 'mls', start: '2026-11-28T19:30Z', status: { state: 'post' }, note: 'VAN win series 2-0', home: side('4771', 'RSL', '0', false), away: side('9727', 'VAN', '2', true), round: { key: 'round-one' }, series: { completed: true, games: 3, wins: { 9727: 2, 4771: 0 } } };
+  const g3 = { id: 'v3', kind: 'match', league: 'mls', start: '2026-12-03T02:00Z', status: { state: 'post', void: true }, note: 'VAN leads series 1-0', home: side('9727', 'VAN', '', false), away: side('4771', 'RSL', '', false), round: { key: 'round-one' }, series: { completed: false, games: 3, wins: { 9727: 1, 4771: 0 } } };
+  assert.equal(notNeeded(g3), false);
+  settle([g2]);
+  assert.equal(notNeeded(g3), true);
 });
