@@ -524,3 +524,21 @@ export function fotmobClubRows(teams = [], rows = [], wordsOf = () => []) {
   }
   return out;
 }
+
+// A footballer's season row in a league (ESPN's, its competitions apart) a game behind that league's
+// leaders (FotMob's, fresher): its goals and assists the leaders' where theirs are more (Jay 11-29:
+// Haaland 10 in 數據, 9 on his 26-27 英超). `rows` ESPN's season rows ({ name, cells: [{ label, value }] }),
+// `ranks` playerRanks', `league` its English name. → true when a figure moved.
+const FRESH = { goals: 'G', goalsLeaders: 'G', goal_assist: 'A', assistsLeaders: 'A' };
+export function freshSeasonRow(rows, ranks, league) {
+  const row = (rows || []).find(r => fold(r.name).includes(fold(league)));
+  if (!row) return false;
+  let moved = false;
+  for (const r of ranks || []) {
+    const c = row.cells.find(x => x.label === FRESH[r.stat?.key]);
+    const v = Number(r.value);
+    if (c && Number.isFinite(v) && v > (Number(c.value) || 0)) (c.value = String(v)), (moved = true);
+  }
+  return moved;
+}
+
