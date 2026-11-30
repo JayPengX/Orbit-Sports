@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { STANDINGS, freshGame, sessionStatus, settleSeries, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, leagueForm, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
+import { STANDINGS, freshGame, sessionStatus, settleSeries, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -39,7 +39,7 @@ import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
 import { retrier } from './lib/retry.mjs';
 import { onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
-import { shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, watchButton, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
+import { shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
 import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
 import { teamsByZh } from '#kit/names.mjs';
@@ -4595,7 +4595,7 @@ function renderFollowing() {
     askRow(),
     leagues,
     gamesBlock,
-    teams.length ? section(L({ zh: '球隊', en: 'Teams' }), el('div', { class: 'team-cards' }, teams.map(f => (f.f1team === true ? crewRow(f) : teamCard(f))))) : null,
+    teams.length ? section(L({ zh: '球隊', en: 'Teams' }), teamList(teams)) : null,
     people.length ? section(L({ zh: '選手', en: 'Players' }), el('div', { class: 'team-cards' }, people.map(personRow))) : null,
     settings
   );
@@ -4615,86 +4615,68 @@ function suggestCard(s) {
   row.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === row && (ev.preventDefault(), openTeam(s.league, s.id, side)));
   return row;
 }
-// A followed team at a glance: its place and form, its next game (when, where
-// it's on, 觀看 while it's on) and last result; its page on a tap.
-function teamCard(f) {
+// 球隊 for many follows (Jay 11-30: "I followed quite a lot of teams, redesign so it's easier to see
+// all of them"): one card a league, a row a team: its logo, name, place and last result, and on the
+// right its next game (when, against whom) or the score while it's on. The team's page on a tap of
+// the row, the game's on a tap of its side.
+function teamList(teams) {
+  const order = [...new Set([...state.prefs.leagues, ...teams.map(f => f.league)])];
+  const groups = order.map(k => [k, teams.filter(f => f.league === k)]).filter(([, list]) => list.length);
+  return el('div', { class: 'tfc-groups' }, groups.map(([k, list]) => el('div', { class: 'q-card list tfc-list' }, [
+    el('div', { class: 'tfc-head' }, [leagueMark(k), el('span', { text: shortLeague(k) })]),
+    ...list.map(f => (f.f1team === true ? crewLine(f) : teamLine(f)))
+  ])));
+}
+function teamLine(f) {
   const games = teamGames(f);
   const id = String(f.id);
   const us = g => [g.home, g.away].find(x => String(x?.id) === id);
   const them = g => [g.home, g.away].find(x => x && String(x.id) !== id);
   const result = g => (us(g) && them(g) ? outcome(us(g), them(g)) : '');
+  const word = r => (locale === 'en' ? r : { W: '勝', L: '敗', D: '和' }[r]);
   const now = Date.now();
   const played = (games || []).filter(g => g.status.state === 'post' && !g.status.void && us(g) && them(g));
   const last = played.at(-1);
   const next = (games || []).find(g => g.status.state === 'in') || (games || []).find(g => g.status.state === 'pre' && !g.status.void && Date.parse(g.start) > now - 3_600_000);
   const place = state.home.tables[f.league]?.[id];
-  const word = r => (locale === 'en' ? r : { W: '勝', L: '敗', D: '和' }[r]);
-  const line = (g, label) => {
-    if (!g) return null;
-    const x = them(g);
-    const opp = x && !/^TBD$/i.test(x.name || '') ? x : null;
-    const right =
-      g.status.state === 'pre'
-        ? el('span', { class: 'tf-when' }, [el('small', { class: 'num', text: soonOf(g) }), whereTv(g)])
-        : g.status.state === 'in'
-          ? el('span', { class: `num tf-score live${g.status?.noScore ? ' no-score' : ''}`, text: g.status?.noScore ? L({ zh: '比賽中・比分讀不到', en: 'Live · score unavailable' }) : `${t('live')} ${scoreText(us(g)?.score)}–${scoreText(opp?.score)}` })
-          : withAgain(el('span', { class: `num result-pill ${result(g).toLowerCase()}`, text: `${word(result(g)) || ''} ${scoreText(us(g)?.score)}–${scoreText(opp?.score)}`.trim() }), g);
-    return el('button', { class: 'tf-game', type: 'button', disabled: g.status?.void ? true : null, onclick: () => openEvent(g) }, [
-      el('small', { class: 'muted tf-k', text: label }),
-      opp ? logo(opp.logo, opp.name, 'xs') : el('span'),
-      el('span', { class: 'tf-opp', text: opp ? `${g.home && String(g.home.id) === id ? 'vs' : '@'} ${oppName(g.league, opp)}` : L({ zh: '對手待定', en: 'Opponent to be decided' }) }),
-      right
-    ]);
-  };
-  // (The table's group only when it's a part of the league, 西區 or 國聯西區: never the league again,
-  // 「英超 · 英超第 1 名」, nor ESPN's season name, 「1st in 2026-27 English Premier League」, 11-12.)
   const group = place?.group && !/\d{4}/.test(place.group) && place.group !== leagueName(f.league, locale) && place.group !== shortLeague(f.league) ? place.group : '';
-  const sub = [locale === 'en' ? leagueName(f.league, locale) : /^([A-Za-z0-9]+) [^\x00-\x7f]/.exec(leagueName(f.league, locale))?.[1] || leagueName(f.league, locale), place?.pos ? L({ zh: `${group}第 ${place.pos} 名`, en: `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]}${group ? ` in ${group}` : ''}` }) : ''].filter(Boolean).join(' · ');
-  return el('div', { class: 'tf-row' }, [
-    el('button', { class: 'tf-team', type: 'button', onclick: () => openTeam(f.league, f.id, f) }, [
-      logo(f.logo || fallbackLogo(f.league, { id: f.id, name: f.name }), f.name, 'tf-logo'),
-      el('span', { class: 'tf-name' }, [
-        el('strong', { text: shownName(f) }),
-        el('small', { class: 'muted', text: sub }),
-        // Its form in the league named beside it, as on its page (leagueForm).
-        played.length ? el('span', { class: 'form-pills' }, (leagueForm(played, id, f.league) || played.slice(-5)).map(g => el('span', { class: `pill sm ${result(g)}`, text: word(result(g)) }))) : null
-      ])
-    ]),
-    games === null ? el('small', { class: 'muted tf-wait', text: '…' }) : !games && teamsUnread.has(`${f.league}:${f.id}`) ? el('small', { class: 'muted tf-wait', text: t('failed') }) : el('div', { class: 'tf-games' }, [line(next, L({ zh: '下一場', en: 'Next' })), line(last, L({ zh: '上一場', en: 'Last' }))]),
-    next ? watchButton(next, 'wide') : null
+  const where = place?.pos ? L({ zh: `${group}第 ${place.pos} 名`, en: `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]}${group ? ` in ${group}` : ''}` }) : '';
+  const lastPill = last ? el('span', { class: `num result-pill sm ${result(last).toLowerCase()}`, text: `${word(result(last)) || ''} ${scoreText(us(last)?.score)}–${scoreText(them(last)?.score)}`.trim() }) : null;
+  const opp = next && them(next) && !/^TBD$/i.test(them(next).name || '') ? them(next) : null;
+  const vs = next ? `${next.home && String(next.home.id) === id ? 'vs' : '@'} ${opp ? oppName(next.league, opp) : L({ zh: '待定', en: 'TBD' })}` : '';
+  const side = games === null
+    ? el('small', { class: 'muted', text: '…' })
+    : !next
+      ? el('small', { class: 'muted', text: !games && teamsUnread.has(`${f.league}:${f.id}`) ? t('failed') : L({ zh: '暫無賽程', en: 'No games set' }) })
+      : el('button', { class: 'tfc-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(next)) }, [
+          next.status.state === 'in'
+            ? el('strong', { class: 'num live', text: next.status?.noScore ? t('live') : `${scoreText(us(next)?.score)}–${scoreText(opp?.score)}` })
+            : el('strong', { class: 'num', text: soonOf(next) }),
+          el('small', { text: vs })
+        ]);
+  const row = el('div', { class: 'tfc-row', role: 'button', tabindex: '0', onclick: () => openTeam(f.league, f.id, f) }, [
+    logo(f.logo || fallbackLogo(f.league, { id: f.id, name: f.name }), f.name, 'tfc-logo'),
+    el('span', { class: 'tfc-main' }, [el('strong', { text: shownName(f) }), el('span', { class: 'tfc-sub' }, [where ? el('small', { text: where }) : null, lastPill && withAgain(lastPill, last)].filter(Boolean))]),
+    side
   ]);
+  row.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === row && (ev.preventDefault(), openTeam(f.league, f.id, f)));
+  return row;
 }
-
-// A followed F1 team: its cars' finishes in the last race, and the next session (where it's on).
-function crewRow(f) {
+// A followed F1 team on one row: its cars' last finishes, the next session's time.
+function crewLine(f) {
   const races = f1Races();
   const raceOf = e => (e.sessions || []).find(x => x.abbr === 'Race' && x.status.state === 'post');
   const last = [...races].reverse().find(raceOf);
   const next = races.find(e => (e.sessions || []).some(x => x.status.state !== 'post'));
   const mine = d => d?.name && f1Driver(d.name).team === f1Constructor(f.name).name;
-  const lastLine = last
-    ? el('button', { class: 'tf-game', type: 'button', onclick: () => openEvent(splitWeekend(last, Date.now(), locale).find(x => x.sessionKey === 'Race') || last) }, [
-        el('small', { class: 'muted tf-k', text: L({ zh: '上一站', en: 'Last' }) }),
-        raceFlag(last),
-        el('span', { class: 'tf-opp', text: last.name }),
-        el('span', { class: 'num tf-score', text: raceOf(last).field.map((d, i) => (mine(d) ? `P${i + 1}` : '')).filter(Boolean).join(' · ') || '–' })
-      ])
-    : null;
+  const fin = last ? raceOf(last).field.map((d, i) => (mine(d) ? `P${i + 1}` : '')).filter(Boolean).join(' · ') : '';
   const session = next && splitWeekend(next, Date.now(), locale).find(x => x.status.state !== 'post');
-  const nextLine = session
-    ? el('button', { class: 'tf-game', type: 'button', onclick: () => openEvent(session) }, [
-        el('small', { class: 'muted tf-k', text: L({ zh: '下一站', en: 'Next' }) }),
-        raceFlag(next),
-        el('span', { class: 'tf-opp', text: [next.name, session.sessionKey ? sessionName({ abbr: session.sessionKey }, locale, true) : session.session].filter(Boolean).join(' · ') }),
-        el('span', { class: 'tf-when' }, [el('small', { class: 'num', text: soonOf(session) }), whereTv(session)])
-      ])
-    : null;
-  return el('div', { class: 'tf-row' }, [
-    el('button', { class: 'tf-team', type: 'button', onclick: () => openConstructor({ id: f.id, name: f.name, en: f.name }) }, [S.constructorBadge(f.name, 'tf-logo'), el('span', { class: 'tf-name' }, [el('strong', { text: shownName(f) }), el('small', { class: 'muted', text: leagueName(f.league, locale) })])]),
-    f1Season === undefined ? el('small', { class: 'muted tf-wait', text: '…' }) : el('div', { class: 'tf-games' }, [nextLine, lastLine])
+  return el('div', { class: 'tfc-row', role: 'button', tabindex: '0', onclick: () => openConstructor({ id: f.id, name: f.name, en: f.name }) }, [
+    S.constructorBadge(f.name, 'tfc-logo'),
+    el('span', { class: 'tfc-main' }, [el('strong', { text: shownName(f) }), el('span', { class: 'tfc-sub' }, [fin ? el('small', { text: L({ zh: `上一站 ${fin}`, en: `Last ${fin}` }) }) : null].filter(Boolean))]),
+    f1Season === undefined ? el('small', { class: 'muted', text: '…' }) : session ? el('button', { class: 'tfc-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(session)) }, [el('strong', { class: 'num', text: soonOf(session) }), el('small', { text: next.name })]) : null
   ]);
 }
-
 // A game's four numbers worth showing, by what the line has: a hitter's hits,
 // home runs, runs batted in and walks; a pitcher's innings, hits, earned runs
 // and strikeouts; points, rebounds, assists and steals; goals, assists, shots.

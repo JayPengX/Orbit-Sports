@@ -376,6 +376,22 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 
 /* ==== 追蹤: how yours are doing ==== */
 .team-cards { display: grid; gap: 12px; }
+/* 球隊: one card a league, a row a team (Jay 11-30: many follows at a glance). */
+.tfc-groups { display: grid; gap: 12px; }
+.tfc-list { padding: 4px 16px; }
+.tfc-head { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; color: var(--q-label-2); font: 600 13px/1.2 var(--q-font); }
+.tfc-head > :first-child { width: 20px; height: 20px; flex: none; }
+.tfc-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: var(--q-hairline, 0.5px) solid var(--q-sep); cursor: pointer; }
+.tfc-logo, .tfc-row > .logo { width: 36px; height: 36px; }
+.tfc-main { display: grid; gap: 3px; min-width: 0; }
+.tfc-main strong { font: 600 16px/1.25 var(--q-font); overflow-wrap: anywhere; }
+.tfc-sub { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--q-label-2); font: var(--q-t-footnote); white-space: nowrap; }
+.tfc-sub .tf-when { display: inline-flex; align-items: center; gap: 6px; }
+.tfc-sub .result-pill.sm { padding: 1px 6px; font-size: 12px; }
+.tfc-next { display: grid; justify-items: end; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; max-width: 46vw; }
+.tfc-next strong { font: 600 14px/1.2 var(--q-font); white-space: nowrap; }
+.tfc-next strong.live { color: var(--live); }
+.tfc-next small { color: var(--q-label-2); font: 500 12px/1.2 var(--q-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tf-row { display: grid; gap: 12px; padding: 16px; border-radius: var(--q-r-card, 22px); background: var(--q-surface); }
 .tf-team { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .logo.tf-logo { flex: none; width: 52px; height: 52px; padding: 7px; border-radius: 16px; background: var(--q-fill-4); object-fit: contain; }
