@@ -1832,8 +1832,38 @@ export async function savedStandings(league) {
 // now, the other half, the year), with the games finished since it was
 // built put in (a night's games before midnight). Only this season's.
 export const cpblPack = async () => packJson('sports/cpbl/standings.json', { ttl: 30 * 60_000 });
+// A league of its own site's (TPBL, 11-29: no 排名 at all, every other league has one): its table
+// counted from its season's finished games: won, lost, percentage, games behind, the run it's on.
+export function gamesTable(events, lang = 'zh') {
+  const rows = new Map();
+  let done = (events || []).filter(e => e.status?.state === 'post' && !e.status.void && !e.playoff).sort((a, b) => a.start.localeCompare(b.start));
+  // (This season's only: the games after the summer's break, two months and more without one.)
+  for (let i = done.length - 1; i > 0; i--) if (Date.parse(done[i].start) - Date.parse(done[i - 1].start) > 60 * 86_400_000) {
+    done = done.slice(i);
+    break;
+  }
+  for (const e of done) {
+    const [h, a] = [Number(e.home?.score), Number(e.away?.score)];
+    if (!Number.isFinite(h) || !Number.isFinite(a) || h === a) continue;
+    for (const [x, mine, theirs] of [[e.home, h, a], [e.away, a, h]]) {
+      const r = rows.get(x.id) || rows.set(x.id, { side: x, w: 0, l: 0, run: [] }).get(x.id);
+      r[mine > theirs ? 'w' : 'l']++;
+      r.run.push(mine > theirs ? 'W' : 'L');
+    }
+  }
+  const list = [...rows.values()].sort((x, y) => y.w / (y.w + y.l || 1) - x.w / (x.w + x.l || 1) || y.w - x.w);
+  if (!list.length) return [];
+  const top = list[0];
+  const streak = run => {
+    const last = run.at(-1);
+    let n = 0;
+    for (let i = run.length - 1; i >= 0 && run[i] === last; i--) n++;
+    return last ? `${last}${n}` : '';
+  };
+  return [{ name: '', rows: list.map(r => ({ id: String(r.side.id), name: r.side.name, short: r.side.short, en: r.side.en, logo: r.side.logo, note: '', color: '', stats: { GP: String(r.w + r.l), W: String(r.w), L: String(r.l), PCT: pctText(r.w, r.l), GB: gbText(top, r), STRK: streak(r.run) } })) }];
+}
 export async function asiaStandings(league, season = null) {
-  if (league !== 'cpbl') return [];
+  if (league !== 'cpbl') return gamesTable(await asiaEvents(league, 6).catch(() => []), detectLocale());
   const [pack, events] = await Promise.all([cpblPack(), asiaEvents(league).catch(() => [])]);
   if (season && pack?.year && season !== pack.year) return [];
   return cpblTable(pack, events, detectLocale());
