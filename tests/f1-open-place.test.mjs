@@ -1,0 +1,23 @@
+// Jay 11-29, before the last race: the champion known and 2nd locked, the card should be about
+// the fight for 3rd (Russell, Hamilton, Norris) and how the race settles it; the teams' too.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openPlace, holdWith } from '../public/lib/f1.mjs';
+
+test("the first place still open, everyone who can take it, and what its holder needs in the last race", () => {
+  const drivers = [427, 316, 282, 275, 274, 256, 182];
+  const f = openPlace(drivers, { races: 1, sprints: 0 });
+  assert.deepEqual(f, { place: 3, rows: [2, 3, 4] });
+  assert.equal(holdWith(drivers, f), 1);
+  // Two races left: 2nd is open again.
+  assert.equal(openPlace(drivers, { races: 2, sprints: 0 }).place, 2);
+  // Teams: two cars a race (43 points at most).
+  const teams = [700, 560, 470, 440, 300];
+  assert.deepEqual(openPlace(teams, { races: 1, sprints: 0 }, true), { place: 3, rows: [2, 3] });
+});
+
+test('a locked place in the table is never greyed', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.ok(sheets.includes("out.has(r.id) && !settled.has(r.id) ? 'out' : ''"));
+});

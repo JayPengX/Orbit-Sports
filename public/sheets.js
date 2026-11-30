@@ -32,7 +32,7 @@ import { h2hPieces, PIECE_EACH } from './lib/meetings.mjs';
 import { lapRate, readCar, stepCar, spread, behindLeader, placeTags } from './lib/carpace.mjs';
 import { fold, surname, esc, scoreName } from './lib/text.mjs';
 import { hoopsSeason, fig } from './lib/hoops.mjs';
-import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
+import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, holdWith, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
 import { hasLeaders, playerRanks } from './lib/leaders.mjs';
@@ -3539,15 +3539,40 @@ function titleFightCard(e) {
     // constructors' championship battle"): the champion on top, then the fight for second, each
     // bar and gap against second place; the teams' line says theirs, and the fight under it.
     const won = Boolean(d.race?.title?.done);
-    const top = d.g.rows.slice(0, won ? 4 : 3);
+    // (Second settled too: the first place still open, its holder and all who can catch them,
+    // Jay 11-29 at the last race: "focus on the third place fight".)
+    const left = live ? null : d.left;
+    const fight = won ? openPlace(d.g.rows.map(pts), left) : null;
+    const top = fight && fight.place > 2 ? [d.g.rows[0], ...fight.rows.map(j => d.g.rows[j])] : d.g.rows.slice(0, won ? 4 : 3);
     const lead = pts(top[won ? 1 : 0]) || 1;
+    // The last race decides it: what its holder needs.
+    const last = fight && left?.races === 1 && !left.sprints;
+    const hold = last ? holdWith(d.g.rows.map(pts), fight) : 0;
+    const sur = r => f1Sur({ name: r.en || r.name });
+    const holder = fight ? d.g.rows[fight.rows[0]] : null;
+    const chasers = fight ? fight.rows.slice(1).map(j => sur(d.g.rows[j])) : [];
+    const fightNote = fight && fight.place > 2
+      ? el('p', { class: 'fight-note' }, [
+          en ? `The fight for P${fight.place}: ${sur(holder)} leads ${chasers.join(', ')}.` : `第 ${fight.place} 名之爭：${sur(holder)} 領先 ${chasers.join('、')}。`,
+          last ? (hold ? (en ? ` ${sur(holder)} keeps it ${hold === 1 ? 'by winning' : `with P${hold} or better`}; else it's down to where they finish.` : ` ${sur(holder)} ${hold === 1 ? '贏下這站就保住' : `拿第 ${hold} 名以上就保住`}；否則看 ${chasers.join('、')} 的名次。`) : (en ? ` Decided in this race.` : ' 這站決定。')) : ''
+        ].join(''))
+      : null;
     const teams = t?.g.rows;
     const tn = r => (en ? r.en || r.name : f1Constructor(r.en || r.name)?.zh || r.short || r.name);
     const tWon = Boolean(t?.race?.title?.done);
     const tDone = live && tWon;
     const teamText = () => {
       const gap = (a, b) => pts(teams[a]) - pts(teams[b]);
-      if (tWon && !live) return teams.length > 2 ? (en ? `${tn(teams[0])} are teams' champions; ${tn(teams[1])} lead the fight for 2nd by ${gap(1, 2)}` : `車隊：${tn(teams[0])}已封王；第 2 名${tn(teams[1])}領先 ${gap(1, 2)} 分`) : en ? `${tn(teams[0])} are teams' champions` : `車隊：${tn(teams[0])}已封王`;
+      if (tWon && !live) {
+        // (The first teams' place still open, second's or further down: its holder's lead over the next.)
+        const tf = openPlace(teams.map(pts), d.left, true);
+        if (!tf || tf.rows.length < 2) return en ? `${tn(teams[0])} are teams' champions` : `車隊：${tn(teams[0])}已封王`;
+        const [a, b] = tf.rows;
+        const rest = tf.rows.slice(1).map(j => tn(teams[j]));
+        const g = gap(a, b);
+        if (!g) return en ? `${tn(teams[0])} are teams' champions; P${tf.place}: ${tn(teams[a])} and ${rest.join(', ')} level` : `車隊：${tn(teams[0])}已封王；第 ${tf.place} 名之爭，${tn(teams[a])}與${rest.join('、')}同分`;
+        return en ? `${tn(teams[0])} are teams' champions; for P${tf.place}, ${tn(teams[a])} lead ${rest.join(', ')} (by ${g})` : `車隊：${tn(teams[0])}已封王；第 ${tf.place} 名之爭，${tn(teams[a])}領先${rest.join('、')} ${g} 分`;
+      }
       if (tDone) return en ? `${tn(teams[0])} would be teams' champions` : `車隊：${tn(teams[0])}將封王`;
       return en ? `${tn(teams[0])} lead the teams by ${gap(0, 1)}${live ? ', not yet decided' : ''}` : `車隊：${tn(teams[0])}領先 ${gap(0, 1)} 分${live ? '，尚未確定' : ''}`;
     };
@@ -3567,14 +3592,16 @@ function titleFightCard(e) {
             const champ = won && i === 0;
             // (The fight for second: the gaps from second place, the champion's bar left out.)
             const ahead = won ? i > 1 : i > 0;
+            const place = d.g.rows.indexOf(r) + 1;
             return el('button', { class: `fight-row${champ ? ' champ' : ''}`, type: 'button', style: r.color ? `--c:${r.color}` : null, onclick: () => r.id && ctx.openPlayer(e.league, r.id, r) }, [
-              el('span', { class: 'fight-pos num', text: String(i + 1) }),
+              el('span', { class: 'fight-pos num', text: String(place) }),
               personPic(r, e.league, 'sm round'),
               el('span', { class: 'fight-main' }, [el('span', { class: 'fight-name', text: r.short || r.name }), champ ? el('small', { class: 'fight-champ', text: en ? 'Champion' : '年度冠軍' }) : el('span', { class: 'fight-bar' }, [el('i', { style: `width:${Math.max(4, Math.min(100, Math.round((pts(r) / lead) * 100)))}%` })])]),
               el('span', { class: 'fight-pts' }, [el('strong', { class: 'num', text: String(pts(r)) }), el('small', { class: 'num', text: live && r.add ? `+${r.add}` : ahead ? `−${lead - pts(r)}` : en ? 'pts' : '分' })])
             ]);
           })
         ),
+        fightNote,
         teamLine
       ])
     );
@@ -8391,7 +8418,7 @@ export function standingsTables(groups, league, { mark = [], top = 0, compact = 
               rows.map(r => {
                 const i = g.rows.indexOf(r);
                 const name = [el('span', { class: 'nm-full' }, [playerName(r.full || r.name, 'full', r.name)]), el('span', { class: 'nm-short', text: r.short || r.name })];
-                const rowCls = [ctx.isFollowed(league, r.id) ? 'mine' : mark.includes(r.id) ? 'marked' : '', out.has(r.id) ? 'out' : '', r.live ? 'live' : ''].filter(Boolean).join(' ');
+                const rowCls = [ctx.isFollowed(league, r.id) ? 'mine' : mark.includes(r.id) ? 'marked' : '', out.has(r.id) && !settled.has(r.id) ? 'out' : '', r.live ? 'live' : ''].filter(Boolean).join(' ');
                 // A side playing now: its score as it stands beside its name; up or down from the table at kick-off by its place.
                 const now = r.live && (!scoreOf || scoreOf(r)) ? el('small', { class: `num live-score${quiet ? ' quiet' : ''} ${r.live.for > r.live.against ? 'ahead' : r.live.for < r.live.against ? 'behind' : 'level'}`, text: `${r.live.for}-${r.live.against}` }) : null;
                 const move = r.moved ? el('small', { class: `moved ${r.moved > 0 ? 'up' : 'down'}`, 'aria-label': String(r.moved), text: r.moved > 0 ? '▲' : '▼' }) : null;
