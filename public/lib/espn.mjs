@@ -1729,6 +1729,15 @@ export function parseStandings(data, league = null) {
       const wl = r => [Number(r.stats.W), Number(r.stats.L)];
       // (The NBA's table has a PTS too, half a game a win: by the sport, not the columns.)
       if (BY_RECORD.has(LEAGUES[league]?.sport) && ordered.every(r => wl(r).every(Number.isFinite)) && ordered.some(r => wl(r)[0] + wl(r)[1] === 0)) ordered = byShare(ordered);
+      // A European place ESPN marks apart from the table's top places (Jay 11-30: LaLiga's Villarreal
+      // 10th in blue, the cup's place): not a zone of the table, its bar left off.
+      if (LEAGUES[league]?.sport === 'soccer') {
+        let gap = false;
+        ordered = ordered.map(r => {
+          if (!r.note) return (gap = true), r;
+          return gap && !/releg|play-?off|降級/i.test(r.note) ? { ...r, note: '', color: '' } : r;
+        });
+      }
       // A championship's rounds (F1's: a column a weekend, its points, blank until counted).
       const rounds = (node.standings.entries[0]?.stats || []).filter(x => /^[A-Z]{3}$/.test(x.abbreviation || '') && /grand prix/i.test(x.displayName || '')).map(x => ({ key: x.abbreviation, name: x.displayName }));
       // A division's league (MLB's: 美聯東區 in 美國聯盟), each row's playoff
