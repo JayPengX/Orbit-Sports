@@ -45,7 +45,7 @@ export const gbShown = v => (/^[+]?\d+$/.test(String(v ?? '').trim()) ? `${Strin
 // A season's games for each side, where it isn't each other side twice
 // (CPBL's table is a half-season's: 60; a European cup's league phase is 8
 // games each, not a round robin of its 36).
-export const SEASON_GAMES = { mlb: 162, nba: 82, mls: 34, cpbl: 60, ucl: 8, uel: 8, uecl: 6 };
+export const SEASON_GAMES = { mlb: 162, nba: 82, mls: 34, cpbl: 60, ucl: 8, uel: 8, uecl: 6, nfl: 17, tpbl: 36 };
 
 // A game the table counts (the regular season: not the preseason, play-in, playoffs or all-star game).
 export const COUNTS = e => !['pre', 'post', 'final', 'playin', 'allstar', 'off'].includes(e.stage?.key || '');

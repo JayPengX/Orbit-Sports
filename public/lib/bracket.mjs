@@ -12,6 +12,7 @@ import { roundName } from './stage.mjs';
 
 // The leagues whose rounds are known ahead: each round's key, names and number of ties.
 const SHAPES = {
+  nfl: [['wildcard', '外卡賽', 'Wild Card', 6], ['divisional', '分區賽', 'Divisional', 4], ['conference', '聯會冠軍賽', 'Conference', 2], ['superbowl', '超級盃', 'Super Bowl', 1]],
   mlb: [['RD16', '外卡賽', 'Wild Card', 4], ['QTR', '分區系列賽', 'Division Series', 4], ['SEMI', '聯盟冠軍賽', 'LCS', 2], ['FINAL', '世界大賽', 'World Series', 1]],
   nba: [['PLAYIN', '附加賽', 'Play-In', 4], ['PLAYIN2', '第八種子戰', '8th Seed Game', 2], ['RD16', '首輪', 'First Round', 8], ['QTR', '分區準決賽', 'Conf. Semifinals', 4], ['SEMI', '分區冠軍賽', 'Conf. Finals', 2], ['FINAL', '總冠軍賽', 'NBA Finals', 1]]
 };

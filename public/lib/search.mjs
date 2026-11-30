@@ -6,7 +6,7 @@ import { LEAGUES } from './leagues.mjs';
 import { teamLogo } from '#kit/logos.mjs';
 
 // ESPN's league ids, by Orbit Sports' league key's (from each scoreboard's league id).
-export const ESPN_LEAGUE_ID = { mlb: '10', nba: '46', epl: '700', seriea: '730', bundesliga: '720', ligue1: '710', ucl: '775', uel: '776', uecl: '20296', scotland: '735', mls: '770', facup: '3918', nationsleague: '2395', f1: '2030' };
+export const ESPN_LEAGUE_ID = { mlb: '10', nba: '46', epl: '700', seriea: '730', bundesliga: '720', ligue1: '710', ucl: '775', uel: '776', uecl: '20296', scotland: '735', mls: '770', facup: '3918', nationsleague: '2395', f1: '2030', laliga: '740', nfl: '28' };
 const BY_ID = Object.fromEntries(Object.entries(ESPN_LEAGUE_ID).map(([k, id]) => [id, k]));
 // Soccer's clubs and players carry no league id ("s:600~t:382"): their
 // default league's slug ("eng.1", sport "soccer") says which one.
@@ -16,7 +16,7 @@ const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u03
 
 // Leagues whose name (Chinese or English) or key has the words typed.
 // (Also the names people type for them: 「中職」 found nothing, 11-12.)
-const ALSO = { cpbl: ['中職'], mlb: ['美職', '大聯盟'], nba: ['美國職籃', '美職籃'], epl: ['英格蘭超級聯賽'], ucl: ['歐洲冠軍聯賽'], uel: ['歐洲聯賽'], mls: ['美國職業足球大聯盟'], f1: ['方程式賽車'] };
+const ALSO = { cpbl: ['中職'], mlb: ['美職', '大聯盟'], nba: ['美國職籃', '美職籃'], epl: ['英格蘭超級聯賽'], ucl: ['歐洲冠軍聯賽'], uel: ['歐洲聯賽'], mls: ['美國職業足球大聯盟'], f1: ['方程式賽車'], laliga: ['西班牙甲級聯賽', '西甲聯賽', 'La Liga'], nfl: ['美式足球', '國家美式足球聯盟', '美足', '超級盃'], tpbl: ['台灣職籃', '職籃', '台灣籃球', '臺灣職業籃球'] };
 export function findLeagues(query) {
   const q = norm(query);
   if (!q) return [];

@@ -122,6 +122,11 @@ export function groupZh(name, lang = 'zh') {
     'atlantic division': '大西洋組', 'central division': '中央組', 'southeast division': '東南組', 'northwest division': '西北組', 'pacific division': '太平洋組', 'southwest division': '西南組'
   };
   if (FIXED[n.toLowerCase()]) return FIXED[n.toLowerCase()];
+  // The NFL's (11-26): AFC 美聯, NFC 國聯, and their four divisions each.
+  const conf = { 'american football conference': '美式足球聯會', 'national football conference': '國家美式足球聯會', afc: '美聯', nfc: '國聯' }[n.toLowerCase()];
+  if (conf) return conf;
+  const nfl = /^(AFC|NFC) (East|West|North|South)$/i.exec(n);
+  if (nfl) return `${nfl[1].toUpperCase() === 'AFC' ? '美聯' : '國聯'}${{ east: '東區', west: '西區', north: '北區', south: '南區' }[nfl[2].toLowerCase()]}`;
   const div = /^(AL|NL|American League|National League) (East|West|Central)$/i.exec(n);
   if (div) return `${{ a: '美聯', n: '國聯' }[div[1][0].toLowerCase()]}${{ east: '東區', west: '西區', central: '中區' }[div[2].toLowerCase()]}`;
   const grp = /^Group ([A-Z])$/i.exec(n);
@@ -150,6 +155,7 @@ export function posZh(abbr, sport, lang = 'zh') {
     // (A formation's own slots too, as ESPN's line-ups have them: CD-L, AM-R…)
     soccer: { G: '門將', GK: '門將', D: '後衛', M: '中場', F: '前鋒', CD: '中後衛', 'CD-L': '中後衛', 'CD-R': '中後衛', SW: '清道夫', LB: '左後衛', RB: '右後衛', LWB: '左翼衛', RWB: '右翼衛', DM: '後腰', 'DM-L': '後腰', 'DM-R': '後腰', CM: '中場', 'CM-L': '中場', 'CM-R': '中場', LM: '左中場', RM: '右中場', AM: '前腰', 'AM-L': '左前衛', 'AM-R': '右前衛', LW: '左邊鋒', RW: '右邊鋒', CF: '前鋒', 'CF-L': '前鋒', 'CF-R': '前鋒', ST: '前鋒' },
     basketball: { G: '後衛', F: '前鋒', C: '中鋒', PG: '控衛', SG: '得分後衛', SF: '小前鋒', PF: '大前鋒', 'G-F': '後衛／前鋒', 'F-C': '前鋒／中鋒', 'F-G': '前鋒／後衛', 'C-F': '中鋒／前鋒' },
+    football: { QB: '四分衛', RB: '跑衛', FB: '全衛', WR: '外接手', TE: '近端鋒', OL: '進攻線鋒', OT: '進攻截鋒', OG: '進攻護鋒', G: '進攻護鋒', T: '進攻截鋒', C: '中鋒', DL: '防守線鋒', DE: '防守端鋒', DT: '防守截鋒', NT: '鼻截鋒', LB: '線衛', ILB: '內線衛', OLB: '外線衛', MLB: '中線衛', CB: '角衛', S: '安全衛', FS: '自由安全衛', SS: '強側安全衛', DB: '防守後衛', K: '踢球員', P: '棄踢員', LS: '長開球員' },
     baseball: { P: '投手', SP: '先發投手', RP: '後援投手', C: '捕手', '1B': '一壘手', '2B': '二壘手', '3B': '三壘手', SS: '游擊手', LF: '左外野手', CF: '中外野手', RF: '右外野手', OF: '外野手', IF: '內野手', DH: '指定打擊', UT: '工具人', TWP: '二刀流' }
   };
   return BY[sport]?.[a] || abbr;
