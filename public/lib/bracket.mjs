@@ -33,31 +33,38 @@ function finish(t, bestOf = 0) {
   const last = [...games].reverse().find(g => g.series?.wins) || null;
   t.live = games.some(g => g.status?.state === 'in');
   t.next = games.find(g => g.status?.state === 'pre' && !g.status?.void) || null;
+  // Each finished game's winner (a draw to penalties: its winner flag), counted here.
+  const won = g => {
+    if (g.status?.state !== 'post') return null;
+    const side = ids.find(id => [g.home, g.away].find(x => String(x?.id) === id)?.winner);
+    if (side) return side;
+    const [a, b] = ids.map(id => Number([g.home, g.away].find(x => String(x?.id) === id)?.score));
+    return Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? ids[0] : ids[1]) : null;
+  };
+  const counted = Object.fromEntries(ids.map(id => [id, 0]));
+  for (const g of games) {
+    const w = won(g);
+    if (w) counted[w]++;
+  }
   if (last) {
     t.kind = 'series';
     // (Its length too, for the sheet's 如需要: MLS's series carry one since 11-26.)
     if (Number(last.series.games) > 1) t.bestOf = Number(last.series.games);
-    // Wins once a game's been played (a series not begun shows none, not 0-0).
-    t.score = played.length ? Object.fromEntries(ids.map(id => [id, Number(last.series.wins[id]) || 0])) : {};
-    const wins = id => Number(last.series.wins[id]) || 0;
-    t.winner = last.series.completed && wins(ids[0]) !== wins(ids[1]) ? (wins(ids[0]) > wins(ids[1]) ? ids[0] : ids[1]) : null;
+    else if (bestOf > 1) t.bestOf = bestOf;
+    // Wins once a game's been played (a series not begun shows none, not 0-0): ESPN's tally,
+    // or the games' own results where it lags (Jay 11-29: Columbus 2-0 up on Miami still
+    // read 0-1 with G3 to come, then 0-0 while a game was on).
+    const wins = id => Math.max(Number(last.series.wins?.[id]) || 0, counted[id]);
+    t.score = played.length ? Object.fromEntries(ids.map(id => [id, wins(id)])) : {};
+    const need = t.bestOf ? Math.ceil(t.bestOf / 2) : Infinity;
+    t.winner = ids.find(id => wins(id) >= need) || (last.series.completed && wins(ids[0]) !== wins(ids[1]) ? (wins(ids[0]) > wins(ids[1]) ? ids[0] : ids[1]) : null);
+    if (t.winner) t.next = null;
     return t;
   }
   if (bestOf > 1) {
     t.kind = 'series';
     t.bestOf = bestOf;
-    const won = g => {
-      if (g.status?.state !== 'post') return null;
-      const side = ids.find(id => [g.home, g.away].find(x => String(x?.id) === id)?.winner);
-      if (side) return side;
-      const [a, b] = ids.map(id => Number([g.home, g.away].find(x => String(x?.id) === id)?.score));
-      return Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? ids[0] : ids[1]) : null;
-    };
-    const wins = Object.fromEntries(ids.map(id => [id, 0]));
-    for (const g of games) {
-      const w = won(g);
-      if (w) wins[w]++;
-    }
+    const wins = counted;
     t.score = played.length ? wins : {};
     const need = Math.ceil(bestOf / 2);
     t.winner = ids.find(id => wins[id] >= need) || null;
