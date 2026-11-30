@@ -21,3 +21,10 @@ test('a locked place in the table is never greyed', async () => {
   const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
   assert.ok(sheets.includes("out.has(r.id) && !settled.has(r.id) ? 'out' : ''"));
 });
+
+// Jay 11-30: "you can just say if he is in front": the holder keeps the place by finishing ahead of the chasers.
+test('the last race: the holder ahead on points keeps it by finishing ahead; level, more points wins', async () => {
+  const { lastRaceFight } = await import('../public/lib/f1.mjs');
+  assert.deepEqual(lastRaceFight([427, 300, 282, 275, 274], { place: 3, rows: [2, 3, 4] }), { lead: 2, chasers: [3, 4], level: false });
+  assert.equal(lastRaceFight([800, 600, 456, 456], { place: 3, rows: [2, 3] }).level, true);
+});
