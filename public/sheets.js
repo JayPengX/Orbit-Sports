@@ -1162,8 +1162,10 @@ function linescore(sm, e) {
   // more columns, five characters. Both sides alike, never one in Chinese and one in letters.
   const tag = scoreName([home, away], n, L());
   // Each side's logo beside its name.
-  const row = x => el('tr', {}, [el('th', { class: 'ls-team' }, [teamTap(x, e.league, 'ls-who', [sideLogo(x, e.league, 'xs'), el('span', { text: tag(x) })])]), ...Array.from({ length: n }, (_, i) => el('td', { class: 'num', text: x.lines?.[i] ?? '' })), el('td', { class: 'num total', text: x.score })]);
-  return el('div', { class: 'table-wrap' }, [el('table', { class: `linescore${n > 5 ? ' innings' : ''}` }, [el('thead', {}, [el('tr', {}, [el('th'), ...head, el('th', { text: sport === 'baseball' ? 'R' : en ? 'T' : '總分' })])]), el('tbody', {}, inOrder(e, [away, home]).map(row))])]);
+  // Baseball's board: R, then H and E when both sides' are known (CPBL's, as a ballpark's).
+  const rhe = sport === 'baseball' && [home, away].every(x => Number.isFinite(Number(x.hits)) && x.hits !== '' && x.hits != null && x.errors != null);
+  const row = x => el('tr', {}, [el('th', { class: 'ls-team' }, [teamTap(x, e.league, 'ls-who', [sideLogo(x, e.league, 'xs'), el('span', { text: tag(x) })])]), ...Array.from({ length: n }, (_, i) => el('td', { class: 'num', text: x.lines?.[i] ?? '' })), el('td', { class: 'num total', text: x.score }), ...(rhe ? [el('td', { class: 'num total', text: String(x.hits) }), el('td', { class: 'num total', text: String(x.errors) })] : [])]);
+  return el('div', { class: 'table-wrap' }, [el('table', { class: `linescore${n > 5 ? ' innings' : ''}` }, [el('thead', {}, [el('tr', {}, [el('th'), ...head, el('th', { text: sport === 'baseball' ? 'R' : en ? 'T' : '總分' }), ...(rhe ? [el('th', { text: 'H' }), el('th', { text: 'E' })] : [])])]), el('tbody', {}, inOrder(e, [away, home]).map(row))])]);
 }
 
 // A stat's number: "12-25" (made-attempted) is its rate, "45%" and ".271" as they are.

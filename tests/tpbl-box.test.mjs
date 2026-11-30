@@ -27,3 +27,16 @@ test("a season ESPN has moved on to before its first game: last season's playoff
   assert.match(app, /season\.phase === 'regular' && !\(Date\.parse\(season\.start\) > Date\.now\(\)\)/);
   assert.match(app, /Math\.min\(Date\.parse\(info\?\.season\?\.start \|\| ''\) \|\| Date\.now\(\), Date\.now\(\)\)/);
 });
+
+// Jay 11-30: a CPBL game's sheet said "這場的逐局比分和數據暫時讀不到" (CPBL's own box refuses servers):
+// its line score from its list's `line` (TheSportsDB's), R H E on the board.
+test("a CPBL game with only its line score: runs an inning, hits and errors", async () => {
+  const { cpblLineSummary } = await import('../public/lib/cpblbox.mjs');
+  const e = { id: 'cpbl-tsdb-1', league: 'cpbl', status: { state: 'post' }, home: { id: 'Wei Chuan Dragons', score: '6' }, away: { id: 'CTBC Brothers', score: '0' }, line: { home: { runs: [0, 0, 1, 0, 0, 0, 0, 5], hits: 12, errors: 0 }, away: { runs: [0, 0, 0, 0, 0, 0, 0, 0, 0], hits: 2, errors: 1 } } };
+  const sm = cpblLineSummary(e);
+  assert.deepEqual(sm.home.lines, ['0', '0', '1', '0', '0', '0', '0', '5']);
+  assert.equal(sm.away.errors, 1);
+  assert.deepEqual(sm.teamStats.map(x => [x.key, x.home, x.away]), [['batting.hits', '12', '2'], ['fielding.errors', '0', '1']]);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8'), /el\('th', \{ text: 'H' \}\), el\('th', \{ text: 'E' \}\)/);
+});
