@@ -314,7 +314,42 @@ function numbered(e) {
   const maybe = e.status?.state === 'pre' && n > need && !(lead + (n - 1 - playedOf(e.series)) < need);
   return { ...e, stage: { ...e.stage, round: { zh: `${r.zh} G${n}${maybe ? '（如需）' : ''}`, en: `${r.en} - Game ${n}${maybe ? ' If Necessary' : ''}` } } };
 }
+// A series as its finished games make it up to `e` (each game's own winner), where ESPN's tally lags
+// a game behind (Jay 11-29: Columbus 2-0 up on Miami read 1-0 with G3 still 如需). Its line in ESPN's words.
+const seriesResults = new Map();
+function countedSeries(e) {
+  const s = e.series;
+  const games = [...(seriesResults.get(seriesKey(e))?.values() || [])].filter(g => Date.parse(g.start) <= Date.parse(e.start));
+  if (!games.length) return s;
+  const wins = Object.fromEntries([e.home, e.away].map(x => [String(x.id), 0]));
+  for (const g of games) if (g.winner in wins) wins[g.winner]++;
+  const played = Object.values(wins).reduce((n, w) => n + w, 0);
+  if (played <= playedOf(s)) return s;
+  const need = Math.ceil((Number(s.games) || 0) / 2);
+  const [a, b] = Object.entries(wins).sort((x, y) => y[1] - x[1]);
+  const abbr = id => [e.home, e.away].find(x => String(x.id) === id)?.abbr || id;
+  const completed = Boolean(need) && a[1] >= need;
+  const summary = a[1] === b[1] ? `Series tied ${a[1]}-${b[1]}` : `${abbr(a[0])} ${completed ? 'wins' : 'leads'} series ${a[1]}-${b[1]}`;
+  return { ...s, wins, completed, summary };
+}
+const gameWinner = e => {
+  const flagged = [e.home, e.away].find(x => x?.winner);
+  if (flagged) return String(flagged.id);
+  const [h, a] = [Number(e.home?.score), Number(e.away?.score)];
+  return Number.isFinite(h) && Number.isFinite(a) && h !== a ? String(h > a ? e.home.id : e.away.id) : null;
+};
 export function settleSeries(list) {
+  for (const e of list) {
+    if (e?.kind !== 'match' || !e.series || !e.round || e.status?.state !== 'post') continue;
+    const k = seriesKey(e);
+    const w = gameWinner(e);
+    if (w) (seriesResults.get(k) || seriesResults.set(k, new Map()).get(k)).set(String(e.id), { start: e.start, winner: w });
+  }
+  list = list.map(e => {
+    if (e?.kind !== 'match' || !e.series || !e.round || e.status?.state !== 'post') return e;
+    const s = countedSeries(e);
+    return s === e.series ? e : { ...e, series: s };
+  });
   for (const e of list) {
     if (e?.kind !== 'match' || !e.series || !e.round || e.status?.state !== 'post') continue;
     const k = seriesKey(e);

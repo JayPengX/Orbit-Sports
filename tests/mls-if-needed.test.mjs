@@ -33,3 +33,38 @@ test("the series sheet says 如需 as the rows do", async () => {
   const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
   assert.ok(!sheets.includes("'如需要'"));
 });
+
+// Jay 11-29: Columbus won G1 and G2, yet the bracket read Miami 0 Columbus 1 with G3 to come (ESPN's
+// tally a game behind), then 0-0 while a game was on. The games' own results count too.
+test('a series tally a game behind its results: the results win, the series is over', async () => {
+  const { buildBracket } = await import('../public/lib/bracket.mjs');
+  const side = (id, score, winner) => ({ id, abbr: id, score, winner });
+  const g = (id, day, state, h, a, wins) => ({
+    id, kind: 'match', league: 'mls', start: `2026-${day}T01:00Z`, status: { state },
+    home: h, away: a, round: { key: 'round-one', title: 'Eastern Conference Round One', leg: 0, through: [] },
+    series: { completed: false, games: 3, wins }
+  });
+  const g1 = g('1', '11-22', 'post', side('MIA', '0', false), side('CLB', '3', true), { MIA: 0, CLB: 1 });
+  const g2 = g('2', '11-28', 'post', side('CLB', '1', true), side('MIA', '0', false), { MIA: 0, CLB: 1 });
+  const g3 = g('3', '12-03', 'pre', side('MIA', '', false), side('CLB', '', false), { MIA: 0, CLB: 1 });
+  const tie = buildBracket([g1, g2, g3], 'mls', { bestOf: { 'round-one': 3 } }).flatMap(r => r.ties).find(Boolean);
+  assert.deepEqual(tie.score, { MIA: 0, CLB: 2 });
+  assert.equal(tie.winner, 'CLB');
+  assert.equal(tie.next, null);
+});
+
+test("the series' games say it too: G2 won 2-0, G3 not to be played", () => {
+  const side = (id, abbr, score, winner) => ({ id, abbr, score, winner });
+  const g = (id, day, state, h, a) => ({
+    id, kind: 'match', league: 'mls', start: `2026-${day}T01:00Z`, status: { state }, note: '',
+    home: h, away: a, round: { key: 'round-one', title: 'Eastern Conference Round One', leg: 0, through: [] },
+    series: { summary: 'CLB leads series 1-0', completed: false, games: 3, wins: { 183: 0, 20232: 1 } }
+  });
+  const g1 = g('x1', '11-22', 'post', side('183', 'MIA', '0', false), side('20232', 'CLB', '3', true));
+  const g2 = g('x2', '11-28', 'post', side('20232', 'CLB', '1', true), side('183', 'MIA', '0', false));
+  const g3 = g('x3', '12-03', 'pre', side('183', 'MIA', '', false), side('20232', 'CLB', '', false));
+  const out = settleSeries([g1, g2, g3]);
+  assert.equal(out.find(e => e.id === 'x1').series.summary, 'CLB leads series 1-0');
+  assert.equal(out.find(e => e.id === 'x2').series.summary, 'CLB wins series 2-0');
+  assert.equal(out.some(e => e.id === 'x3'), false);
+});
