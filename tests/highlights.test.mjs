@@ -212,3 +212,9 @@ test("LaLiga's, the NFL's and TPBL's highlights from their own channels", async 
   assert.ok(pickHighlights(one('REAL MADRID 1 - 2 DEPORTIVO ALAVÉS | HIGHLIGHTS LALIGA EA SPORTS', 'UCTv-XvfzLX3i4IGWAm4sbmA'), liga, now));
   assert.match(highlightsQuery(liga), /^Real Madrid vs Alavés/);
 });
+
+test("a TPBL game's own recap (its list names it) is its highlights", async () => {
+  const { knownHighlights } = await import('../public/lib/highlights.mjs');
+  const e = { kind: 'match', league: 'tpbl', id: 'tpbl-1', start: '2026-11-25T11:00:00Z', status: { state: 'post' }, recap: 'https://youtu.be/1Zdjk4eVo-I?si=_T-oF9upJPUs_3sD' };
+  assert.equal(knownHighlights(e)?.id, '1Zdjk4eVo-I');
+});
