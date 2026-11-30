@@ -50,7 +50,8 @@ export const FORMATS = {
     // Round One is a best of three (each game a win, a draw to penalties); ESPN's games don't say so.
     bestOf: { 'round-one': 3 },
     // Each conference: 8 v 9 for the last place; 1 v that winner, 4 v 5, 3 v 6, 2 v 7.
-    project: g => leagues2(g).reduce((o, rows) => ({ wildcard: [...(o.wildcard || []), pair(rows, 8, 9)], 'round-one': [...(o['round-one'] || []), waits(rows, 1, '8/9'), pair(rows, 4, 5), pair(rows, 3, 6), pair(rows, 2, 7)] }), {})
+    project: g => leagues2(g).reduce((o, rows) => ({ wildcard: [...(o.wildcard || []), pair(rows, 8, 9)], 'round-one': [...(o['round-one'] || []), waits(rows, 1, '8/9'), pair(rows, 4, 5), pair(rows, 3, 6), pair(rows, 2, 7)] }), {}),
+    fill: (rounds, g) => mlsAdvance(rounds, g)
   },
   // The league phase: 9-24 play off for the last 8 places (9 v 24, 10 v 23…, as the draw's pots pair them); 1-8 wait.
   ucl: { rounds: CUP, project: g => cupProject(g) },
@@ -107,6 +108,48 @@ const cpblClub = groups => en => {
   const row = en && (groups || []).flatMap(x => x.rows || []).find(r => r.id === en || r.en === en);
   return row ? side(row, 0) : null;
 };
+// MLS's bracket is fixed (Jay 11-30: "you gotta advance them"): in each
+// conference 1 (v 8/9) meets 4 v 5's winner, 2 v 7's meets 3 v 6's. Round
+// One's ties put in that order, each conference's semifinals made from them
+// as soon as either side is through (the other its two still playing),
+// those ESPN has drawn kept.
+export function mlsAdvance(rounds, groups) {
+  const [one, semis] = ['round-one', 'conf-semis'].map(k => rounds.find(r => r.key === k));
+  const confs = leagues2(groups);
+  if (!one || !semis || confs.length < 2) return;
+  const place = new Map(confs.flatMap((rows, c) => rows.map((r, i) => [String(r.id), { c, seed: i + 1 }])));
+  const ids = t => (t && !t.gap ? [...(t.sides || []), ...(t.options || []).flat()].filter(Boolean).map(s => String(s.id)) : []);
+  const top = t => Math.min(...ids(t).map(id => place.get(id)?.seed || 99));
+  const confOf = t => place.get(ids(t).find(id => place.has(id)))?.c;
+  const real = one.ties.filter(t => t && !t.gap && !t.projected);
+  if (!real.length) return;
+  const order = [];
+  const made = [];
+  for (const c of [0, 1]) {
+    const mine = real.filter(t => confOf(t) === c);
+    const by = n => mine.find(t => top(t) === n) || null;
+    // (A tie whose top seed isn't 1-4, the table moved: left as it was.)
+    const quads = [[by(1), by(4)], [by(2), by(3)]];
+    for (const [a, b] of quads) {
+      order.push(a, b);
+      const drawn = semis.ties.find(x => x && !x.projected && !x.pending && [a, b].some(t => t && ids(x).some(id => ids(t).includes(id))));
+      if (drawn) {
+        made.push(drawn);
+        continue;
+      }
+      const entry = t => (t?.winner ? { side: t.sides.find(s => String(s.id) === t.winner), options: null } : { side: null, options: t?.sides?.every(Boolean) ? t.sides : null });
+      const [x, y] = [entry(a), entry(b)];
+      made.push(
+        x.side || y.side
+          ? { id: `conf-semis|${c}|${made.length}`, round: 'conf-semis', title: '', pending: true, kind: 'pending', sides: [x.side, y.side], options: [x.options, y.options], optionWords: [{ zh: '勝者', en: 'winner' }, { zh: '勝者', en: 'winner' }], score: {}, winner: null, live: false, next: null, games: [] }
+          : null
+      );
+    }
+  }
+  if (order.filter(Boolean).length !== real.length) return;
+  one.ties = order;
+  semis.ties = made;
+}
 const side = (row, seed) => (row ? { id: row.id, name: row.name, short: row.short || row.name, abbr: row.abbr || '', logo: row.logo, seed } : null);
 // The two conferences / leagues of a table, each in seed order.
 // (MLB's table is by division: each league's divisions read together, by the seeds ESPN gives.)

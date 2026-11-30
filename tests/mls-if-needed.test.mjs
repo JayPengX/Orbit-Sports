@@ -68,3 +68,27 @@ test("the series' games say it too: G2 won 2-0, G3 not to be played", () => {
   assert.equal(out.find(e => e.id === 'x2').series.summary, 'CLB wins series 2-0');
   assert.equal(out.some(e => e.id === 'x3'), false);
 });
+
+// Jay 11-30: the G3s after 2-0 (ESPN "Canceled") read 延期 on 12/3; Dallas's, still "scheduled", too.
+test('a series game not needed is gone from the day, canceled or still listed', () => {
+  const won = { summary: 'CLB win series 2-0', completed: true, games: 3, wins: { 183: 0, 20232: 2 } };
+  const g3 = { id: 'x3', kind: 'match', league: 'mls', start: '2026-12-03T00:30Z', status: { state: 'post', void: true }, home: { id: '183', abbr: 'MIA' }, away: { id: '20232', abbr: 'CLB' }, round: { key: 'round-one' }, series: won };
+  const dal = { ...g3, id: 'x4', status: { state: 'pre' }, home: { id: '185', abbr: 'POR' }, away: { id: '9723', abbr: 'DAL' }, series: { ...won, wins: { 185: 0, 9723: 2 } } };
+  const open = { ...g3, id: 'x5', status: { state: 'pre' }, home: { id: '1', abbr: 'NE' }, away: { id: '2', abbr: 'PHI' }, series: { completed: false, games: 3, wins: { 1: 1, 2: 1 } } };
+  assert.deepEqual(settleSeries([g3, dal, open]).map(e => e.id), ['x5']);
+});
+
+// Jay 11-30: "you gotta advance them": each conference's 1 (v 8/9) meets 4 v 5's winner, 2 v 7's meets 3 v 6's.
+test("MLS's semifinals are made from Round One's winners as soon as they're through", async () => {
+  const { mlsAdvance } = await import('../public/lib/playoffs.mjs');
+  const team = id => ({ id, name: id, abbr: id });
+  const east = ['NSH', 'MIA', 'NE', 'CHI', 'CLT', 'PHI', 'CLB', 'X8', 'CIN', 'E10'].map(team);
+  const west = ['VAN', 'DAL', 'SJ', 'STL', 'LAFC', 'HOU', 'POR', 'Y8', 'RSL', 'W10'].map(team);
+  const tie = (a, b, winner = null) => ({ sides: [team(a), team(b)], winner, games: [{}] });
+  const one = { key: 'round-one', ties: [tie('NE', 'PHI'), tie('DAL', 'POR', 'DAL'), tie('MIA', 'CLB', 'CLB'), tie('NSH', 'CIN', 'CIN'), tie('CHI', 'CLT', 'CLT'), tie('VAN', 'RSL', 'VAN'), tie('STL', 'LAFC'), tie('SJ', 'HOU')] };
+  const semis = { key: 'conf-semis', ties: [null, null, null, null] };
+  mlsAdvance([one, semis], [{ rows: east }, { rows: west }]);
+  const names = t => t.sides.map(s => s?.id || (t.options?.[t.sides.indexOf(s)] || []).map(x => x.id).join('/'));
+  assert.deepEqual(semis.ties.map(names), [['CIN', 'CLT'], ['CLB', 'NE/PHI'], ['VAN', 'STL/LAFC'], ['DAL', 'SJ/HOU']]);
+  assert.equal(one.ties[0].sides[0].id, 'NSH');
+});

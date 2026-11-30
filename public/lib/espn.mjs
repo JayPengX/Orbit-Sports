@@ -364,6 +364,8 @@ export function settleSeries(list) {
   });
   const out = [];
   for (const e of list) {
+    // A series game not needed (Jay 11-30: MLS's G3s after 2-0, ESPN's "Canceled", read 延期; Dallas's still "scheduled"): gone.
+    if (e?.kind === 'match' && e.round && e.series && (e.status?.void || e.status?.state === 'pre') && (seriesNow.get(seriesKey(e))?.completed || (e.series.completed && playedOf(e.series) >= Math.ceil((Number(e.series.games) || 0) / 2)))) continue;
     const s = e?.kind === 'match' && e.round && e.status?.state === 'pre' ? seriesNow.get(seriesKey(e)) : null;
     // Nothing newer than what the game itself says.
     if (!s || playedOf(s) <= playedOf(e.series)) {
