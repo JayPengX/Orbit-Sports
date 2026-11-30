@@ -138,7 +138,27 @@ export function playText(sport, play, en, team) {
   if (sport === 'basketball') return [play.who || team || who, basketballZh(play)].filter(Boolean).join(' ');
   // (An own goal said as one, by the defender who put it in: "T. Parker 進球" beside the other side's gain read as wrong, Jay 2026-11-06.)
   if (sport === 'soccer') return [who, play.kind === 'red' ? '紅牌' : ownGoal(play) ? '烏龍球' : '進球'].filter(Boolean).join(' ');
+  if (sport === 'football') return footballZh(play, who);
   return [who, play.type].filter(Boolean).join(' ');
+}
+// An NFL score in Chinese, from ESPN's words (its play type can be wrong: a
+// pass touchdown filed "Fumble Recovery (Own)", a fumble return "Kickoff"):
+// "Croskey-Merritt 5 碼跑陣達陣", "Stevens 52 碼射門得分", the try after it.
+export function footballZh(play, who = '') {
+  const t = String(play.text || '');
+  const yd = /(\d+) Yd/i.exec(t)?.[1];
+  const m = (re, zh) => (re.test(t) ? zh : '');
+  const what =
+    m(/Yd pass from/i, '接球達陣') || m(/Yd (Rush|Run)\b/i, '跑陣達陣') || m(/Field Goal/i, '射門得分') || m(/Interception Return/i, '抄截回攻達陣') ||
+    m(/Fumble (Return|Recovery)/i, '掉球回攻達陣') || m(/Kickoff Return/i, '開球回攻達陣') || m(/Punt Return/i, '棄踢回攻達陣') || m(/Blocked/i, '阻擋回攻達陣') ||
+    m(/Safety/i, '安防得分') || (/touchdown/i.test(play.type || '') ? '達陣' : '得分');
+  const from = /pass from (.+?)\s*(?:\(|$)/i.exec(t)?.[1];
+  const tryZh = /two-point/i.test(t) ? (/fail/i.test(t) ? '兩分轉換失敗' : '兩分轉換成功') : /\(.*Kick\)/i.test(t) ? '' : /PAT failed|Kick (failed|blocked)/i.test(t) ? '加分踢失敗' : '';
+  const surname = x => String(x || '').trim().split(/\s+/).at(-1);
+  const name = who || named(t);
+  // (The how in brackets: the row's line under the name, as a goal's.)
+  const how = [yd && what !== '安防得分' ? `${yd} 碼` : '', from && !play.helpers?.length ? `${surname(from)} 傳球` : '', tryZh].filter(Boolean).join('・');
+  return `${[name, what].filter(Boolean).join(' ')}${how ? `（${how}）` : ''}`;
 }
 
 // The swing's side: the home side's chance up, theirs; down, the away side's.
