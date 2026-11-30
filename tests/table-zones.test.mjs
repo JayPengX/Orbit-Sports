@@ -10,3 +10,10 @@ test("a European place ESPN marks below rows with none is left unbarred; the bot
   const rows = parseStandings(data, 'laliga')[0].rows;
   assert.deepEqual(rows.map(r => Boolean(r.color)), [true, true, false, false, false, true]);
 });
+
+// Jay 11-30: the Champions League's table key ran off the screen (晉級16強, 淘汰附加賽（種子）, …, cut off).
+test("a table's key wraps, never runs past the screen", async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /^\.zone-row \{ display: flex; flex-wrap: wrap;/m);
+});
