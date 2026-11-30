@@ -924,16 +924,18 @@ export function goalTimeline(e, events) {
 }
 // Who set it up, as every player shown is: a face and the name, a tap to
 // their page (the owner, 2026-10-18), then 助攻.
-function assistTag(league, pic, name) {
+function assistTag(league, pic, name, role = 'assist') {
   const en = L() === 'en';
-  const body = [personPic({ ...pic, en: pic.name }, league, 'xs round'), el('span', { text: en ? `assist ${name}` : `${name} 助攻` })];
+  // (Football's passer: 傳球, not 助攻.)
+  const pass = role === 'pass';
+  const body = [personPic({ ...pic, en: pic.name }, league, 'xs round'), el('span', { text: en ? `${pass ? 'pass' : 'assist'} ${name}` : `${name} ${pass ? '傳球' : '助攻'}` })];
   const can = pic?.id && LEAGUES[league]?.espn && /^\d+$/.test(String(pic.id));
   return can ? el('button', { class: 'lg-assist tap', type: 'button', 'aria-label': pic.name || name, onclick: ev => (ev.stopPropagation(), ctx.openPlayer(league, String(pic.id), { name: pic.name, logo: pic.headshot })) }, body) : el('span', { class: 'lg-assist' }, body);
 }
 // Who helped on a play (a goal's assist, a basket's), each a face and a name.
 // A play said "S. Gilgeous-Alexander 跳投不進": who (Latin letters) and what (Chinese), to draw on two lines.
 const PLAY_WHO = /^([A-Z][\p{Script=Latin}\p{M}'.\-\u00a0 ]*[\p{Script=Latin}.])\s+(\p{Script=Han}.*)$/u;
-const helpersLine = (league, helpers) => (helpers?.length ? fitLine(el('span', { class: 'lg-sub lg-help' }, helpers.slice(0, 2).map(h => assistTag(league, h.pic, h.name)))) : null);
+const helpersLine = (league, helpers) => (helpers?.length ? fitLine(el('span', { class: 'lg-sub lg-help' }, helpers.slice(0, 2).map(h => assistTag(league, h.pic, h.name, h.role)))) : null);
 // How a game went, under its scoreboard, the same live and over (the
 // owner, 2026-10-18: a game on had its goals there, one over had nothing):
 // football's goals and red cards, each with how it went in and who set it

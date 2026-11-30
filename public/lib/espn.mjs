@@ -1160,7 +1160,18 @@ export function parseSummary(data, league) {
     return { who: known?.short || a?.shortName || a?.displayName || '', pic: a?.id ? { id: String(a.id), name: known?.name || a.displayName || '', headshot: known?.headshot || null } : null, ...(other ? { other, ...(otherPic ? { otherPic } : {}) } : {}), ...(helpers.length ? { helpers } : {}), ...(pitcher?.who ? { pitcher } : {}) };
   };
   // A play's what and who, for 過程 (lib/moments.mjs's feedText says it in Chinese; the player's face beside it).
-  const detailOf = p => ({ kind: p.type?.type || '', type: p.type?.text || '', alt: p.alternativeType?.text || '', value: Number(p.scoreValue) || 0, ...whoOf(p) });
+  // Football's scoring plays name no one (no participants): who from the words ("Trey McBride 6 Yd pass from
+  // Kedon Slovis"), by name against the box score's, for their face and page (Jay 11-30: "clickable like the NBA");
+  // the passer as the helper.
+  const byFull = new Map([...people].map(([id, x]) => [fold(x.name), { id, ...x }]));
+  const footballWho = p => {
+    const m = /^(.+?) \d+ Yd (?:pass from (.+?)\s*(?:\(|$))?/i.exec(String(p.text || ''));
+    const k = m && byFull.get(fold(m[1]));
+    if (!k) return {};
+    const q = m[2] && byFull.get(fold(m[2].trim()));
+    return { who: k.short, pic: picOf(k), ...(q ? { helpers: [{ pic: picOf(q), name: q.short, role: 'pass' }] } : {}) };
+  };
+  const detailOf = p => ({ kind: p.type?.type || '', type: p.type?.text || '', alt: p.alternativeType?.text || '', value: Number(p.scoreValue) || 0, ...whoOf(p), ...(!p.participants?.length && /\d+ Yd /.test(p.text || '') ? footballWho(p) : {}) });
   const plays = (data?.scoringPlays || data?.plays?.filter(p => p.scoringPlay) || [])
     .slice(-60)
     .map(p => ({ text: p.text || p.type?.text || '', period: p.period?.displayValue || (p.period?.number ? `${p.period.number}` : ''), periodNum: p.period?.number || 0, periodType: p.period?.type || '', clock: p.clock?.displayValue || '', team: String(p.team?.id ?? ''), home: p.homeScore, away: p.awayScore, ...detailOf(p) }));
