@@ -3876,6 +3876,9 @@ async function fetchScores(sc) {
       // CPBL: the months around now, more with ‹ and ›.
       sc.mode = 'days';
       events = await asiaEvents(league, sc.extra);
+      // Out of season (CPBL in December): back to its last games, as an ESPN league's strip ends on
+      // its last days (Jay 11-30: "這個聯賽近期沒有比賽" and nothing else), up to four months more.
+      for (let more = 1; more <= 4 && !events.some(e => e.status?.state === 'post'); more++) events = await asiaEvents(league, sc.extra + more).catch(() => events);
     } else {
       sc.mode = 'days';
       const cal = await seasonCalendar(league).catch(() => null);

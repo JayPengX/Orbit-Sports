@@ -10,7 +10,7 @@
 //   side    { id, name, short, abbr, logo, color, score, winner, record,
 //             lines (each period's score) }
 //   status  { state: 'pre' | 'in' | 'post', detail, short, completed, void }
-import { cpblBoxUrl, cpblSummary } from './cpblbox.mjs';
+import { cpblBoxUrl, cpblSummary, cpblLineSummary } from './cpblbox.mjs';
 import { tpblBoxUrl, tpblSummary } from './tpblbox.mjs';
 import { teamBadge, teamLogo, f1Constructor, NBA_ID } from '#kit/logos.mjs';
 import { detectLocale } from './i18n.mjs';
@@ -23,7 +23,7 @@ import { nbaTimeouts } from './plays.mjs';
 import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { teamStatsUrl, parseTeamStats, parseFotmobTeamStats, parseFotmobTeamList, teamRanks } from './teamstats.mjs';
-import { asiaMonth, asiaMonthOf, CATALOG } from '#kit/catalog.mjs';
+import { asiaMonth, asiaMonthOf, CATALOG, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '#kit/catalog.mjs';
 import { proxyJson, packJson, peekJson } from '#kit/orbit.mjs';
 import { mlbPostseason, mlbPostseasonUrl, mlbGameFor as postGameFor, mlbGone } from '#kit/postseason.mjs';
 import { roundName } from './stage.mjs';
@@ -870,7 +870,9 @@ export function parseAsia(games, league, lang = detectLocale()) {
       ...(g.playoff ? { playoff: g.playoff } : {}),
       ...(g.best ? { best: g.best } : {}),
       ...(g.given ? { given: g.given } : {}),
-      ...(g.recap ? { recap: g.recap } : {})
+      ...(g.recap ? { recap: g.recap } : {}),
+      // (A CPBL game's line score from TheSportsDB's words: its sheet's, when CPBL's own box can't be read.)
+      ...(g.line ? { line: g.line } : {})
     };
   });
 }
@@ -1489,9 +1491,19 @@ export function parseSummary(data, league) {
 // A CPBL game's box score (the league's own, lib/cpblbox.mjs), as a summary; null without one.
 export async function cpblGame(e) {
   const url = cpblBoxUrl(e);
-  if (!url) return null;
-  const box = await getJson(url, { ttl: e.status?.state === 'post' ? 10 * 60_000 : LIVE_TTL });
-  return cpblSummary(box, e, detectLocale() === 'en');
+  const box = url ? await getJson(url, { ttl: e.status?.state === 'post' ? 10 * 60_000 : LIVE_TTL }).catch(() => null) : null;
+  // CPBL's own site turns every server away since 10-22 (Jay 11-30: "這場的逐局比分和數據暫時讀不到"):
+  // the game's line score from its list (TheSportsDB's), the runs an inning, hits and errors.
+  const sm = cpblSummary(box, e, detectLocale() === 'en');
+  if (sm || e.line) return sm || cpblLineSummary(e);
+  // A month's list from before it carried the line (kept a week): its day from TheSportsDB, read
+  // from the phone as the kit's lists are when the proxy can't (its game by its id).
+  const id = /^cpbl-tsdb-(\d+)$/.exec(String(e.id || ''))?.[1];
+  if (!id || e.status?.state === 'pre') return null;
+  const day = new Date(Date.parse(e.start)).toISOString().slice(0, 10);
+  const list = await fetch(`${TSDB_DAY}?d=${day}&l=${TSDB_CPBL}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const g = parseTsdbDay(list).find(x => x.id === e.id);
+  return g?.line ? cpblLineSummary({ ...e, line: g.line }) : null;
 }
 // A TPBL game's box score (its site's, lib/tpblbox.mjs), as an NBA game's summary; null without one.
 export async function tpblGame(e) {

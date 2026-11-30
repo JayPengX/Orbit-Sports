@@ -43,7 +43,7 @@ export function cpblSummary(box, e, en = false) {
   if (!box?.batting || !box.away || !box.home) return null;
   const sides = ['away', 'home'];
   const ids = { away: String(e.away?.id ?? ''), home: String(e.home?.id ?? '') };
-  const sideOf = k => ({ ...e[k], score: String(box[k].score), lines: box[k].lines, homeAway: k });
+  const sideOf = k => ({ ...e[k], score: String(box[k].score), lines: box[k].lines, hits: box[k].hits, errors: box[k].errors, homeAway: k });
   const home = sideOf('home');
   const away = sideOf('away');
   const bat = k => box.batting.filter(r => r.side === k);
@@ -162,4 +162,18 @@ export function cpblSummary(box, e, en = false) {
     officials: [],
     weather: ''
   };
+}
+
+// A game with only its line score (TheSportsDB's, its list's `line`): the runs an inning, R H E, in the
+// summary's shape; null without one.
+export function cpblLineSummary(e) {
+  const l = e?.line;
+  if (!l?.home?.runs?.length || !l?.away?.runs?.length) return null;
+  const sideOf = k => ({ ...e[k], lines: l[k].runs.map(String), hits: l[k].hits, errors: l[k].errors, homeAway: k });
+  const home = sideOf('home');
+  const away = sideOf('away');
+  const ids = { home: String(e.home?.id ?? ''), away: String(e.away?.id ?? '') };
+  const stat = (key, k) => (l[k][key] == null ? null : String(l[k][key]));
+  const teamStats = [['batting.hits', 'hits'], ['fielding.errors', 'errors']].filter(([, x]) => stat(x, 'home') != null && stat(x, 'away') != null).map(([key, x]) => ({ key, label: key, group: key.split('.')[0], home: stat(x, 'home'), away: stat(x, 'away') }));
+  return { league: e.league, status: e.status, sides: [away, home], home, away, byId: { [ids.home]: home, [ids.away]: away }, teamStats, details: [], players: [], plays: [], feed: [], keyEvents: [], rosters: [], leaders: [], injuries: [], winProb: [], timeline: [], events: [], predict: null, series: [], form: [], table: [], venue: e.venue || '', city: '', attendance: null, officials: [], weather: '', lineOnly: true };
 }
