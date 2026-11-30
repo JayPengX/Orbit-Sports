@@ -50,3 +50,18 @@ test("the NFL's and LaLiga's and TPBL's pieces every league has: names, rounds, 
   assert.ok(findLeagues('職籃').includes('tpbl'));
   assert.ok(STANDING_COLUMNS.football.includes('PCT'));
 });
+
+test("TPBL's table, counted from its season's finished games as every league has one", async () => {
+  const { gamesTable } = await import('../public/lib/espn.mjs');
+  const { hasStandings } = await import('../public/lib/leagues.mjs');
+  const side = (id, score) => ({ id, name: id, short: id, score });
+  const g = (h, hs, a, as, start) => ({ start, status: { state: 'post' }, home: side(h, hs), away: side(a, as) });
+  const [t] = gamesTable([g('mars', '100', 'dea', '90', '2026-11-01'), g('dea', '95', 'kings', '80', '2026-11-02'), g('mars', '88', 'kings', '90', '2026-11-03')]);
+  assert.equal(t.rows.length, 3);
+  assert.ok(t.rows.every(r => r.stats.W === '1' && r.stats.L === '1' && r.stats.PCT));
+  assert.equal(t.rows.find(r => r.id === 'kings').stats.STRK, 'W1');
+  // Last season's games, before the summer: not counted.
+  const [u] = gamesTable([g('mars', '1', 'dea', '0', '2026-04-01'), g('dea', '95', 'kings', '80', '2026-11-02')]);
+  assert.deepEqual(u.rows.map(r => r.id).sort(), ['dea', 'kings']);
+  assert.equal(hasStandings('tpbl'), true);
+});
