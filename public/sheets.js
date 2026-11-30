@@ -719,7 +719,8 @@ export async function openMatch(e) {
       })
     );
   try {
-    data = behind(await summary(e.league, e.id));
+    // (A game drawn but not yet scheduled, playoffs.mjs's `tbd`: nothing of it to read yet.)
+    data = e.tbd ? null : behind(await summary(e.league, e.id));
     // (Opened over, its page over too: nothing more to read.)
     if (data?.status?.state === 'post' && e.status.state === 'post') pageOver = true;
   } catch {}
@@ -8621,7 +8622,7 @@ export function openTie(t, league, roundTitle = '') {
   const played = Object.values(t.score || {}).reduce((n, w) => n + (Number(w) || 0), 0);
   const lead = Math.max(0, ...Object.values(t.score || {}).map(Number));
   const ifNeeded = (g, i) => need && !t.winner && i >= need && g.status?.state === 'pre' && !(lead + (i - played) < need);
-  const label = (g, i) => [t.kind === 'series' ? (en ? `Game ${i + 1}` : `第 ${i + 1} 戰`) : t.kind === 'agg' ? (en ? `Leg ${i + 1}` : `第 ${i + 1} 回合`) : '', dayLabel(localDate(Date.parse(g.start))), ifNeeded(g, i) ? (en ? 'if necessary' : '如需') : ''].filter(Boolean).join(' · ');
+  const label = (g, i) => [t.kind === 'series' ? (en ? `Game ${i + 1}` : `第 ${i + 1} 戰`) : t.kind === 'agg' ? (en ? `Leg ${i + 1}` : `第 ${i + 1} 回合`) : '', g.daySpan || dayLabel(localDate(Date.parse(g.start))), ifNeeded(g, i) ? (en ? 'if necessary' : '如需') : ''].filter(Boolean).join(' · ');
   // A place still being played for (a tie waiting on a side): both who could take it, 奧蘭多 / 辛辛那提 勝者.
   const waitRow = opts =>
     el('div', { class: 'tie-side maybe' }, [

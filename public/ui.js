@@ -596,12 +596,14 @@ export const timeText = e => (e?.timeTbd ? (ctx.locale === 'en' ? 'TBD' : '待�
 // before) and 待定 while its hour isn't set, never the stand-in's clock.
 export const whenOf = e => {
   const date = localDate(Date.parse(shownStart(e)));
+  // (A game whose day isn't set either, a round's days: those, 12/6–12/7 待定.)
+  if (e?.daySpan) return `${e.daySpan} ${timeText(e)}`;
   return date === today() ? timeText(e) : `${dayLabel(date)} ${timeText(e)}`;
 };
 // A row's status: a game on another day shows its day above its time.
 function statusEl(e, day = true) {
   if (e.status.state === 'pre' && !e.status.void && localDate(Date.parse(e.start)) !== today())
-    return day ? el('span', { class: 'event-status pre two' }, [el('span', { text: dayLabel(localDate(Date.parse(e.start))) }), el('b', { text: timeText(e) })]) : el('span', { class: 'event-status pre', text: timeText(e) });
+    return day ? el('span', { class: 'event-status pre two' }, [el('span', { text: e.daySpan || dayLabel(localDate(Date.parse(e.start))) }), el('b', { text: timeText(e) })]) : el('span', { class: 'event-status pre', text: timeText(e) });
   // Its start come, ESPN not yet saying it's under way: about to start, said in the live colour.
   // (The one rule for it, onAir: not a game whose hour is only a stand-in, nor one hours past it.)
   if (e.status.state === 'pre' && onAir(e)) return el('span', { class: 'event-status in starting', text: ctx.locale === 'en' ? 'Starting' : '即將開賽' });

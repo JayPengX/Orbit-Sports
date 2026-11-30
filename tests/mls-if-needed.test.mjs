@@ -104,3 +104,23 @@ test("a G3 from the night before's copy is gone once the series is known won", a
   settle([g2]);
   assert.equal(notNeeded(g3), true);
 });
+
+// Jay 11-30: MLS's semifinals said nothing of their format and couldn't be opened, as the NBA's can:
+// the round says 單場淘汰, and a tie of two known sides gets its game (the better seed at home, its
+// time 待定), so its card opens the usual sheet.
+test("a single-game round's tie of known sides has its game, time 待定", async () => {
+  const { playoffModel } = await import('../public/lib/playoffs.mjs');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /'單場淘汰'/);
+  const team = (id, seed) => ({ id, name: id, abbr: id, seed });
+  const game = (id, h, a, hs, as) => ({ id, kind: 'match', league: 'mls', start: '2026-11-22T01:00Z', status: { state: 'post' }, home: { ...team(h), score: hs, winner: hs > as }, away: { ...team(a), score: as, winner: as > hs }, round: { key: 'round-one', title: 'Eastern Conference Round One' }, series: { games: 3, wins: {} } });
+  const east = ['NSH', 'MIA', 'NE', 'CHI', 'CLT', 'PHI', 'CLB', 'X8', 'CIN', 'E10'].map(id => ({ id, name: id }));
+  const west = ['VAN', 'DAL', 'SJ', 'STL', 'LAFC', 'HOU', 'POR', 'Y8', 'RSL', 'W10'].map(id => ({ id, name: id }));
+  const events = [game('1', 'NSH', 'CIN', 0, 1), game('2', 'CIN', 'NSH', 1, 0), game('3', 'CHI', 'CLT', 1, 2), game('4', 'CLT', 'CHI', 2, 1)];
+  const m = playoffModel({ league: 'mls', mode: 'live', events, groups: [{ rows: east }, { rows: west }], now: Date.parse('2026-12-01T00:00:00Z') });
+  const semi = m.rounds.find(r => r.key === 'conf-semis').ties.find(t => t?.sides?.every(Boolean));
+  assert.equal(semi.next.timeTbd, true);
+  assert.equal(semi.next.daySpan, '12/6–12/7');
+  // (CLT the 5 seed, CIN the 9: CLT at home.)
+  assert.equal(semi.next.home.id, 'CLT');
+});

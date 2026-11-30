@@ -3377,7 +3377,7 @@ const md = ms => {
 };
 const roundDates = r => (!r.dates ? '' : r.dates.by ? (locale === 'en' ? `By ${md(r.dates.to)}` : `${md(r.dates.to)} 前`) : r.dates.about ? `${locale === 'en' ? 'c.' : '約'} ${md(r.dates.from)}${locale === 'en' ? '' : ' 起'}` : md(r.dates.from) === md(r.dates.to) ? md(r.dates.from) : `${md(r.dates.from)}–${md(r.dates.to)}`);
 // How many games a round's series runs to, where its games don't say yet.
-const SERIES_LEN = { mlb: { RD16: 3, QTR: 5, SEMI: 7, FINAL: 7 }, nba: { RD16: 7, QTR: 7, SEMI: 7, FINAL: 7 }, mls: { 'round-one': 3 } };
+const SERIES_LEN = { mlb: { RD16: 3, QTR: 5, SEMI: 7, FINAL: 7 }, nba: { RD16: 7, QTR: 7, SEMI: 7, FINAL: 7 }, mls: { 'round-one': 3, 'conf-semis': 1, 'conf-finals': 1, final: 1 }, tpbl: { playin: 3, semis: 5, final: 7 } };
 // (`key`: the bracket's, 'nbacup' for the NBA Cup; its logos and sheets the league's.)
 function playoffView(model, key) {
   const league = leagueOfBracket(key);
@@ -3398,7 +3398,9 @@ function playoffView(model, key) {
   const keys = key === CUP ? [['lead', en ? 'Group winner' : '分組第一'], ['card', en ? 'Wild card: best 2nd' : '外卡・各區最佳第二']] : [['lead', en ? 'Group winner' : '分組第一'], ['card', en ? 'Runner-up: v another winner' : '分組第二・對他組第一']];
   const legend = model.rounds[0]?.key === 'GROUPS' ? el('p', { class: 'po-legend' }, keys.map(([k, w]) => el('span', { class: 'po-key', style: `--zone: ${PICTURE_COLOR[k]}`, text: w }))) : null;
   // A round's length (七戰四勝): its games' series, else the league's format.
-  const lenOf = r => key === CUP ? '' : bestOf(r.ties.flatMap(t => t?.games || []).find(g => g.series?.games)) || bestOf({ series: { games: SERIES_LEN[league]?.[r.key] } });
+  // (A round of single games, MLS's after Round One: 單場淘汰, its final 單場決賽, Jay 11-30: "it should show the format".)
+  const single = r => SERIES_LEN[league]?.[r.key] === 1 ? (r === model.rounds.at(-1) ? (en ? 'One-game final' : '單場決賽') : en ? 'Single game' : '單場淘汰') : '';
+  const lenOf = r => key === CUP ? '' : bestOf(r.ties.flatMap(t => t?.games || []).find(g => g.series?.games)) || bestOf({ series: { games: SERIES_LEN[league]?.[r.key] } }) || single(r);
   const stateText = r => (r.state === 'done' ? (en ? 'Done' : '已完成') : r.state === 'live' ? (en ? 'On now' : '進行中') : roundDates(r) || (en ? 'TBD' : '待定'));
   const sideRow = (s, t, i) => {
     const id = s ? String(s.id) : '';
@@ -3465,7 +3467,7 @@ function playoffView(model, key) {
       const n = Number(/\bgame (\d+)/i.exec(g.note || '')?.[1]) || t.games.indexOf(g) + 1;
       return [t.kind === 'series' ? `G${n} ${a}–${b}` : `${a}–${b}`, statusText(g)].join(' · ');
     }
-    if (t.next) return `${t.kind === 'series' ? `G${Number(/\bgame (\d+)/i.exec(t.next.note || '')?.[1]) || t.games.indexOf(t.next) + 1} · ` : ''}${dayLabel(localDate(Date.parse(t.next.start)))} ${timeText(t.next)}`;
+    if (t.next) return `${t.kind === 'series' ? `G${Number(/\bgame (\d+)/i.exec(t.next.note || '')?.[1]) || t.games.indexOf(t.next) + 1} · ` : ''}${t.next.daySpan || dayLabel(localDate(Date.parse(t.next.start)))} ${timeText(t.next)}`;
     // A series under way with its next game not yet set: where it stands ("中信兄弟 2–1 領先", "1–1 平手").
     if (t.kind === 'series' && t.sides.every(Boolean) && t.score) {
       const [a, b] = t.sides.map(x => Number(t.score[String(x.id)]) || 0);
@@ -4257,19 +4259,11 @@ function scoresRail() {
 function nextRoundCard(league) {
   const model = brackets.get(league)?.model;
   if (!model || model.mode !== 'live') return null;
-  const r = model.rounds.find(x => x.dates && x.dates.from > Date.now() && x.ties.some(t => t?.pending && t.sides?.some(Boolean)) && !x.ties.some(t => t?.games?.length));
+  // (Its games as any day's rows: playoffs.mjs draws one for a tie of known sides, its time 待定.)
+  const r = model.rounds.find(x => x.ties.some(t => t?.next?.tbd));
   if (!r) return null;
-  const en = locale === 'en';
-  const day = ms => { const d = localDate(ms); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`; };
-  const days = r.dates.from === r.dates.to || day(r.dates.from) === day(r.dates.to) ? day(r.dates.from) : `${day(r.dates.from)}–${day(r.dates.to)}`;
-  const name = (x, opts) => (x ? localSide(league, x).name : opts ? (en ? 'winner' : '勝者') : en ? 'TBD' : '待定');
-  const rows = r.ties.filter(t => t?.pending && t.sides?.some(Boolean)).map(t =>
-    el('button', { class: 'nr-row', type: 'button', onclick: () => ((state.scores.view = 'bracket'), renderScores()) }, [
-      ...t.sides.map((x, i) => el('span', { class: 'nr-side' }, [x ? logo(x.logo, x.name, 'xs') : el('span', { class: 'nr-maybe' }, (t.options?.[i] || []).map(o => logo(o.logo, o.name, 'xs'))), el('span', { text: name(x, t.options?.[i]) })])),
-      el('small', { class: 'muted', text: 'vs' })
-    ])
-  );
-  return section(`${en ? 'Next' : '下一輪'}：${en ? r.title.en : r.title.zh}`, el('div', { class: 'q-card list nr-card' }, rows), { sub: `${days} · ${en ? 'kick-off times to come' : '時間待公布'}` });
+  const games = r.ties.map(t => t?.next).filter(g => g?.tbd);
+  return section(locale === 'en' ? `Next: ${r.title.en}` : `下一輪：${r.title.zh}`, el('div', { class: 'q-card list game-grid' }, games.map(g => eventRow(g, { league: false }))));
 }
 function renderScores() {
   if (!S) return void sheets().then(() => state.tab === 'matches' && renderScores(), () => {});
