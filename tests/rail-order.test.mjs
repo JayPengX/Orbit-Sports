@@ -40,3 +40,10 @@ test('TPBL after the big football leagues, the NFL after them all but the cups',
   // (MLS's play-offs, its last quarter, a tier up: beside the big leagues.)
   assert.deepEqual(order, ['epl', 'mls', 'laliga', 'seriea', 'tpbl', 'nfl']);
 });
+
+// Jay 11-30: 中華職棒, over since November, sat near the top of 賽事 (its December month unread read as on).
+test("a league whose days are unread is placed by its season's bounds", async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(b && today\(\) > b\.to\) return 'over';/);
+});
