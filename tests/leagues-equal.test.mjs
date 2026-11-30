@@ -65,3 +65,29 @@ test("TPBL's table, counted from its season's finished games as every league has
   assert.deepEqual(u.rows.map(r => r.id).sort(), ['dea', 'kings']);
   assert.equal(hasStandings('tpbl'), true);
 });
+
+// Jay 11-30: "TPBL has playoff but our app doesn't have it".
+test("TPBL's play-offs: each series numbered and standing, the 4 seed's given win, the bracket's rounds", async () => {
+  const { tpblPlayoffs } = await import('../public/lib/espn.mjs');
+  const { playoffModel } = await import('../public/lib/playoffs.mjs');
+  const side = (en, score) => ({ id: en, en, abbr: en.slice(0, 3).toUpperCase(), name: en, score });
+  const g = (id, start, state, h, a, hs, as, playoff, best, given) => ({ id, kind: 'match', league: 'tpbl', start, status: { state }, home: side(h, hs), away: side(a, as), playoff, best, ...(given ? { given } : {}) });
+  const list = tpblPlayoffs([
+    g('r', '2026-03-01T11:00:00Z', 'post', 'Kings', 'DEA', 90, 80),
+    g('p2', '2026-05-05T11:00:00Z', 'post', 'Kings', 'DEA', 102, 86, 'playin', 3, 'Kings'),
+    g('p3', '2026-05-06T11:00:00Z', 'pre', 'DEA', 'Kings', '', '', 'playin', 3, 'Kings'),
+    g('f1', '2026-05-24T11:00:00Z', 'post', 'Dreamers', 'Kings', 90, 91, 'final', 7)
+  ]);
+  // Kings 2-0 with the given win: the 季後挑戰賽 over, its G3 gone.
+  assert.deepEqual(list.map(e => e.id), ['r', 'p2', 'f1']);
+  assert.equal(list[1].stage.round.zh, '季後挑戰賽 G2');
+  assert.equal(list[1].series.completed, true);
+  assert.equal(list[2].series.summary, 'KIN lead series 1-0');
+  const model = playoffModel({ league: 'tpbl', events: list.filter(e => e.round) });
+  assert.deepEqual(model.rounds.map(r => r.key), ['playin', 'semis', 'final']);
+  // While the season's on: the table's 4 v 5, 1 waiting, 2 v 3.
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(id => ({ id, name: id, stats: {} }));
+  const p = playoffModel({ league: 'tpbl', mode: 'projected', groups: [{ rows }] });
+  assert.deepEqual(p.rounds[0].ties[0].sides.map(s => s.id), ['D', 'E']);
+  assert.deepEqual(p.rounds[1].ties.map(t => t.sides[0].id), ['A', 'B']);
+});

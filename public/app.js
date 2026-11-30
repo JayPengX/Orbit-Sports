@@ -2913,7 +2913,7 @@ function openScores(league, date, view = 'games') {
 // beside the NBA's playoffs, kept as 'nbacup', drawn with the NBA's logos and sheets.
 const CUP = 'nbacup';
 const leagueOfBracket = k => (k === CUP ? 'nba' : k);
-const hasBracket = k => k === CUP || (LEAGUES[k]?.kind === 'match' && (!LEAGUES[k].asia || k === 'cpbl') && Boolean(FORMATS[k]));
+const hasBracket = k => k === CUP || (LEAGUES[k]?.kind === 'match' && (!LEAGUES[k].asia || k === 'cpbl' || k === 'tpbl') && Boolean(FORMATS[k]));
 // The NBA Cup isn't the playoffs (Jay 2026-11-14: "not technically
 // playoffs"): it's in the NBA's 排名, a chip beside the league's table
 // (聯盟 · NBA 盃), its groups as live tables and its knockout under them;
@@ -2979,6 +2979,24 @@ async function cpblPlayoffData() {
   // Last year's seeds aren't this pack's: its games say who met whom.
   if (!last.length) throw new Error('cpbl: last playoffs unread');
   return { mode: 'last', events: last, groups: null, seeds: null, season: String(year - 1) };
+}
+// TPBL's (Jay 11-30): this season's play-offs once the proxy tags them (May), the table's
+// prediction while the regular season's on (October to mid-May), last season's in the summer.
+async function tpblPlayoffData() {
+  const tw = new Date(Date.now() + 8 * 3_600_000);
+  const month = tw.getUTCMonth() + 1;
+  // (The season starts in October: its year is the autumn's.)
+  const y = month >= 8 ? tw.getUTCFullYear() : tw.getUTCFullYear() - 1;
+  const season = `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+  const events = (await asiaEvents('tpbl', 1)).filter(e => e.round);
+  const groups = await standings('tpbl').catch(() => null);
+  if (events.length) return { mode: month >= 6 && month < 8 ? 'last' : 'live', events, groups, season };
+  if (month >= 10 || month <= 5) {
+    if (groups?.some(g => g.rows.some(r => played(r) > 0))) return { mode: 'projected', events: [], groups, season };
+  }
+  const last = (await asiaEvents('tpbl', 1, Date.UTC(y, 4, 15))).filter(e => e.round);
+  if (!last.length) throw new Error('tpbl: last playoffs unread');
+  return { mode: 'last', events: last, groups: null, season: `${y - 1}-${String(y % 100).padStart(2, '0')}` };
 }
 // The NBA Cup's: this season's once its group play is on the schedule (the
 // draw known, every record 0-0 till the first night), else last season's
@@ -3102,6 +3120,7 @@ function withUnlGroups(model, d) {
 async function playoffData(league) {
   if (league === CUP) return nbaCupData();
   if (league === 'cpbl') return cpblPlayoffData();
+  if (league === 'tpbl') return tpblPlayoffData();
   // Unread is a failure (asked again soon), never taken for "no season".
   const info = await seasonInfo(league);
   const season = info?.season || {};

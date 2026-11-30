@@ -856,7 +856,10 @@ export function parseAsia(games, league, lang = detectLocale()) {
       asia: true,
       // (Its own live, TPBL's YouTube: tv.mjs tvOf.)
       ...(g.watch ? { watch: g.watch } : {}),
-      ...(g.playoff ? { playoff: g.playoff } : {})
+      ...(g.playoff ? { playoff: g.playoff } : {}),
+      ...(g.best ? { best: g.best } : {}),
+      ...(g.given ? { given: g.given } : {}),
+      ...(g.recap ? { recap: g.recap } : {})
     };
   });
 }
@@ -967,6 +970,55 @@ export function cpblPlayoffs(events, seeds = null) {
     return [{ ...e, stage, round: { key: t.series.kind, title: s.en, leg: 0, through: standing.get(t.series).completed ? Object.keys(t.series.wins).filter(id => t.series.wins[id] >= (CPBL_BEST[t.series.kind] + 1) / 2) : [] }, series: standing.get(t.series) }];
   });
 }
+// TPBL's play-offs (Jay 11-30), the proxy's tags on each game (`playoff`:
+// playin, semis, final; `best`: games; `given`: the 4 seed's win in the
+// 季後挑戰賽): each series by its pairing, its games numbered, how it stands
+// on every one of them, its round for the bracket; a series won drops its
+// games left, one that may not be needed says 如需.
+const TPBL_SERIES = { playin: ['季後挑戰賽', 'Play-In'], semis: ['準決賽', 'Semifinals'], final: ['總冠軍賽', 'Finals'] };
+export function tpblPlayoffs(events) {
+  const post = events.filter(e => TPBL_SERIES[e.playoff] && !e.status.void).sort((a, b) => a.start.localeCompare(b.start));
+  if (!post.length) return events;
+  const series = new Map();
+  for (const e of post) {
+    const k = `${e.playoff}|${[e.home.id, e.away.id].sort().join('|')}`;
+    if (!series.has(k)) series.set(k, { kind: e.playoff, best: e.best || 7, games: [], wins: { [e.home.id]: e.given === e.home.id ? 1 : 0, [e.away.id]: e.given === e.away.id ? 1 : 0 } });
+    const x = series.get(k);
+    x.games.push(e);
+    if (e.status.state === 'post') {
+      const [h, a] = [Number(e.home.score), Number(e.away.score)];
+      if (h !== a) x.wins[h > a ? e.home.id : e.away.id] += 1;
+    }
+  }
+  const of = new Map();
+  for (const x of series.values()) {
+    const need = (x.best + 1) / 2;
+    const [a, b] = Object.keys(x.wins);
+    const top = Math.max(x.wins[a], x.wins[b]);
+    const lead = x.wins[a] === x.wins[b] ? null : x.wins[a] > x.wins[b] ? a : b;
+    const done = top >= need;
+    const score = `${top}-${Math.min(x.wins[a], x.wins[b])}`;
+    const abbr = id => x.games[0][x.games[0].home.id === id ? 'home' : 'away'].abbr;
+    const summary = !lead ? (top ? `Series tied ${score}` : 'Series starts') : `${abbr(lead)} ${done ? 'win' : 'lead'} series ${score}`;
+    // (The given win is the series' first game: the 季後挑戰賽's list starts at G2.)
+    const given = Object.values(x.wins).reduce((n, w) => n + w, 0) - x.games.filter(g => g.status.state === 'post').length;
+    x.games.forEach((e, i) => of.set(e.id, { x, n: i + 1 + Math.max(0, given > 0 && x.kind === 'playin' ? 1 : 0), stand: { summary, completed: done, games: x.best, wins: { ...x.wins } }, need, done }));
+  }
+  const regular = { key: 'regular', zh: '例行賽', en: 'Regular season', round: null, special: false };
+  return events.flatMap(e => {
+    const t = of.get(e.id);
+    if (!t) return [{ ...e, stage: regular }];
+    const pre = e.status.state === 'pre';
+    if (pre && t.done) return [];
+    const [zh, en] = TPBL_SERIES[t.x.kind];
+    const played = t.x.games.filter(g => g.status.state === 'post').length;
+    const lead = Math.max(...Object.values(t.x.wins));
+    const before = t.x.games.indexOf(e) - played;
+    const maybe = pre && lead + Math.max(0, before) >= t.need;
+    const round = { zh: `${zh} G${t.n}${maybe ? '（如需）' : ''}`, en: `${en} - Game ${t.n}${maybe ? ' If Necessary' : ''}` };
+    return [{ ...e, stage: { key: t.x.kind === 'final' ? 'final' : 'post', zh: t.x.kind === 'final' ? '總冠軍賽' : '季後賽', en: t.x.kind === 'final' ? 'Finals' : 'Playoffs', round, special: true }, round: { key: t.x.kind, title: en, leg: 0, through: t.done ? Object.keys(t.x.wins).filter(id => t.x.wins[id] >= t.need) : [] }, series: t.stand }];
+  });
+}
 // A month to come with no list yet (the season over, next month's not
 // drawn up): the proxy fails it, and the kit asks twice more before it says
 // so, seconds every open waits on. Remembered on the device for two hours:
@@ -1008,7 +1060,7 @@ export async function asiaEvents(league, extra = 0, now = Date.now()) {
   const events = parseAsia(lists.flat(), league)
     .filter(e => !seen.has(e.id) && seen.add(e.id))
     .sort((a, b) => a.start.localeCompare(b.start));
-  const shown = league === 'cpbl' ? cpblPlayoffs(events, cpblSeeds(await cpblPack().catch(() => null))) : events;
+  const shown = league === 'cpbl' ? cpblPlayoffs(events, cpblSeeds(await cpblPack().catch(() => null))) : league === 'tpbl' ? tpblPlayoffs(events) : events;
   return shown.some(e => e.status.state === 'in') ? markNoScore(await withKambiLive(shown, league)) : shown;
 }
 

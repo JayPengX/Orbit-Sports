@@ -97,6 +97,17 @@ export const FORMATS = {
       ];
     }
   },
+  // TPBL's (Jay 11-30; 2025-26's format): 1-3 through, 4 v 5 the 季後挑戰賽 (best of three, the 4 a win
+  // given), the semifinals best of five (1 v 4/5, 2 v 3), the finals best of seven.
+  tpbl: {
+    rounds: [R('playin', '季後挑戰賽', 'Play-In', 1), R('semis', '準決賽', 'Semifinals', 2), R('final', '總冠軍賽', 'Finals', 1)],
+    bestOf: { playin: 3, semis: 5, final: 7 },
+    project: g => {
+      const rows = bySeed(g).find(x => x.rows?.length >= 5)?.rows;
+      if (!rows) return {};
+      return { playin: [pair(rows, 4, 5, ['一勝優勢', ''])], semis: [waits(rows, 1, '4/5'), pair(rows, 2, 3)] };
+    }
+  },
   // The NBA Cup's knockout: each conference's four (three group winners and a wild card) in single games, the semifinals and the championship in Las Vegas.
   nbacup: { rounds: [R('QF', '八強', 'Quarterfinals', 4), R('SF', '準決賽', 'Semifinals', 2), R('F', '冠軍賽', 'Championship', 1)] },
   // (From the first round proper, the one played in November: the third, when the top clubs come in, after it.)
