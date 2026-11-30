@@ -521,7 +521,19 @@ export async function openMatch(e) {
     paint();
   };
   setTimeout(settle, 3_000);
+  // A live refresh never moves the page (Jay 11-29: every live game scrolled back to the top at each
+  // refresh): where it was read before the drawing and put back if the drawing knocked it up, the
+  // same view only (a tab picked starts where it starts).
   const paint = () => {
+    const y = s.body.scrollTop;
+    const was = view;
+    paintNow();
+    if (view !== was || y < 40) return;
+    const back = () => s.body.scrollTop < y - 40 && (s.body.scrollTop = y);
+    back();
+    requestAnimationFrame(back);
+  };
+  const paintNow = () => {
     if (data?.kits && Object.keys(data.kits).length) gameKits.set(`${e.league}|${e.id}`, data.kits);
     if (!ready) return;
 
