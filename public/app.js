@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { STANDINGS, freshGame, sessionStatus, settleSeries, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
+import { STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -4251,6 +4251,26 @@ function scoresRail() {
   const rest = Object.keys(SPORTS).flatMap(sp => leaguesOf(sp)).filter(k => !mine.has(k));
   return inSeasonFirst([...state.prefs.leagues.filter(k => LEAGUES[k]), ...byStakes(rest, leagueBounds, today())]);
 }
+// The play-offs' next round, its days known and no game of it listed yet (Jay 11-30, MLS: "if
+// we know the date list it"): under the last day's games, its pairings as they stand (a side
+// through, or the two still playing for the place), its days, 時間待公布; a tap opens 季後賽.
+function nextRoundCard(league) {
+  const model = brackets.get(league)?.model;
+  if (!model || model.mode !== 'live') return null;
+  const r = model.rounds.find(x => x.dates && x.dates.from > Date.now() && x.ties.some(t => t?.pending && t.sides?.some(Boolean)) && !x.ties.some(t => t?.games?.length));
+  if (!r) return null;
+  const en = locale === 'en';
+  const day = ms => { const d = localDate(ms); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`; };
+  const days = r.dates.from === r.dates.to || day(r.dates.from) === day(r.dates.to) ? day(r.dates.from) : `${day(r.dates.from)}–${day(r.dates.to)}`;
+  const name = (x, opts) => (x ? localSide(league, x).name : opts ? (en ? 'winner' : '勝者') : en ? 'TBD' : '待定');
+  const rows = r.ties.filter(t => t?.pending && t.sides?.some(Boolean)).map(t =>
+    el('button', { class: 'nr-row', type: 'button', onclick: () => ((state.scores.view = 'bracket'), renderScores()) }, [
+      ...t.sides.map((x, i) => el('span', { class: 'nr-side' }, [x ? logo(x.logo, x.name, 'xs') : el('span', { class: 'nr-maybe' }, (t.options?.[i] || []).map(o => logo(o.logo, o.name, 'xs'))), el('span', { text: name(x, t.options?.[i]) })])),
+      el('small', { class: 'muted', text: 'vs' })
+    ])
+  );
+  return section(`${en ? 'Next' : '下一輪'}：${en ? r.title.en : r.title.zh}`, el('div', { class: 'q-card list nr-card' }, rows), { sub: `${days} · ${en ? 'kick-off times to come' : '時間待公布'}` });
+}
 function renderScores() {
   if (!S) return void sheets().then(() => state.tab === 'matches' && renderScores(), () => {});
   const sc = state.scores;
@@ -4338,7 +4358,8 @@ function renderScores() {
     put(scoresBarEl, dateStrip(sc.date, pickScoresDay, { only, range: sc.range, bounds: leagueBounds(league) }));
     strip = scoresBarEl;
     const order = { in: 0, pre: 1, post: 2 };
-    const games = [...(sc.byDay.get(sc.date) || [])].sort((a, b) => order[a.status.state] - order[b.status.state] || a.start.localeCompare(b.start));
+    // (A series game no longer needed gone, as the day's copy may not know it yet.)
+    const games = [...(sc.byDay.get(sc.date) || [])].filter(e => !notNeeded(freshGame(e))).sort((a, b) => order[a.status.state] - order[b.status.state] || a.start.localeCompare(b.start));
     // A filter by stage only when this day has games of more than one (a cup
     // night among regular-season games): the season's preseason and regular
     // season are never on the same day, so a filter by those picks nothing.
@@ -4364,7 +4385,7 @@ function renderScores() {
     // (Its 推薦 not known yet: the rows in their shape, drawn whole with their pills once read.)
     if (card && !picksReady(sc.date)) kitUI.waiting(card);
     else if (card && !whole) moreRows(card, shown.slice(FIRST_ROWS), row);
-    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), card || empty(t('noGames'))]);
+    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), card || empty(t('noGames')), sc.date >= [...only].sort().at(-1) ? nextRoundCard(league) : null]);
   }
   // The league as the page's head: its name, following it at the right.
   const name = leagueName(sc.league, locale);

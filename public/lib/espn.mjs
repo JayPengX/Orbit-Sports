@@ -338,6 +338,16 @@ const gameWinner = e => {
   const [h, a] = [Number(e.home?.score), Number(e.away?.score)];
   return Number.isFinite(h) && Number.isFinite(a) && h !== a ? String(h > a ? e.home.id : e.away.id) : null;
 };
+// A series game not to be played (Jay 11-30: MLS's G3s after 2-0 read 延期 on 12/3, a nightly copy's
+// "1-0" on them; ESPN's own canceled, or still "scheduled"): its series over by anything known of it —
+// a game over in it, its two through to the next round, or its own words ("CIN win series 2-0").
+export function notNeeded(e) {
+  if (e?.kind !== 'match' || !e.round || !e.series || !(e.status?.void || e.status?.state === 'pre')) return false;
+  if (seriesNow.get(seriesKey(e))?.completed) return true;
+  if (e.home?.abbr && e.away?.abbr && seriesWon.has(pairKey(e.league, [e.home.abbr, e.away.abbr]))) return true;
+  const said = /\bwins? series\b/i.test(`${e.note || ''} ${e.series.summary || ''}`);
+  return Boolean(e.series.completed && (e.status.void || said || playedOf(e.series) >= Math.ceil((Number(e.series.games) || 0) / 2)));
+}
 export function settleSeries(list) {
   for (const e of list) {
     if (e?.kind !== 'match' || !e.series || !e.round || e.status?.state !== 'post') continue;
@@ -365,7 +375,7 @@ export function settleSeries(list) {
   const out = [];
   for (const e of list) {
     // A series game not needed (Jay 11-30: MLS's G3s after 2-0, ESPN's "Canceled", read 延期; Dallas's still "scheduled"): gone.
-    if (e?.kind === 'match' && e.round && e.series && (e.status?.void || e.status?.state === 'pre') && (seriesNow.get(seriesKey(e))?.completed || (e.series.completed && playedOf(e.series) >= Math.ceil((Number(e.series.games) || 0) / 2)))) continue;
+    if (notNeeded(e)) continue;
     const s = e?.kind === 'match' && e.round && e.status?.state === 'pre' ? seriesNow.get(seriesKey(e)) : null;
     // Nothing newer than what the game itself says.
     if (!s || playedOf(s) <= playedOf(e.series)) {
