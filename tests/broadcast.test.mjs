@@ -571,3 +571,10 @@ test('a program naming both sides early (an extended show from 70 minutes before
   assert.ok(chs.includes(545), String(chs));
   assert.ok(chs.includes(101));
 });
+
+test('a TPBL game on YouTube never says NBA.com confirmed it (Jay 11-30)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  const tw = src.slice(src.indexOf('function twLines'), src.indexOf("'NBA.com 確認有轉播'"));
+  assert.match(tw, /b\.svc === 'youtube'/);
+});
