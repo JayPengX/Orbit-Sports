@@ -1012,7 +1012,7 @@ function storyPanel(e, sm) {
 // game within two days at a known park), a rain risk said under it
 // (可能因雨延賽). Nothing read: the row goes.
 function parkWeather(e, d) {
-  const park = parkOf(d?.venue || e.venue);
+  const park = parkOf(d?.venue || e.venue, LEAGUES[e.league]?.sport);
   if (!park || e.status?.state !== 'pre') return null;
   const t = Date.parse(e.start);
   if (!(t - Date.now() < 2.5 * 86_400_000)) return null;
@@ -1023,7 +1023,7 @@ function parkWeather(e, d) {
     .then(fc => {
       const w = gameWeather(fc, e.start, park);
       if (!w) throw new Error('no hours');
-      box.replaceChildren(el('span', { class: 'nb', text: gameWeatherText(w, park, en) }), w.wet ? el('small', { class: 'info-sub park-wet', text: en ? 'Rain may hold the game' : '可能因雨延賽' }) : null);
+      box.replaceChildren(el('span', { class: 'nb', text: gameWeatherText(w, park, en) }), ...(w.wet ? [el('small', { class: 'info-sub park-wet', text: en ? 'Rain may hold the game' : '可能因雨延賽' })] : []));
     })
     .catch(() => box.closest('li')?.remove());
   return box;
@@ -3355,6 +3355,8 @@ function twLines(b, e) {
   if (b.guess) return [[en ? 'Estimate' : '預估', b.ch ? audioName(b) : ''].filter(Boolean).join(en ? ', ' : '・'), en ? 'Updated once ELTA lists it' : '節目表公布後更新'];
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
   if (b.svc === 'appletv') return [en ? 'Every game' : '每場都有'];
+  // (TPBL: every game live on the league's own channel.)
+  if (b.svc === 'youtube') return [en ? "Every game, on the league's channel" : '每場都在聯盟頻道直播'];
   if (b.every) return [en ? 'Every session' : '每節都轉播'];
   // A play-off game ELTA hasn't named yet (MLB's postseason: it has every game).
   if (b.tba) return [en ? 'Every postseason game' : '季後賽每場都轉播', guess ? air(Date.parse(e.start)) : ''].filter(Boolean);

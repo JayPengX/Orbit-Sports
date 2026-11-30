@@ -21,3 +21,12 @@ test('the park\'s weather for the game\'s three hours; the dome is indoors', asy
   assert.equal(gameWeatherText(w, park('大巨蛋')), '室內（巨蛋）');
   assert.equal(gameWeather(fc, '2026-11-14T10:35:00Z', park('天母')), null);
 });
+
+test('a basketball game at 新莊體育館 has no ballpark weather (Jay 11-30: 陰 21°Cnull)', async () => {
+  const fs = await import('node:fs');
+  assert.equal(parkOf('新莊體育館', 'basketball'), null);
+  assert.equal(parkOf('新莊棒球場', 'baseball').name, '新莊棒球場');
+  // (A dry game's weather never drew a "null" after it.)
+  const src = fs.readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /replaceChildren\([^\n]*w\.wet \?[^\n]*: null\)/);
+});

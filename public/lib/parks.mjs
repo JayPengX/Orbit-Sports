@@ -16,10 +16,11 @@ const PARKS = [
   [/新竹|hsinchu/i, 24.806849, 120.960861, '新竹市立棒球場']
 ];
 
-// The park a venue's name is, or null.
-export function parkOf(venue) {
+// The park a venue's name is, or null. Ballparks only: a basketball game at
+// 新莊體育館 is indoors, never the 新莊棒球場 next door (Jay 11-30).
+export function parkOf(venue, sport = 'baseball') {
   const v = String(venue || '');
-  if (!v) return null;
+  if (!v || sport !== 'baseball') return null;
   const p = PARKS.find(([re]) => re.test(v));
   return p ? { lat: p[1], lon: p[2], name: p[3], dome: !!p[4] } : null;
 }
