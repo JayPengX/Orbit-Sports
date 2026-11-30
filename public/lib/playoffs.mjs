@@ -49,6 +49,8 @@ export const FORMATS = {
     tableSeeds: true,
     // Round One is a best of three (each game a win, a draw to penalties); ESPN's games don't say so.
     bestOf: { 'round-one': 3 },
+    // (Rounds of one game: their game drawn once both sides are known, its time 待定.)
+    single: ['conf-semis', 'conf-finals', 'final'],
     // Each conference: 8 v 9 for the last place; 1 v that winner, 4 v 5, 3 v 6, 2 v 7.
     project: g => leagues2(g).reduce((o, rows) => ({ wildcard: [...(o.wildcard || []), pair(rows, 8, 9)], 'round-one': [...(o['round-one'] || []), waits(rows, 1, '8/9'), pair(rows, 4, 5), pair(rows, 3, 6), pair(rows, 2, 7)] }), {}),
     fill: (rounds, g) => mlsAdvance(rounds, g)
@@ -304,6 +306,23 @@ export function playoffModel({ league, mode = 'live', events = [], groups = null
     const done = real.length === r.ties.filter(t => !t?.gap).length && real.length > 0 && real.every(t => t.winner);
     r.state = live ? 'live' : done ? 'done' : real.length || (r.dates && r.dates.from <= now) ? 'on' : 'later';
   }
+  // A tie of one game whose sides are known and whose days are, its time not yet (MLS's semifinals,
+  // Jay 11-30): its game as any other, the better seed at home, its day the round's first and its
+  // time 待定, so the card opens the usual sheet and the game's row says 待定.
+  if (mode === 'live' && fmt?.single)
+    for (const r of rounds) {
+      if (!fmt.single.includes(r.key) || !r.dates || r.dates.from <= now) continue;
+      for (const t of r.ties) {
+        if (!t?.pending || t.next || t.games?.length || !t.sides?.every(Boolean)) continue;
+        const [a, b] = t.sides;
+        const [home, away] = Number(b.seed) && Number(b.seed) < (Number(a.seed) || 99) ? [b, a] : [a, b];
+        const title = { zh: r.title.zh, en: r.title.en };
+        // (Its day isn't set either: the round's days, Taipei's, said in its place.)
+        const md = ms => { const d = new Date(ms + 8 * 3_600_000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+        const daySpan = md(r.dates.from) === md(r.dates.to) ? md(r.dates.from) : `${md(r.dates.from)}–${md(r.dates.to)}`;
+        t.next = { id: `tbd-${league}-${r.key}-${home.id}-${away.id}`, tbd: true, daySpan, kind: 'match', league, name: `${away.name} @ ${home.name}`, start: new Date(r.dates.from).toISOString(), timeTbd: true, status: { state: 'pre', detail: '', short: '' }, home: { ...home, homeAway: 'home', score: '' }, away: { ...away, homeAway: 'away', score: '' }, round: { key: r.key, title: title.en, leg: 0, through: [] }, stage: { key: 'post', zh: '季後賽', en: 'Playoffs', round: title, special: true }, note: '', venue: '' };
+      }
+    }
   return { mode, season, rounds };
 }
 

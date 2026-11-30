@@ -3252,10 +3252,3 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 /* (The race's grid drops, before its grid: no place yet, the drop a link to its decision.) */
 .drops-list a.f1-pill { text-decoration: none; }
 
-/* 下一輪 under a league's last day (MLS's semifinals before their times). */
-.nr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; border-top: var(--q-hairline, 0.5px) solid var(--q-sep); background: none; color: inherit; font: 600 15px/1.25 var(--q-font); text-align: left; cursor: pointer; }
-.nr-row:first-child { border-top: 0; }
-.nr-row > small { grid-column: 2; grid-row: 1; }
-.nr-row > .nr-side:last-of-type { grid-column: 3; grid-row: 1; justify-content: flex-end; text-align: right; }
-.nr-side { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.nr-maybe { display: inline-flex; gap: 2px; flex: none; }
