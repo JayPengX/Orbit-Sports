@@ -1596,7 +1596,14 @@ const seasonKept = (() => {
 })();
 function seasonOf(k) {
   const days = leagueDays(k, redrawForSeason);
-  if (!days) return seasonKept[k] || 'on';
+  // Its days unread (CPBL's December month, no list): its season's bounds say it (Jay 11-30: 中華職棒
+  // over since November, near the top of 賽事 as if on).
+  if (!days) {
+    const b = leagueBounds(k);
+    if (b && today() > b.to) return 'over';
+    if (b && today() < b.from) return 'break';
+    return seasonKept[k] || 'on';
+  }
   const s = seasonState(days, today());
   if (seasonKept[k] !== s) {
     seasonKept[k] = s;
