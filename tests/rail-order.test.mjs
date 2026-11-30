@@ -6,7 +6,8 @@ test("賽事's leagues after the followed ones: what's at stake, then how watcha
   // sports/bounds.json on 2026-10-25, 中華職棒's 台灣大賽 its last week.
   const bounds = { mlb: { from: '2026-02-21', to: '2026-11-12' }, cpbl: { from: '2026-03-28', to: '2026-11-08' }, nba: { from: '2026-10-04', to: '2027-06-26' }, epl: { from: '2026-08-22', to: '2027-05-30' }, seriea: { from: '2026-08-23', to: '2027-05-31' }, ucl: { from: '2026-09-09', to: '2027-06-01' }, mls: { from: '2026-02-22', to: '2026-12-31' } };
   const order = byStakes(['seriea', 'mls', 'nba', 'ucl', 'epl', 'mlb', 'cpbl'], k => bounds[k] || null, '2026-10-26');
-  assert.deepEqual(order, ['cpbl', 'mlb', 'mls', 'nba', 'epl', 'ucl', 'seriea']);
+  // (11-30: interest first; MLS's run-in lifts it a tier, after Taiwan's most followed.)
+  assert.deepEqual(order, ['cpbl', 'mlb', 'nba', 'epl', 'ucl', 'mls', 'seriea']);
   assert.equal(stakesOf(null, '2026-10-26'), 0);
   // A cup: only its last rounds count (the FA Cup's days, two seasons long, read as past half).
   assert.deepEqual(byStakes(['facup', 'epl'], k => ({ facup: { from: '2025-11-01', to: '2027-05-16' }, epl: bounds.epl })[k], '2026-10-26'), ['epl', 'facup']);
@@ -30,4 +31,12 @@ test('leagues in season first, on a break next, finished last (Jay 2026-10-28: �
   assert.deepEqual(bySeason(['cpbl', 'nationsleague', 'epl', 'mlb', 'nba', 'ucl'], stateOf), ['epl', 'mlb', 'nba', 'ucl', 'nationsleague', 'cpbl']);
   // Past its last possible day a league has nothing at stake.
   assert.equal(stakesOf({ from: '2026-03-01', to: '2026-10-25' }, day), 0);
+});
+
+// Jay 11-30: TPBL and the NFL ahead of the football leagues in season; interest first, in tiers.
+test('TPBL after the big football leagues, the NFL after them all but the cups', () => {
+  const bounds = { tpbl: { from: '2026-10-17', to: '2027-05-16' }, nfl: { from: '2026-09-10', to: '2027-02-14' }, mls: { from: '2026-02-22', to: '2026-12-18' } };
+  const order = byStakes(['nfl', 'tpbl', 'laliga', 'seriea', 'epl', 'mls'], k => bounds[k] || { from: '2026-08-15', to: '2027-05-30' }, '2026-11-30');
+  // (MLS's play-offs, its last quarter, a tier up: beside the big leagues.)
+  assert.deepEqual(order, ['epl', 'mls', 'laliga', 'seriea', 'tpbl', 'nfl']);
 });
