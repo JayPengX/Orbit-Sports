@@ -35,7 +35,7 @@ import { hoopsSeason, fig } from './lib/hoops.mjs';
 import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, holdWith, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
-import { hasLeaders, playerRanks } from './lib/leaders.mjs';
+import { hasLeaders, playerRanks, freshSeasonRow } from './lib/leaders.mjs';
 import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen } from './lib/broadcast.mjs';
 import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mjs';
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
@@ -6830,7 +6830,8 @@ function seasonsCard(c, sport, en) {
       ...cols.map(k => el('td', { class: 'num', text: r.cells.find(x => x.label === k)?.value || '–' }))
     ])
   );
-  return card(en ? 'By season' : '歷年數據', el('div', { class: 'table-wrap' }, [el('table', { class: 'data career-seasons' }, [el('thead', {}, [head]), el('tbody', {}, rows)])]));
+  // (A footballer's: every competition of his season together, said so: 15 there, 10 in the league.)
+  return card(en ? 'By season' : '歷年數據', el('div', { class: 'table-wrap' }, [el('table', { class: 'data career-seasons' }, [el('thead', {}, [head]), el('tbody', {}, rows)])]), { sub: sport === 'soccer' ? (en ? 'All competitions' : '所有賽事合計') : '' });
 }
 function logPicks(log, sport) {
   const has = k => log.labels.includes(k);
@@ -7826,6 +7827,14 @@ export async function openPlayer(league, id, fallback = {}) {
           // (On 數據 the same place as the season's card: Kyshawn George's 17.9 read 第 51 there and 第 48 名 here, 11-12.)
           const rankShown = r => (ranked.has(leaderLabel(r.stat, sport, en)) ? (en ? rankText(ranked.get(leaderLabel(r.stat, sport, en))) : `${rankText(ranked.get(leaderLabel(r.stat, sport, en)))} 名`) : W(`第 ${r.rank} 名`, `#${r.rank}`));
           const every = playerRanks(data, id, a.name);
+          // (His season in this league the leaders' figures where ESPN's are a game behind: one count.)
+          if (sport === 'soccer' && ov?.season && freshSeasonRow(ov.season.rows, every, LEAGUES[league]?.en || '') && s.dialog.isConnected) {
+            const fresh = rowsCardOf();
+            const k = numbers.indexOf(rowsCard);
+            if (k >= 0) numbers[k] = fresh;
+            rowsCard = fresh;
+            if (view === 'numbers') paintTab();
+          }
           const ranks = every.filter(r => !above.has(leaderLabel(r.stat, sport, en))).slice(0, 6);
           // One place alone (a bench player's lone 第 74 名) says little and left a near-empty card: none then.
           if (ranks.length < 2 || !s.dialog.isConnected) return;
