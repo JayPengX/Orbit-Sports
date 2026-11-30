@@ -2958,7 +2958,8 @@ async function postseason(league) {
 }
 // Last season's playoffs: from the end of its calendar back (kept a month on the phone: it's over).
 async function lastSeason(league, info) {
-  const start = Date.parse(info?.season?.start || '') || Date.now();
+  // (A season not begun yet, ESPN's next from November: the one before today's, not its first day's.)
+  const start = Math.min(Date.parse(info?.season?.start || '') || Date.now(), Date.now());
   const prev = await seasonInfo(league, yyyymmdd(new Date(start - 3 * 86_400_000)));
   const events = await playoffWeeks(league, (prev?.days || []).slice(-90).reverse(), 30 * 86_400_000);
   // Every league here had playoffs: none found is a read gone wrong.
@@ -3154,7 +3155,9 @@ async function playoffData(league) {
     const [events, groups] = await Promise.all([postseason(league), FORMATS[league]?.tableSeeds ? Promise.race([table().catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : null]);
     return { mode: 'live', events, groups, stages, season: season.name };
   }
-  if (season.phase === 'regular') {
+  // (A season ESPN has moved on to before its first game, MLB's 2027 from November: last season's
+  // playoffs, never a prediction from last season's final table, Jay 11-30.)
+  if (season.phase === 'regular' && !(Date.parse(season.start) > Date.now())) {
     const groups = await table();
     const last = info?.days?.at(-1);
     if (groups) return { mode: 'projected', events: [], groups, stages, season: season.name, startsAfter: last ? Date.parse(`${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6, 8)}T12:00:00`) : 0 };

@@ -23,7 +23,7 @@ test('a round’s name in Chinese: the league’s half, the game, 如需; anythi
   assert.equal(roundName('NLDS - Game 5 - If Necessary'), '國聯分區系列賽 G5（如需）');
   assert.equal(roundName('East 1st Round - Game 2'), '東區首輪 G2');
   assert.equal(roundName('World Series - Game 7'), '世界大賽 G7');
-  assert.equal(roundName('Round of 16 - 1st Leg'), '16 強');
+  assert.equal(roundName('Round of 16 - 1st Leg'), '16 強 第 1 回合'); // (11-30: the leg said too, as in English)
   assert.equal(roundName('Knockout Round Playoffs'), '淘汰附加賽');
   assert.equal(roundName('Something New'), 'Something New');
   assert.equal(roundName(''), '');

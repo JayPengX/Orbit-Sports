@@ -11,6 +11,7 @@
 //             lines (each period's score) }
 //   status  { state: 'pre' | 'in' | 'post', detail, short, completed, void }
 import { cpblBoxUrl, cpblSummary } from './cpblbox.mjs';
+import { tpblBoxUrl, tpblSummary } from './tpblbox.mjs';
 import { teamBadge, teamLogo, f1Constructor, NBA_ID } from '#kit/logos.mjs';
 import { detectLocale } from './i18n.mjs';
 import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGUE, raceLine, raceLaps, raceEvents, raceNow, raceKey, unpackRace } from './winprob.mjs';
@@ -1492,6 +1493,15 @@ export async function cpblGame(e) {
   const box = await getJson(url, { ttl: e.status?.state === 'post' ? 10 * 60_000 : LIVE_TTL });
   return cpblSummary(box, e, detectLocale() === 'en');
 }
+// A TPBL game's box score (its site's, lib/tpblbox.mjs), as an NBA game's summary; null without one.
+export async function tpblGame(e) {
+  const url = tpblBoxUrl(e);
+  if (!url) return null;
+  const box = await getJson(url, { ttl: e.status?.state === 'post' ? 10 * 60_000 : LIVE_TTL });
+  return tpblSummary(box, e);
+}
+// A Taiwan league's own box score: CPBL's or TPBL's.
+export const asiaGame = e => (e?.league === 'cpbl' ? cpblGame(e) : e?.league === 'tpbl' ? tpblGame(e) : Promise.resolve(null));
 // A game's summary as ESPN sends it (the same read summary() makes): when
 // its half ended, for 中場休息's countdown (the kit's watchHalftime).
 export const espnSummary = (league, id) => getJson(`${SITE}/${LEAGUES[league].espn}/summary?event=${encodeURIComponent(id)}`, { ttl: LIVE_TTL });
