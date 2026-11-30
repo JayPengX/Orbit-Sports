@@ -194,3 +194,21 @@ test("football: the extended cut before the few-minute one, from the league's or
   assert.equal(pickHighlights(list.slice(0, 1), e, NOW).id, 'short', 'no extended cut: the short one');
   assert.equal(pickHighlights(list.slice(0, 1), e, NOW).ext, undefined);
 });
+
+// Jay 11-30: the new leagues' highlights by their own channels (the NFL's and TPBL's ids were wrong;
+// LaLiga's wasn't searched as football's); the titles as each posts them.
+test("LaLiga's, the NFL's and TPBL's highlights from their own channels", async () => {
+  const now = Date.parse('2026-11-30T15:00:00Z');
+  const one = (title, channelId, age = '1d ago') => [{ id: 'x', title, channel: 'c', channelId, verified: true, age }];
+  const m = (league, start, home, away, hs, as) => ({ kind: 'match', league, id: '1', start, home: { ...home, score: hs }, away: { ...away, score: as } });
+  const tpbl = m('tpbl', '2026-11-25T11:00:00Z', { name: '福爾摩沙夢想家', short: '夢想家' }, { name: '新竹御嵿攻城獅', short: '攻城獅' }, '80', '90');
+  assert.ok(pickHighlights(one('【𝐆𝐀𝐌𝐄 𝐇𝐈𝐆𝐇𝐋𝐈𝐆𝐇𝐓𝐒】新竹御嵿攻城獅 vs. 福爾摩沙夢想家｜TPBL 2026-27 REGULAR SEASON GAME19｜NOV.25', 'UCZXsCL1WTILfkPQrq9eOefQ', '5d ago'), tpbl, now));
+  // (Another day's meeting of the two: not this game's.)
+  assert.equal(pickHighlights(one('【𝐆𝐀𝐌𝐄 𝐇𝐈𝐆𝐇𝐋𝐈𝐆𝐇𝐓𝐒】新竹御嵿攻城獅 vs. 福爾摩沙夢想家｜TPBL 2026-27 REGULAR SEASON GAME9｜NOV.2', 'UCZXsCL1WTILfkPQrq9eOefQ', '5d ago'), tpbl, now), null);
+  assert.match(highlightsQuery(tpbl), /新竹御嵿攻城獅 vs\. 福爾摩沙夢想家/);
+  const nfl = m('nfl', '2026-11-29T18:00:00Z', { en: 'Houston Texans', name: 'Houston Texans' }, { en: 'Baltimore Ravens', name: 'Baltimore Ravens' }, '17', '20');
+  assert.ok(pickHighlights(one('Baltimore Ravens vs. Houston Texans Game Highlights | NFL 2026 Season Week 12', 'UCDVYQ4Zhbm3S2dlz7P1GBDg', '18h ago'), nfl, now));
+  const liga = m('laliga', '2026-11-29T13:00:00Z', { en: 'Real Madrid', name: 'Real Madrid' }, { en: 'Alavés', name: 'Alavés' }, '1', '2');
+  assert.ok(pickHighlights(one('REAL MADRID 1 - 2 DEPORTIVO ALAVÉS | HIGHLIGHTS LALIGA EA SPORTS', 'UCTv-XvfzLX3i4IGWAm4sbmA'), liga, now));
+  assert.match(highlightsQuery(liga), /^Real Madrid vs Alavés/);
+});
