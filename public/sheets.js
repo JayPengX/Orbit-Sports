@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList } from './lib/espn.mjs';
+import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -695,7 +695,7 @@ export async function openMatch(e) {
     if (e.kind === 'match' && l?.espn && l.sport !== 'racing' && hasLeaders(l.sport, l.espn) && e.away?.id && e.home?.id)
       later(
         'season',
-        Promise.all([e.away, e.home].map(x => teamLeaders(e.league, x.id, { name: x.en || x.name, en: x.en, short: x.short }).catch(() => null))).then(([a, h]) => {
+        Promise.all([e.away, e.home].map(x => (x.tbd ? null : teamLeaders(e.league, x.id, { name: x.en || x.name, en: x.en, short: x.short }).catch(() => null)))).then(([a, h]) => {
           if (a && h) seasonLead = { a, h };
         })
       );
@@ -708,7 +708,7 @@ export async function openMatch(e) {
   if (e.kind === 'match' && (e.status.state === 'pre' || sportOf === 'football') && sportOf !== 'baseball' && LEAGUES[e.league].espn && e.away?.id && e.home?.id)
     later(
       'squads',
-      Promise.all([e.away, e.home].map(x => Promise.all([sportOf === 'basketball' ? seasonAverages(e.league, x.id).catch(() => null) : null, roster(e.league, x.id).catch(() => []), sportOf === 'basketball' ? leagueAverages(e.league).catch(() => new Map()) : null]).then(([avg, list, all]) => [String(x.id), { avg: sportOf === 'basketball' ? rosterAverages(avg, list.flatMap(g => g.players), all) : null, roster: list.flatMap(g => g.players), groups: list }]))).then(got => {
+      Promise.all([e.away, e.home].map(x => Promise.all([sportOf === 'basketball' ? seasonAverages(e.league, x.id).catch(() => null) : null, (x.tbd ? [] : roster(e.league, x.id).catch(() => [])), sportOf === 'basketball' ? leagueAverages(e.league).catch(() => new Map()) : null]).then(([avg, list, all]) => [String(x.id), { avg: sportOf === 'basketball' ? rosterAverages(avg, list.flatMap(g => g.players), all) : null, roster: list.flatMap(g => g.players), groups: list }]))).then(got => {
         squads = Object.fromEntries(got);
       })
     );
@@ -717,15 +717,16 @@ export async function openMatch(e) {
     // (With the league's report, the same the team's page reads: each one's why and when back.)
     later(
       'injuries',
-      Promise.all([leagueInjuries(e.league).catch(() => ({})), ...[e.away, e.home].map(x => (x?.id ? teamInjuries(e.league, x.id).then(list => [x.id, list]).catch(() => null) : null))]).then(([report, ...got]) => {
+      Promise.all([leagueInjuries(e.league).catch(() => ({})), ...[e.away, e.home].map(x => (x?.id && !x.tbd ? teamInjuries(e.league, x.id).then(list => [x.id, list]).catch(() => null) : null))]).then(([report, ...got]) => {
         hurt = Object.fromEntries(got.filter(Boolean).map(([id, list]) => [id, list.map(x => ({ ...x, ...whyOf(report?.[String(id)], x) }))]));
         for (const id of [e.away?.id, e.home?.id].map(String)) for (const x of report?.[id] || []) if (!hurt[id]?.some(y => (x.id && y.id === x.id) || y.name === x.name)) (hurt[id] ||= []).push(x);
         fillNumbers();
       })
     );
   try {
-    // (A game drawn but not yet scheduled, playoffs.mjs's `tbd`: nothing of it to read yet.)
-    data = e.tbd ? null : behind(await summary(e.league, e.id));
+    // (A game drawn but not yet scheduled, playoffs.mjs's `tbd`: nothing of it to read yet, its page
+    // an empty one's, so its tabs (陣容 from the rosters) draw as any game's; Jay 12-01, 陣容 showed 概況.)
+    data = e.tbd ? { ...parseSummary({}, e.league), status: e.status } : behind(await summary(e.league, e.id));
     // (Opened over, its page over too: nothing more to read.)
     if (data?.status?.state === 'post' && e.status.state === 'post') pageOver = true;
   } catch {}

@@ -151,3 +151,12 @@ test("an undecided side's badge is its two clubs' logos", async () => {
   assert.match(ui, /side\?\.tbd && side\.options\?\.length === 2 \? el\('span', \{ class: `logo logo-pair/);
   assert.match(readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8'), /\.logo-pair > :last-child/);
 });
+
+// Jay 12-01: an undecided game's 陣容 showed 概況: it had no page to draw tabs from. An empty one's,
+// and no lookups for the undecided side's made-up id.
+test("an undecided game's page is an empty game's, its undecided side never looked up", async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.match(src, /data = e\.tbd \? \{ \.\.\.parseSummary\(\{\}, e\.league\), status: e\.status \}/);
+  assert.match(src, /x\.tbd \? \[\] : roster\(e\.league, x\.id\)/);
+});
