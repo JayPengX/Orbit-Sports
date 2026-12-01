@@ -36,7 +36,7 @@ import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, even
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
 import { hasLeaders, playerRanks, freshSeasonRow } from './lib/leaders.mjs';
-import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen, appleSportsOf } from './lib/broadcast.mjs';
+import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen } from './lib/broadcast.mjs';
 import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mjs';
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
 import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShown, nextNeeds, standingsRace } from './lib/title.mjs';
@@ -1961,14 +1961,13 @@ function overview(d, e, table, nameOf, { line = null, wait = { summary: true, li
     cup: cup ? cupCard(cup, e) : still('cup') ? holdShape(cupCard(null, e)) : null,
     group: groupCard(d, e, table),
     tv: exactTv ? twCard(e.league, e) : null,
-    apple: appleSportsRow(e),
     info: card(T('matchInfo'), el('ul', { class: 'info-list' }, info.map(([, k, v]) => el('li', {}, [el('span', { class: 'info-k', text: k }), el('span', { class: 'info-v' }, [].concat(v))]))))
   };
   // One order whatever the game's moment (the owner, 2026-10-21: the page
   // before, during and after alike), only what's in it changing: the replay
   // and highlights once it's over, who's on (or starts), the chance, who
   // leads, the matchup, the season, the series, the rest.
-  const ORDER = ['replay', 'highlights', 'onField', 'win', 'leaders', 'matchup', 'cup', 'group', 'season', 'series', 'satOut', 'injuries', 'tv', 'apple', 'info'];
+  const ORDER = ['replay', 'highlights', 'onField', 'win', 'leaders', 'matchup', 'cup', 'group', 'season', 'series', 'satOut', 'injuries', 'tv', 'info'];
   // (A wide sheet: dealt into two columns, each card to the shorter one, the
   // tops level, kit flowColumns; Jay 2026-11-01, a phone on its side: CSS
   // columns left one side a card lower and ending far short of the other.)
@@ -3303,15 +3302,6 @@ function replayRows(e, r, logo = eltaLogo()) {
     row(r.video, en ? 'Full game replay' : '全場重播', sub, en ? 'Watch' : '觀看', '', logo),
     alt ? row(alt, alt.audio === 'en' ? (en ? 'Channel replay, original audio' : '頻道回看（原音）') : en ? 'Channel replay, bilingual' : '頻道回看（雙語）', guideText(alt, en), en ? 'Channel' : '開頻道', ' alt', eltaLogo()) : null
   ].filter(Boolean);
-}
-// Apple Sports' row (lib/broadcast.mjs appleSportsOf): the replay row's look, Apple's mark.
-function appleSportsRow(e) {
-  const b = appleSportsOf(e, typeof navigator === 'undefined' ? '' : navigator.userAgent);
-  if (!b) return null;
-  const en = L() === 'en';
-  return el('div', { class: 'replay-group' }, [
-    watchLink(b, { class: 'replay-link' }, [el('span', { class: 'replay-icon apple', 'aria-hidden': 'true', text: '\uF8FF' }), el('span', { class: 'yt-text' }, [el('strong', { text: en ? 'Live score on your Lock Screen' : '鎖定畫面看即時比分' }), el('small', { class: 'one-line', text: en ? 'Follow this game in Apple Sports' : '在 Apple Sports 追蹤這場' })]), el('span', { class: 'replay-go', text: en ? 'Open' : '開啟' })])
-  ]);
 }
 // Apple TV's row: the game's own page (`apple.game`), else the channel's.
 const replayLinkRow = (apple, en) =>
@@ -6057,11 +6047,11 @@ function fillField(s, e) {
     // width, the sessions and the chosen one's order on the left, its
     // chances and the weekend's cards on the right; a phone: one after the
     // other, as ever (styles.css .wk-cols).
-    const side = el('div', { class: 'stack wk-side' }, [raceBox, dropsBox, ...[e.league === 'f1' ? titleFightCard(e) : null, twCard(e.league, e), appleSportsRow(e), e.league === 'f1' ? circuitCard(e, sessions) : null, e.league === 'f1' ? podiumCard(e, sessions) : null].filter(Boolean)]);
+    const side = el('div', { class: 'stack wk-side' }, [raceBox, dropsBox, ...[e.league === 'f1' ? titleFightCard(e) : null, twCard(e.league, e), e.league === 'f1' ? circuitCard(e, sessions) : null, e.league === 'f1' ? podiumCard(e, sessions) : null].filter(Boolean)]);
     const more = el('div', { class: 'stack wk-more' });
     s.body.append(el('div', { class: 'stack wk-cols' }, [el('div', { class: 'stack wk-main' }, [box, more]), side]));
     balanceWeekend(box, more, side);
-  } else s.body.append(...[twCard(e.league, e), appleSportsRow(e)].filter(Boolean));
+  } else s.body.append(twCard(e.league, e));
 }
 
 // Two columns (a computer, an iPad): the sessions on the left were often a
