@@ -53,8 +53,9 @@ export function leagueLogoDark(key) {
 // much a league is followed here comes first, in tiers; what's at stake orders a tier, then this list.
 // TPBL after the big five football leagues, the NFL with the smaller ones.)
 export const TAIWAN_WATCH = ['cpbl', 'mlb', 'nba', 'epl', 'f1', 'ucl', 'laliga', 'bundesliga', 'seriea', 'ligue1', 'tpbl', 'uel', 'mls', 'nfl', 'facup', 'nationsleague', 'uecl', 'scotland'];
-// The tiers: Taiwan's most followed; the big football leagues and TPBL; the rest.
-const WATCH_TIER = k => (['cpbl', 'mlb', 'nba', 'epl', 'f1', 'ucl'].includes(k) ? 0 : ['laliga', 'bundesliga', 'seriea', 'ligue1', 'tpbl'].includes(k) ? 1 : 2);
+// The tiers: Taiwan's most followed; the big football leagues; TPBL, under them whatever's at
+// stake (Jay 12-01); the rest.
+const WATCH_TIER = k => (['cpbl', 'mlb', 'nba', 'epl', 'f1', 'ucl'].includes(k) ? 0 : ['laliga', 'bundesliga', 'seriea', 'ligue1'].includes(k) ? 1 : k === 'tpbl' ? 1.5 : 2);
 // `bounds`: a league's season ({ from, to } days, lib/bounds.mjs) or null; `day` today.
 export function stakesOf(bounds, day) {
   if (!bounds) return 0;
@@ -68,7 +69,8 @@ export function byStakes(keys, boundsOf, day) {
   // (A cup's only at its end, the late rounds: its days span its rounds months apart, the FA Cup's two seasons.)
   const stakes = new Map(keys.map(k => [k, stakesOf(boundsOf(k), day)]).map(([k, x]) => [k, LEAGUES[k]?.cup && x < 2 ? 0 : x]));
   // (A league's last quarter, a title or play-offs being settled, lifts it a tier: MLS's run-in, the F1 finale.)
-  const tier = k => Math.max(0, WATCH_TIER(k) - (stakes.get(k) === 2 ? 1 : 0));
+  // (Not TPBL's: under the big football leagues even in its play-offs, Jay 12-01.)
+  const tier = k => (k === 'tpbl' ? WATCH_TIER(k) : Math.max(0, WATCH_TIER(k) - (stakes.get(k) === 2 ? 1 : 0)));
   return [...keys].sort((a, b) => tier(a) - tier(b) || stakes.get(b) - stakes.get(a) || watch(a) - watch(b));
 }
 

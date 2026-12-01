@@ -47,3 +47,9 @@ test("a league whose days are unread is placed by its season's bounds", async ()
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /if \(b && today\(\) > b\.to\) return 'over';/);
 });
+
+test("TPBL under the big football leagues, its play-offs too (Jay 12-01)", () => {
+  const bounds = { tpbl: { from: '2026-10-17', to: '2027-05-16' }, ligue1: { from: '2026-08-15', to: '2027-06-30' }, uel: { from: '2026-09-17', to: '2027-05-20' } };
+  const order = byStakes(['tpbl', 'ligue1', 'uel'], k => bounds[k], '2027-03-28');
+  assert.ok(order.indexOf('ligue1') < order.indexOf('tpbl'), order.join(' '));
+});
