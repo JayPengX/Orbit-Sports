@@ -124,3 +124,22 @@ test("a single-game round's tie of known sides has its game, time 待定", async
   // (CLT the 5 seed, CIN the 9: CLT at home.)
   assert.equal(semi.next.home.id, 'CLT');
 });
+
+// Jay 12-01: 下一輪 listed only the one tie of known sides: every tie of the round has its game, a
+// place still being played for as its two (A/B), the house only where the seeds settle it.
+test("a single-game round lists every tie, an undecided side as —", async () => {
+  const { playoffModel } = await import('../public/lib/playoffs.mjs');
+  const team = (id, seed) => ({ id, name: id, abbr: id, seed });
+  const game = (id, h, a, hs, as, state = 'post') => ({ id, kind: 'match', league: 'mls', start: '2026-11-22T01:00Z', status: { state }, home: { ...team(h), score: hs, winner: hs > as }, away: { ...team(a), score: as, winner: as > hs }, round: { key: 'round-one', title: 'Eastern Conference Round One' }, series: { games: 3, wins: {} } });
+  const east = ['NSH', 'MIA', 'NE', 'CHI', 'CLT', 'PHI', 'CLB', 'X8', 'CIN', 'E10'].map(id => ({ id, name: id }));
+  const west = ['VAN', 'DAL', 'SJ', 'STL', 'LAFC', 'HOU', 'POR', 'Y8', 'RSL', 'W10'].map(id => ({ id, name: id }));
+  // (NSH v CIN through to CIN; CHI v CLT still on, 1-1; MIA v X8 and NE v CLB still on.)
+  const events = [game('1', 'NSH', 'CIN', 0, 1), game('2', 'CIN', 'NSH', 1, 0), game('3', 'CHI', 'CLT', 1, 2), game('4', 'CLT', 'CHI', 1, 2), game('5', 'MIA', 'X8', 2, 0), game('6', 'NE', 'CLB', 2, 0)];
+  const m = playoffModel({ league: 'mls', mode: 'live', events, groups: [{ rows: east }, { rows: west }], now: Date.parse('2026-12-01T00:00:00Z') });
+  const east2 = m.rounds.find(r => r.key === 'conf-semis').ties.filter(t => t?.next);
+  assert.ok(east2.length >= 2, String(east2.length));
+  const open = east2.find(t => t.next.home.tbd || t.next.away.tbd);
+  assert.ok(open, 'a tie with a side undecided has its game');
+  // (Said as the bracket says it, the two who could take it: Jay 12-01.)
+  assert.match([open.next.home, open.next.away].find(x => x.tbd).short, /^\w+\/\w+$/);
+});
