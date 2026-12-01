@@ -143,3 +143,11 @@ test("a single-game round lists every tie, an undecided side as —", async () =
   // (Said as the bracket says it, the two who could take it: Jay 12-01.)
   assert.match([open.next.home, open.next.away].find(x => x.tbd).short, /^\w+\/\w+$/);
 });
+
+// Jay 12-01: an undecided side drawn with a blank shield: both its clubs' logos in the badge's place.
+test("an undecided side's badge is its two clubs' logos", async () => {
+  const { readFileSync } = await import('node:fs');
+  const ui = readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /side\?\.tbd && side\.options\?\.length === 2 \? el\('span', \{ class: `logo logo-pair/);
+  assert.match(readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8'), /\.logo-pair > :last-child/);
+});

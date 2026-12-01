@@ -3253,3 +3253,11 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 /* (The race's grid drops, before its grid: no place yet, the drop a link to its decision.) */
 .drops-list a.f1-pill { text-decoration: none; }
 
+
+/* A place still being played for: its two clubs' logos in one badge's place, the second over the
+   first's corner (ui.js sideLogo). */
+.logo-pair { position: relative; display: inline-block; flex: none; box-sizing: border-box; }
+.logo-pair > * { position: absolute; width: 62%; height: 62%; display: block; }
+.logo-pair > :first-child { left: 6%; top: 6%; }
+.logo-pair > :last-child { right: 6%; bottom: 6%; }
+.logo-pair .logo { width: 100% !important; height: 100% !important; padding: 0 !important; background: none !important; border-radius: 0 !important; object-fit: contain; }

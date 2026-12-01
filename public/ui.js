@@ -629,7 +629,9 @@ function statusEl(e, day = true) {
 }
 // A side's picture: a person's photo (a driver), a team's badge.
 // (A logo the feed didn't give, guessed by the club's id, `logoGuess`: no tries again on a 404, its badge or shield at once.)
-export const sideLogo = (side, league, cls = '') => (side && side.athlete ? personPic(side, league, `${cls} round`) : logo(side?.logo, side?.name, cls, { club: side?.en || side?.name, guess: Boolean(side?.logoGuess) }));
+// A place still being played for (費城/邁阿密, playoffs.mjs's next game): both its clubs' logos in the
+// one badge's place, one over the other's corner (Jay 12-01: a blank shield read as no one).
+export const sideLogo = (side, league, cls = '') => (side?.tbd && side.options?.length === 2 ? el('span', { class: `logo logo-pair ${cls}`, 'aria-hidden': 'true' }, side.options.map(x => sideLogo(x, league, 'xs'))) : side && side.athlete ? personPic(side, league, `${cls} round`) : logo(side?.logo, side?.name, cls, { club: side?.en || side?.name, guess: Boolean(side?.logoGuess) }));
 // A side's score as shown: a dash while there's none (a game just begun,
 // a list that has only its state), never a made-up 0.
 export const scoreText = v => (v == null || String(v).trim() === '' ? '–' : String(v));
