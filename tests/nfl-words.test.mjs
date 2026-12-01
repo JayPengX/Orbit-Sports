@@ -46,3 +46,14 @@ test("an NFL game's every play, read from its drives (its 過程 had only the sc
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8'), /sport === 'football' && d\.feed\.length > d\.plays\.length \? d\.feed/);
 });
+
+test("a kickoff is the kicking side's play, not the drive's; the NFL's 陣容 by unit (12-01)", async () => {
+  const { parseSummary } = await import('../public/lib/espn.mjs');
+  const header = { competitions: [{ competitors: [{ id: '29', homeAway: 'away', team: { id: '29' } }, { id: '27', homeAway: 'home', team: { id: '27' } }] }] };
+  const d = parseSummary({ header, drives: { previous: [{ id: 'd1', team: { id: '29' }, plays: [{ id: '1', text: 'C.McLaughlin kicks 61 yards from TB 35 to CAR 4.', type: { text: 'Kickoff' }, period: { number: 1 }, clock: { displayValue: '15:00' } }, { id: '2', text: 'C.Hubbard left guard to CAR 31 for 3 yards (Y.Diaby).', type: { text: 'Rush' }, period: { number: 1 }, clock: { displayValue: '14:55' } }] }] } }, 'nfl');
+  assert.deepEqual(d.feed.map(p => p.team), ['27', '29']);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.match(src, /UNIT = \{ offense: W\('進攻', 'Offense'\), defense: W\('防守', 'Defense'\), specialteam: W\('特勤', 'Special teams'\) \}/);
+  assert.match(src, /\(before \|\| LEAGUES\[e\.league\]\?\.sport === 'football'\) && squads/);
+});
