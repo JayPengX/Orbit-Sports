@@ -559,7 +559,7 @@ export async function openMatch(e) {
     const part = teamNums && playerNums ? statsPart : teamNums ? 'team' : 'players';
     if (data?.plays.length || data?.keyEvents.length || data?.commentary?.length) tabs.push(['plays', T('plays')]);
     // 陣容: soccer's line-ups; basketball's from its box score (先發, 替補, 未上場 and why: a player who didn't play is left off 球員); baseball's active roster; before the start, each side's squad.
-    if (data?.rosters.some(r => r.players.length) || Object.keys(data?.squads || {}).length || (LEAGUES[e.league]?.sport === 'basketball' && data?.players.some(p => p.tables[0]?.rows.length)) || (before && squads && Object.values(squads).some(x => x.roster.length))) tabs.push(['lineups', T('lineups')]);
+    if (data?.rosters.some(r => r.players.length) || Object.keys(data?.squads || {}).length || (LEAGUES[e.league]?.sport === 'basketball' && data?.players.some(p => p.tables[0]?.rows.length)) || ((before || LEAGUES[e.league]?.sport === 'football') && squads && Object.values(squads).some(x => x.roster.length))) tabs.push(['lineups', T('lineups')]);
     // The table only once it has a game in it (a preseason's is all zeros in the feed's order).
     const shownTable = past() ? [] : table?.length ? table : data?.table.length ? [{ rows: data.table.map(r => ({ id: r.id, stats: r.stats })) }] : [];
     // 排名: the league's table, the playoffs' bracket (a series, a knockout
@@ -592,7 +592,7 @@ export async function openMatch(e) {
     // (A game over a day and more ago: ESPN's injuries are today's, not that
     // night's, so none. Just over: who was out hurt stays, with who sat out, 未上場: Jay, 2026-10-28.)
     const shownView = view === 'stats' && part === 'players' ? 'players' : view === 'table' ? standPart : view;
-    const fresh = () => matchSection(shownView, data && { ...data, players: data.players.map(p => ({ ...p, tables: p.tables.map(tb => ({ ...tb, rows: tb.rows.map(numbered) })) })), table: past() ? [] : data.table, injuries: past() ? [] : withoutPlayed(mergeInjuries(data.injuries, hurt), data).map(t => ({ ...t, list: t.list.map(numbered) })), lineups, seasonPlayers: season, courtSquads: before ? squads : null, seasonGames, seasonLead: past() ? null : seasonLead }, e, past() ? null : table, { line, wait, cup: cupGroup, coming: past() ? heldPast(coming) : coming, plays: Object.assign(playsKeep, { shown: view === 'plays' ? content.firstElementChild : null }) });
+    const fresh = () => matchSection(shownView, data && { ...data, players: data.players.map(p => ({ ...p, tables: p.tables.map(tb => ({ ...tb, rows: tb.rows.map(numbered) })) })), table: past() ? [] : data.table, injuries: past() ? [] : withoutPlayed(mergeInjuries(data.injuries, hurt), data).map(t => ({ ...t, list: t.list.map(numbered) })), lineups, seasonPlayers: season, courtSquads: before || LEAGUES[e.league]?.sport === 'football' ? squads : null, seasonGames, seasonLead: past() ? null : seasonLead }, e, past() ? null : table, { line, wait, cup: cupGroup, coming: past() ? heldPast(coming) : coming, plays: Object.assign(playsKeep, { shown: view === 'plays' ? content.firstElementChild : null }) });
     const keep = view === 'plays' && playsKept?.data === data && playsKept.lang === L() && playsKept.over === over ? playsKept.node : null;
     const next = shownView === 'playoffs' ? playoffsNode(e.league, shownView) : shownView === 'cup' ? playoffsNode('nbacup', shownView, () => ctx.playoffsOf('nbacup', e)) : keep || fresh();
     // 概況: the line score and the game's moment are its flow's first card,
@@ -704,10 +704,11 @@ export async function openMatch(e) {
   // a basketball side's with its averages too (球員). Baseball's whole
   // active roster comes with MLB's box score.
   const sportOf = LEAGUES[e.league].sport;
-  if (e.kind === 'match' && e.status.state === 'pre' && sportOf !== 'baseball' && LEAGUES[e.league].espn && e.away?.id && e.home?.id)
+  // (The NFL's, on and over too: its box score has no line-ups; its roster is its 陣容, Jay 12-01.)
+  if (e.kind === 'match' && (e.status.state === 'pre' || sportOf === 'football') && sportOf !== 'baseball' && LEAGUES[e.league].espn && e.away?.id && e.home?.id)
     later(
       'squads',
-      Promise.all([e.away, e.home].map(x => Promise.all([sportOf === 'basketball' ? seasonAverages(e.league, x.id).catch(() => null) : null, roster(e.league, x.id).catch(() => []), sportOf === 'basketball' ? leagueAverages(e.league).catch(() => new Map()) : null]).then(([avg, list, all]) => [String(x.id), { avg: sportOf === 'basketball' ? rosterAverages(avg, list.flatMap(g => g.players), all) : null, roster: list.flatMap(g => g.players) }]))).then(got => {
+      Promise.all([e.away, e.home].map(x => Promise.all([sportOf === 'basketball' ? seasonAverages(e.league, x.id).catch(() => null) : null, roster(e.league, x.id).catch(() => []), sportOf === 'basketball' ? leagueAverages(e.league).catch(() => new Map()) : null]).then(([avg, list, all]) => [String(x.id), { avg: sportOf === 'basketball' ? rosterAverages(avg, list.flatMap(g => g.players), all) : null, roster: list.flatMap(g => g.players), groups: list }]))).then(got => {
         squads = Object.fromEntries(got);
       })
     );
@@ -1760,7 +1761,8 @@ function matchSection(view, d, e, table, lw = {}) {
       }
       // A game begun (basketball's box score): 先發, 替補, 未上場 and why.
       const box = d.players.find(p => p.team === id)?.tables[0]?.rows || [];
-      if (box.length && (d.status || e.status).state !== 'pre') {
+      // (Not the NFL's: its box score's first table is its passers; its 陣容 is its roster, below.)
+      if (box.length && (d.status || e.status).state !== 'pre' && sport !== 'football') {
         const out = box.filter(x => x.dnp || !x.stats?.some(v => v !== '' && v != null));
         // (The inactive aren't in the box score at all: the injury report's, while it's tonight's.)
         const boxed = new Set(box.flatMap(x => [x.id, x.name].filter(Boolean)));
@@ -1770,6 +1772,16 @@ function matchSection(view, d, e, table, lw = {}) {
           { name: T('bench'), list: box.filter(x => !x.starter && !out.includes(x)), note: pos },
           { name: W('未上場', 'Did not play'), list: [...out.map(sat), ...away], out: true }
         ], e.league, sport);
+      }
+      // The NFL's: its roster by unit (進攻, 防守, 特勤), each by position; the hurt apart, with why.
+      const units = sport === 'football' ? d.courtSquads?.[id]?.groups || [] : [];
+      if (units.some(g => g.players.length)) {
+        const hurtNow = new Map(hurtOf(t).map(x => [x.id || x.name, x]));
+        const whyOf = p => hurtNow.get(p.id) || hurtNow.get(p.name);
+        const UNIT = { offense: W('進攻', 'Offense'), defense: W('防守', 'Defense'), specialteam: W('特勤', 'Special teams') };
+        const hurtList = units.flatMap(g => g.players).filter(p => whyOf(p) || p.injured);
+        const byPos = list => [...list].sort((a, b) => posRank(a.pos, sport) - posRank(b.pos, sport));
+        return sideSquad(tag(id), [...units.map(g => ({ name: UNIT[String(g.name).toLowerCase()] || g.name, list: byPos(g.players.filter(p => !hurtList.includes(p))), note: pos })), { name: T('injuries'), list: hurtList.map(p => ({ ...p, status: whyOf(p)?.status || (en ? 'Injured' : '傷兵'), what: whyOf(p)?.what || '', back: whyOf(p)?.back || '', comment: whyOf(p)?.comment || '' })), out: true }], e.league, sport);
       }
       // A game to come: the squad (its roster), the named starters first,
       // else by position; the hurt apart, with why.
@@ -6688,7 +6700,7 @@ function squadList(ps, league, sport, note, { hurt = false, bare = false } = {})
 }
 // A position's place in a squad read by position: basketball's guards to
 // centres, soccer's keeper to forwards (each group in that order).
-const POS_ORDER = { basketball: ['PG', 'G', 'SG', 'G-F', 'SF', 'F', 'F-G', 'PF', 'F-C', 'C-F', 'C'], soccer: ['G', 'D', 'M', 'F'] };
+const POS_ORDER = { basketball: ['PG', 'G', 'SG', 'G-F', 'SF', 'F', 'F-G', 'PF', 'F-C', 'C-F', 'C'], soccer: ['G', 'D', 'M', 'F'], football: ['QB', 'RB', 'FB', 'WR', 'TE', 'OT', 'T', 'OG', 'G', 'C', 'OL', 'DE', 'DT', 'NT', 'DL', 'LB', 'OLB', 'ILB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'K', 'PK', 'P', 'LS'] };
 const posRank = (pos, sport) => {
   const list = POS_ORDER[sport] || [];
   const at = list.indexOf(sport === 'soccer' ? String(pos || '').slice(0, 1).toUpperCase() : pos);

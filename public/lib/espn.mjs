@@ -1154,7 +1154,15 @@ export function parseSummary(data, league) {
   // every drive's plays in order, each with the drive's side.
   if (!data?.plays?.length && data?.drives) {
     const drives = [...(data.drives.previous || []), ...(data.drives.current && !(data.drives.previous || []).some(d => d.id === data.drives.current.id) ? [data.drives.current] : [])];
-    const plays = drives.flatMap(d => (d.plays || []).map(p => ({ ...p, team: p.team || (d.team?.id != null ? { id: d.team.id } : undefined) })));
+    // (A kickoff opens the other side's drive: it's the kicking side's play, not the drive's.)
+    const ids = (data.header?.competitions?.[0]?.competitors || []).map(c => String(c.id ?? c.team?.id ?? ''));
+    const sideOf = (d, p) => {
+      const own = String(d.team?.id ?? '');
+      const kick = /kickoff/i.test(p.type?.text || '') || /\bkicks \d+ yards? from\b/i.test(p.text || '');
+      const id = kick && ids.length === 2 && ids.includes(own) ? ids.find(x => x !== own) : own;
+      return id ? { id } : undefined;
+    };
+    const plays = drives.flatMap(d => (d.plays || []).map(p => ({ ...p, team: p.team || sideOf(d, p) })));
     if (plays.length) data = { ...data, plays };
   }
   const header = data?.header?.competitions?.[0];
