@@ -524,12 +524,14 @@ export async function openMatch(e) {
   // A live refresh never moves the page (Jay 11-29: every live game scrolled back to the top at each
   // refresh): where it was read before the drawing and put back if the drawing knocked it up, the
   // same view only (a tab picked starts where it starts).
+  // (The sheet itself is what scrolls, the kit's dialog, not its body: the body's was always 0, nothing
+  // was ever put back; Jay 12-01, a live game still went back to the top.)
   const paint = () => {
-    const y = s.body.scrollTop;
+    const y = s.dialog.scrollTop;
     const was = view;
     paintNow();
     if (view !== was || y < 40) return;
-    const back = () => s.body.scrollTop < y - 40 && (s.body.scrollTop = y);
+    const back = () => s.dialog.scrollTop < y - 40 && (s.dialog.scrollTop = y);
     back();
     requestAnimationFrame(back);
   };
@@ -3858,10 +3860,10 @@ export function openFieldEvent(e) {
     } finally {
       busy = false;
     }
-    const top = s.body.scrollTop;
+    const top = s.dialog.scrollTop;
     s.body.replaceChildren();
     fillField(s, e);
-    s.body.scrollTop = top;
+    s.dialog.scrollTop = top;
   });
   s.dialog.addEventListener('close', () => timer());
 }

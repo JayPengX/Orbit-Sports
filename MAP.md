@@ -19,7 +19,7 @@ Where to watch: `lib/broadcast.mjs`; leagues from `kit/catalog.mjs` via
 - **Football:** the NFL.
 - **Racing:** F1 (every session).
 
-Every league is the same: its logo, its place by how followed it is here (tiers, Jay 11-30: TPBL after the big five football leagues, the NFL later), then stakes and `TAIWAN_WATCH`;
+Every league is the same: its logo, its place by how followed it is here (tiers, Jay 11-30: TPBL after the big five football leagues, even in its play-offs (12-01), the NFL later), then stakes and `TAIWAN_WATCH`;
 a league with no TV here only says no channel. A league out of season
 (checked by its game days, the nightly `sports/<league>/days.json`, ESPN's
 pages only for a league without one; kept 12 h) goes to the rail's end,
