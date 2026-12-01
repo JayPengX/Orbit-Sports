@@ -946,6 +946,13 @@ export function feedText(sport, play, en, team = '') {
     return hit ? hit[1](who, team).trim() : [team, '比賽事件'].filter(Boolean).join(' ');
   }
   if (sport === 'basketball') return basketballFeed(play, team);
+  // An NFL play in its own words (footballPlayZh), never 「得分」 for a run of 4 yards; a scoring
+  // summary's line (「Ryan Fitzgerald 21 Yd Field Goal」) as footballZh says it, below.
+  if (sport === 'football') {
+    const said = footballPlayZh(play.text);
+    if (said) return said;
+    if (!(play.scoring || play.value > 0) && !/\d+ Yd /i.test(play.text || '')) return play.text || play.type || '';
+  }
   // A scoring play's runs (a list of the scoring plays doesn't mark them scoring).
   return playText(sport, { ...play, scoring: play.scoring || play.value > 0 }, false, team);
 }
@@ -958,4 +965,94 @@ export function playParts(text, team) {
   const main = aside ? aside[1] : text;
   const own = Boolean(team) && main.startsWith(team);
   return { main, sub: [own ? '' : team, aside?.[2] || ''].filter(Boolean).join(' · ') };
+}
+
+// An NFL play as ESPN writes it, in Chinese the way a broadcast says it (Jay 12-01: the machine's
+// 「（霰彈槍）B.Young 不完整的短右傳球給 C.Hubbard [R.Bain]」): the pass, the run, the sack, the kick,
+// the flag, each by its own words; who tackled and who pressured in brackets. null when a part isn't
+// one it knows (the translation then, as before).
+const SIDE = { left: '左側', middle: '中路', right: '右側' };
+const RUN = { 'left end': '左外側', 'right end': '右外側', 'left tackle': '左路', 'right tackle': '右路', 'left guard': '左中路', 'right guard': '右中路', 'up the middle': '中路' };
+const MISS = { 'wide left': '偏左', 'wide right': '偏右', 'hit left upright': '擊中左柱', 'hit right upright': '擊中右柱', 'hit crossbar': '擊中橫桿', short: '距離不足', blocked: '被阻擋' };
+const FLAG = {
+  'false start': '搶先起跑', 'offensive holding': '進攻扶人', 'defensive holding': '防守扶人', holding: '扶人', 'defensive pass interference': '防守干擾接球', 'offensive pass interference': '進攻干擾接球',
+  'unnecessary roughness': '不必要粗暴', 'roughing the passer': '粗暴對待傳球員', 'roughing the kicker': '粗暴對待踢球員', 'delay of game': '延誤比賽', encroachment: '越位侵入', 'neutral zone infraction': '中立區違規',
+  'defensive offside': '防守越位', offside: '越位', 'illegal formation': '違規陣型', 'face mask': '抓面罩', 'face mask (15 yards)': '抓面罩', 'illegal block in the back': '背後阻擋', 'illegal blindside block': '盲側違規阻擋',
+  'unsportsmanlike conduct': '違反運動精神', 'intentional grounding': '故意墜地', 'illegal use of hands': '違規用手', 'too many men on field': '場上人數過多', 'illegal shift': '違規移位', 'illegal motion': '違規移動',
+  taunting: '挑釁', 'ineligible downfield pass': '無資格球員越過開球線', 'ineligible downfield kick': '無資格球員提前衝刺', 'horse collar tackle': '拉領擒抱', 'illegal contact': '非法接觸', 'tripping': '絆人', 'chop block': '砍腿阻擋',
+  'low block': '低位阻擋', 'clipping': '背後低位阻擋', 'illegal forward pass': '違規前傳', 'player out of bounds on kick': '踢球時出界', 'running into the kicker': '衝撞踢球員', 'disqualification': '驅逐出場', 'illegal substitution': '違規換人', 'illegal block above the waist': '腰上違規阻擋', 'illegal touch pass': '違規觸傳', 'illegal touch kick': '違規觸踢', 'offensive offside': '進攻越位', 'defensive too many men on field': '場上人數過多', 'offensive too many men on field': '場上人數過多', 'defensive delay of game': '防守延誤比賽', 'leverage': '借力跳躍', 'illegal crackback': '違規回切阻擋', 'interference with opportunity to catch': '妨礙接球'
+};
+const gainZh = rest => {
+  if (/for no gain/i.test(rest)) return '沒有推進';
+  const n = Number(/for (-?\d+) yards?/i.exec(rest)?.[1]);
+  return Number.isFinite(n) ? (n < 0 ? `損失 ${-n} 碼` : `推進 ${n} 碼`) : '';
+};
+const byZh = (rest, word) => {
+  const tk = /\(([^()]+)\)\s*(?:\[|$|,)/.exec(rest)?.[1];
+  const pr = /\[([^\]]+)\]/.exec(rest)?.[1];
+  return [tk ? `${tk.split(/;\s*|,\s*/).join('、')} ${word}` : '', pr ? `${pr.split(/;\s*|,\s*/).join('、')} 施壓` : ''].filter(Boolean);
+};
+function playPart(s) {
+  let m;
+  if (/reported in as eligible/i.test(s) || /^(No Huddle|Shotgun)/i.test(s)) return '';
+  if ((m = /^(.+?) pass (incomplete )?(short|deep) (left|middle|right)(?: (?:to|intended for) ([A-Z][\w.'-]+))?(.*)$/i.exec(s))) {
+    const [, qb, inc, depth, side, to, rest] = m;
+    const head = `${qb} ${SIDE[side.toLowerCase()]}${depth.toLowerCase() === 'deep' ? '長傳' : '短傳'}${to ? `給 ${to}` : ''}`;
+    const int = /INTERCEPTED by ([\w.'-]+)/i.exec(rest)?.[1];
+    if (int) return `${head}，被 ${int} 抄截`;
+    const after = [inc ? '沒有接到' : gainZh(rest), /pushed ob|ran ob/i.test(rest) ? '出界' : '', /TOUCHDOWN/.test(rest) ? '達陣' : ''].filter(Boolean);
+    const by = byZh(rest, inc ? '防守' : '擒抱');
+    return `${head}，${after.join('，')}${by.length ? `（${by.join('，')}）` : ''}`;
+  }
+  if ((m = /^(.+?) (scrambles )?(left end|right end|left tackle|right tackle|left guard|right guard|up the middle)(.*)$/i.exec(s))) {
+    const [, who, scr, dir, rest] = m;
+    const after = [gainZh(rest), /pushed ob|ran ob/i.test(rest) ? '出界' : '', /TOUCHDOWN/.test(rest) ? '達陣' : ''].filter(Boolean);
+    const by = byZh(rest, '擒抱');
+    return `${who} ${scr ? '自己持球' : ''}從${RUN[dir.toLowerCase()]}跑陣，${after.join('，')}${by.length ? `（${by.join('，')}）` : ''}`;
+  }
+  if ((m = /^(.+?) sacked at \S+ \d+ for (-?\d+) yards? \(([^)]+)\)/i.exec(s))) return `${m[1]} 被 ${m[3].split(/;\s*|,\s*/).join('、')} 擒殺，損失 ${Math.abs(Number(m[2]))} 碼`;
+  if ((m = /^(.+?) punts (\d+) yards? to/i.exec(s))) return `${m[1]} 棄踢 ${m[2]} 碼${/touchback/i.test(s) ? '，持球觸地' : ''}${/fair catch by ([\w.'-]+)/i.test(s) ? `，${/fair catch by ([\w.'-]+)/i.exec(s)[1]} 安全接球` : ''}`;
+  if ((m = /^(.+?) kicks (\d+) yards from/i.exec(s))) return `${m[1]} 開球 ${m[2]} 碼${/touchback/i.test(s) ? '，持球觸地' : ''}`;
+  if ((m = /^(.+?) (\d+) yard field goal is (GOOD|No Good)(?:, (Wide Left|Wide Right|Hit Left Upright|Hit Right Upright|Hit Crossbar|Short|Blocked))?/i.exec(s))) return `${m[1]} ${m[2]} 碼射門${/good/i.test(m[3]) && !/no/i.test(m[3]) ? '成功' : '失敗'}${m[4] ? `（${MISS[m[4].toLowerCase()]}）` : ''}${/NULLIFIED/i.test(s) ? '（因犯規不算）' : ''}`;
+  if ((m = /^(.+?) extra point is (GOOD|No Good)/i.exec(s))) return `${m[1]} 加踢${/no/i.test(m[2]) ? '失敗' : '成功'}`;
+  if ((m = /^PENALTY on (\w+)(?:-([\w.'-]+))?, ([^,]+), (\d+) yards?(?:, enforced at \S+ \d+)?(.*)$/i.exec(s))) {
+    const flag = FLAG[m[3].trim().toLowerCase()];
+    if (!flag) return null;
+    return `${m[1]}${m[2] ? ` ${m[2]}` : ''} ${flag}犯規，${/declined/i.test(m[5]) ? '拒絕罰則' : `罰 ${m[4]} 碼`}${/No Play/i.test(m[5]) ? '，該次進攻不算' : ''}`;
+  }
+  if ((m = /^Timeout #(\d) by (\w+)/i.exec(s))) return `${m[2]} 第 ${m[1]} 次暫停`;
+  if (/^Official Timeout/i.test(s)) return '官方暫停';
+  if ((m = /^END QUARTER (\d)/i.exec(s))) return `第 ${m[1]} 節結束`;
+  if (/^END (GAME|OF GAME)/i.test(s)) return '比賽結束';
+  if (/^Two-Minute Warning/i.test(s)) return '兩分鐘警告';
+  if ((m = /^(.+?) kneels/i.exec(s))) return `${m[1]} 跪地`;
+  if ((m = /^(.+?) spiked the ball/i.exec(s))) return `${m[1]} 擲地停錶`;
+  if ((m = /^FUMBLES \(([^)]+)\).*?recovered by (\w+)-([\w.'-]+)/i.exec(s))) return `掉球（${m[1]} 造成），${m[2]} ${m[3]} 撿到`;
+  if ((m = /^FUMBLES \(([^)]+)\), and recovers/i.exec(s))) return `掉球（${m[1]} 造成），自己撿回`;
+  if ((m = /^([\w.'-]+) FUMBLES.*?RECOVERED by (\w+)-([\w.'-]+)/i.exec(s))) return `${m[1]} 掉球，${m[2]} ${m[3]} 撿到`;
+  if ((m = /^([\w.'-]+) MUFFS catch, RECOVERED by (\w+)-([\w.'-]+)/i.exec(s))) return `${m[1]} 接球失誤，${m[2]} ${m[3]} 撿到`;
+  if ((m = /^([\w.'-]+) (?:pushed ob at|ran ob at|to) \S+ \d+ for (-?\d+) yards?/i.exec(s))) return `${m[1]} 回攻 ${m[2]} 碼`;
+  if ((m = /^(.+?) challenged .* and the play was (REVERSED|Upheld)/i.exec(s))) return `${m[1]} 提出挑戰，${/reversed/i.test(m[2]) ? '判決推翻' : '維持原判'}`;
+  if ((m = /^(.+?) challenged .*?(?:ruling|call)(?:, and the (?:play|ruling) (?:STANDS|was CONFIRMED|was Upheld))/i.exec(s))) return `${m[1]} 提出挑戰，維持原判`;
+  if (/^TWO-POINT CONVERSION ATTEMPT/i.test(s)) return '兩分轉換';
+  if ((m = /^(.+?) pass to ([\w.'-]+) is (complete|incomplete)/i.exec(s))) return `${m[1]} 傳給 ${m[2]}${/^in/i.test(m[3]) ? '，沒有接到' : ''}`;
+  if ((m = /^(.+?) rush(?:es)? (?:to the \S+ )?is (good|no good)/i.exec(s))) return `${m[1]} 持球衝刺${/no/i.test(m[2]) ? '失敗' : ''}`;
+  if (/^ATTEMPT SUCCEEDS/i.test(s)) return '成功';
+  if (/^ATTEMPT FAILS/i.test(s)) return '失敗';
+  return null;
+}
+export function footballPlayZh(text) {
+  const t = String(text || '')
+    .replace(/^\(\d+:\d+\)\s*/, '')
+    .replace(/\((?:No Huddle, )?(?:Shotgun|No Huddle)\)\s*/gi, '')
+    .trim();
+  if (!t) return null;
+  const parts = t.replace(/ (Jr|Sr|II|III|IV)\./g, ' $1').split(/(?<=[A-Za-z]{2}|[)\]0-9])\.\s*(?=[A-Z(]|$)/).map(x => x.trim()).filter(Boolean);
+  const out = [];
+  for (const p of parts) {
+    const zh = playPart(p.replace(/\.$/, ''));
+    if (zh == null) return null;
+    if (zh) out.push(zh);
+  }
+  return out.length ? `${out.join('。')}。` : null;
 }
