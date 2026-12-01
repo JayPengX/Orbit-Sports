@@ -71,6 +71,11 @@ export function liveLabel(e, sport, lang = 'zh') {
     if (n > QUARTERS) return `${otName(n, en)} ${clock}`.trim();
     return en ? `Q${n} ${clock}`.trim() : `第${n}節 ${clock}`.trim();
   }
+  // Football's quarters as basketball's (Jay 12-01: ESPN's "0:11 - 2nd" shown as it came).
+  if (sport === 'football' && n) {
+    if (n > QUARTERS) return (en ? `OT ${clock}` : `延長賽 ${clock}`).trim();
+    return en ? `Q${n} ${clock}`.trim() : `第${n}節 ${clock}`.trim();
+  }
   return s.short || s.detail || (en ? 'Live' : '進行中');
 }
 

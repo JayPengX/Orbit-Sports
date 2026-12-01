@@ -34,6 +34,13 @@ const SHORT = {
 const BY_SPORT = {
   baseball: { sv: '救援成功', g: '出賽', gs: '先發', er: '自責分', cg: '完投', sho: '完封', pc: '用球數', '#p': '用球數', 'pc-st': '用球-好球', 'h-ab': '安打-打數', hld: '中繼成功', bs: '救援失敗' },
   basketball: { pts: '得分', fg: '投籃', ft: '罰球', '3pt': '三分球', oreb: '進攻籃板', dreb: '防守籃板', to: '失誤' },
+  // The NFL's, as Taiwan's broadcasts say them (Jay 12-01: its leaders, box score and team stats were English).
+  football: {
+    'passing yards': '傳球碼數', 'rushing yards': '跑陣碼數', 'receiving yards': '接球碼數', 'pass yards': '傳球碼數', 'rush yards': '跑陣碼數', 'rec yards': '接球碼數',
+    sacks: '擒殺', tackles: '擒抱', touchdowns: '達陣', interceptions: '抄截', 'passing touchdowns': '傳球達陣', 'rushing touchdowns': '跑陣達陣', 'receiving touchdowns': '接球達陣', receptions: '接球',
+    'c/att': '成功/傳球', yds: '碼數', avg: '平均', td: '達陣', int: '抄截', rtg: '傳球評分', qbr: 'QBR', car: '持球', long: '最長', rec: '接球', tgts: '目標', fum: '掉球', lost: '失球', tot: '擒抱', solo: '單人擒抱', tfl: '失碼擒抱', pd: '傳球破壞', 'qb hts': '擒殺威脅', 'qb hits': '擒殺威脅', no: '次數', fg: '射門', pct: '命中率', xp: '加踢', pts: '得分', tb: '回攻線', 'in 20': '20 碼內',
+    '1st downs': '首攻', 'passing 1st downs': '傳球首攻', 'rushing 1st downs': '跑陣首攻', '1st downs from penalties': '犯規首攻', '3rd down efficiency': '三檔成功', '4th down efficiency': '四檔成功', 'total plays': '總進攻次數', 'total yards': '總碼數', 'yards per play': '每次推進', 'total drives': '進攻回合', passing: '傳球碼數', 'comp/att': '成功/傳球', 'yards per pass': '每傳碼數', 'interceptions thrown': '被抄截', 'sacks-yards lost': '被擒殺-損失碼', rushing: '跑陣碼數', 'rushing attempts': '跑陣次數', 'yards per rush': '每跑碼數', 'red zone (made-att)': '紅區得分', penalties: '犯規-碼數', turnovers: '失誤', 'fumbles lost': '掉球失誤', 'defensive / special teams tds': '防守特勤達陣', possession: '控球時間'
+  }
 };
 // ESPN's long names (what a short label stands for), lower-cased, a trailing
 // period dropped: a short label not known above is said by its long name
@@ -140,7 +147,7 @@ export function groupZh(name, lang = 'zh') {
 export function leaderValue(text, lang = 'zh') {
   const t = String(text || '');
   if (lang === 'en' || !/[A-Za-z]/.test(t)) return t;
-  const W = { matches: '出賽', goals: '進球', assists: '助攻', 'total shots': '射門', shots: '射門', saves: '撲救', 'clean sheets': '零封', appearances: '出賽', pts: '分', reb: '籃板', ast: '助攻', stl: '抄截', blk: '阻攻', hr: '全壘打', rbi: '打點', avg: '打擊率', era: '防禦率', k: '三振', w: '勝', l: '敗', sv: '救援', g: '進球', a: '助攻', p: '分', '+/-': '正負值' };
+  const W = { matches: '出賽', goals: '進球', assists: '助攻', 'total shots': '射門', shots: '射門', saves: '撲救', 'clean sheets': '零封', appearances: '出賽', pts: '分', yds: '碼', td: '達陣', int: '被抄截', car: '次持球', rec: '次接球', reb: '籃板', ast: '助攻', stl: '抄截', blk: '阻攻', hr: '全壘打', rbi: '打點', avg: '打擊率', era: '防禦率', k: '三振', w: '勝', l: '敗', sv: '救援', g: '進球', a: '助攻', p: '分', '+/-': '正負值' };
   return t
     .replace(/([A-Za-z][A-Za-z +/-]*?)\s*:\s*/g, (m, w) => `${W[w.trim().toLowerCase()] ?? w.trim()} `)
     .replace(/(\d)\s+([A-Za-z+/-]+)\b/g, (m, d, w) => (W[w.toLowerCase()] ? `${d} ${W[w.toLowerCase()]}` : m))
@@ -326,9 +333,16 @@ const TEAM_PICK = {
     ['totalRebounds', '籃板', false, '籃板與傳導'], ['offensiveRebounds', '進攻籃板', false, '籃板與傳導'], ['defensiveRebounds', '防守籃板', false, '籃板與傳導'], ['assists', '助攻', false, '籃板與傳導'], ['steals', '抄截', false, '籃板與傳導'], ['blocks', '阻攻', false, '籃板與傳導'],
     ['pointsInPaint', '禁區得分', false, '得分來源'], ['fastBreakPoints', '快攻得分', false, '得分來源'], ['turnoverPoints', '失誤得分', false, '得分來源'], ['largestLead', '最大領先', false, '得分來源'],
     ['totalTurnovers', '失誤', LOW, '失誤與犯規'], ['fouls', '犯規', LOW, '失誤與犯規'], ['technicalFouls', '技術犯規', LOW, '失誤與犯規'], ['flagrantFouls', '惡意犯規', LOW, '失誤與犯規']
+  ],
+  // The NFL's, as its box score runs (Jay 12-01: three of its 24 were shown): the drive, then passing, running, the rest.
+  football: [
+    ['totalYards', '總碼數', false, '進攻'], ['totalOffensivePlays', '進攻次數', false, '進攻'], ['yardsPerPlay', '每次推進碼數', false, '進攻'], ['firstDowns', '首攻', false, '進攻'], ['thirdDownEff', '三檔成功', false, '進攻'], ['fourthDownEff', '四檔成功', false, '進攻'], ['redZoneAttempts', '紅區得分-進入', false, '進攻'], ['totalDrives', '進攻回合', false, '進攻'], ['possessionTime', '控球時間', false, '進攻'],
+    ['netPassingYards', '傳球碼數', false, '傳球'], ['completionAttempts', '成功-傳球', false, '傳球'], ['yardsPerPass', '每傳碼數', false, '傳球'], ['firstDownsPassing', '傳球首攻', false, '傳球'], ['interceptions', '被抄截', LOW, '傳球'], ['sacksYardsLost', '被擒殺-損失碼數', LOW, '傳球'],
+    ['rushingYards', '跑陣碼數', false, '跑陣'], ['rushingAttempts', '跑陣次數', false, '跑陣'], ['yardsPerRushAttempt', '每跑碼數', false, '跑陣'], ['firstDownsRushing', '跑陣首攻', false, '跑陣'],
+    ['turnovers', '失誤', LOW, '失誤與犯規'], ['fumblesLost', '掉球失誤', LOW, '失誤與犯規'], ['totalPenaltiesYards', '犯規-碼數', LOW, '失誤與犯規'], ['firstDownsPenalty', '犯規送首攻', false, '失誤與犯規'], ['defensiveTouchdowns', '防守特勤達陣', false, '失誤與犯規']
   ]
 };
-const GROUP_EN = { 攻勢: 'Attack', 傳球: 'Passing', 防守: 'Defending', 紀律: 'Discipline', 投籃: 'Shooting', 籃板與傳導: 'Rebounds & playmaking', 得分來源: 'Scoring', 失誤與犯規: 'Turnovers & fouls' };
+const GROUP_EN = { 進攻: 'Offense', 跑陣: 'Rushing', 攻勢: 'Attack', 傳球: 'Passing', 防守: 'Defending', 紀律: 'Discipline', 投籃: 'Shooting', 籃板與傳導: 'Rebounds & playmaking', 得分來源: 'Scoring', 失誤與犯規: 'Turnovers & fouls' };
 const TEAM_KEY = {
   // Soccer
   possessionPct: ['控球率'], totalShots: ['射門'], shotsOnTarget: ['射正'], shotPct: ['射正率'], wonCorners: ['角球'], foulsCommitted: ['犯規', LOW],
@@ -393,6 +407,8 @@ export function teamStatRows(stats, sport, lang = 'zh') {
 // own words where a broadcast's would be, else the stat's name when it's
 // three characters or fewer, else ESPN's abbreviation.
 const BOX_HEAD = {
+  // The NFL's box score heads, short as its columns are (Jay 12-01: C/ATT, YDS, TD as ESPN's).
+  football: { 'C/ATT': '成/傳', YDS: '碼數', AVG: '平均', TD: '達陣', INT: '抄截', SACKS: '擒殺', RTG: '評分', QBR: 'QBR', CAR: '持球', LONG: '最長', REC: '接球', TGTS: '目標', FUM: '掉球', LOST: '失球', TOT: '擒抱', SOLO: '單人', TFL: '失碼', PD: '破壞', 'QB HTS': '衝擊', NO: '次數', FG: '射門', PCT: '%', XP: '加踢', PTS: '得分', TB: '觸地', 'In 20': '20碼內' },
   basketball: { MIN: '時間', PTS: '得分', FG: '投籃', '3PT': '三分', FT: '罰球', REB: '籃板', AST: '助攻', TO: '失誤', STL: '抄截', BLK: '阻攻', OREB: '前板', DREB: '後板', PF: '犯規' },
   baseball: { 'H-AB': '安/打', AB: '打數', R: '得分', H: '安打', RBI: '打點', HR: '全壘打', BB: '保送', K: '三振', '#P': '用球', AVG: '打擊率', OBP: '上壘率', SLG: '長打率', IP: '局數', ER: '自責', 'PC-ST': '球/好', ERA: '防禦率', PC: '用球', 'W-L': '勝-敗' }
 };

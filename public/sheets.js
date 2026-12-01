@@ -18,7 +18,7 @@ import { onCourt, onPitch, pitchSpots, minutesPlayed } from './lib/onfield.mjs';
 import { playPeriod, withNewest } from './lib/live.mjs';
 import { personKey, pitcherRole } from './lib/mlb.mjs';
 import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc } from './lib/wpline.mjs';
-import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence } from './lib/moments.mjs';
+import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
 import { soccerLine, shotsOf } from './lib/soccerwp.mjs';
 import { foldPlays, isSub, foulZh, foulEn, liveState } from './lib/plays.mjs';
@@ -869,7 +869,8 @@ function livePanel(e, sm = null) {
   if (lv.lastPlay) {
     // ESPN writes it in English: in Chinese once translated (kept 30 days per line).
     // A pitch ("Strike 2 Foul") in fixed words; anything else translated.
-    const pitch = en ? null : pitchZh(lv.lastPlay);
+    // (An NFL play in its own words, moments.mjs footballPlayZh: Jay 12-01, the machine's read badly.)
+    const pitch = en ? null : LEAGUES[e.league]?.sport === 'football' ? footballPlayZh(lv.lastPlay) : pitchZh(lv.lastPlay);
     const text = document.createTextNode(pitch || lv.lastPlay);
     if (!en && !pitch) translate(lv.lastPlay).then(zh => zh && (text.textContent = zh)).catch(() => {});
     rows.push(el('p', { class: 'lp-last' }, [el('small', { text: T('lastPlay') }), text]));
@@ -1492,7 +1493,7 @@ function placeOf(groups, id) {
 }
 
 // A box score table's name: ESPN's "batting" and "pitching" in the viewer's language.
-const BOX_TABLES = { batting: ['打擊', 'Batting'], pitching: ['投球', 'Pitching'], fielding: ['守備', 'Fielding'] };
+const BOX_TABLES = { batting: ['打擊', 'Batting'], pitching: ['投球', 'Pitching'], fielding: ['守備', 'Fielding'], passing: ['傳球', 'Passing'], rushing: ['跑陣', 'Rushing'], receiving: ['接球', 'Receiving'], fumbles: ['掉球', 'Fumbles'], defensive: ['防守', 'Defense'], interceptions: ['抄截', 'Interceptions'], kickreturns: ['開球回攻', 'Kick returns'], puntreturns: ['棄踢回攻', 'Punt returns'], kicking: ['踢球', 'Kicking'], punting: ['棄踢', 'Punting'] };
 // A player's row in a box score or a season's table: the face (live too: the
 // box score's own, else the kit's way), name and position on one line (Safari
 // dropped the position below, over the numbers), then one cell per column
@@ -1634,8 +1635,9 @@ function matchSection(view, d, e, table, lw = {}) {
     const sideShort = id => side(id)?.short || side(id)?.name || '';
     const live = (d.status || e.status).state === 'in';
     // Football: the whole commentary (every shot, corner and foul), its key events where there's none.
+    // (The NFL: every play of every drive, not its scores alone; Jay 12-01.)
     // (Basketball read by stoppage, plays.mjs: a free-throw trip one row with its foul, an and-one on its basket, the changes one row.)
-    const list = sport === 'basketball' && d.feed.length ? foldPlays(d.feed) : sport === 'baseball' && d.feed.some(p => p.kind === 'play-result') ? d.feed.filter(p => p.kind === 'play-result' || (p.scoring && p.kind !== 'play-result')) : sport === 'soccer' && d.commentary?.length ? d.commentary : d.keyEvents.length ? d.keyEvents : d.plays;
+    const list = sport === 'basketball' && d.feed.length ? foldPlays(d.feed) : sport === 'baseball' && d.feed.some(p => p.kind === 'play-result') ? d.feed.filter(p => p.kind === 'play-result' || (p.scoring && p.kind !== 'play-result')) : sport === 'soccer' && d.commentary?.length ? d.commentary : sport === 'football' && d.feed.length > d.plays.length ? d.feed : d.keyEvents.length ? d.keyEvents : d.plays;
     // The chart's key moments, by play: a run told where it ended (or where it took the lead), a play by itself.
     const marks = new Map();
     const tint = tintOf(e);
@@ -3230,6 +3232,8 @@ function personName(league, p, cls = 'field-name') {
 // Chinese on one line (lib/moments.mjs's feedText; English: ESPN's words),
 // and under it, small, the team and who helped (an assist, a steal), so no
 // line wraps. `side`: the team ({ name, short, logo }) or its name.
+// A season's numbers all ESPN's "--" (or blank): a player who hasn't played this season.
+const noneYet = st => Boolean(st?.list?.length) && st.list.every(x => /^(--|-|–|—)?$/.test(String(x.value ?? '').trim()));
 function playLine(league, p, side) {
   const team = typeof side === 'string' ? side : side?.short || side?.name || '';
   // (An own goal: the team it counts for, not the defender who put it in.)
@@ -7641,7 +7645,8 @@ export async function openPlayer(league, id, fallback = {}) {
     const stripOf = () => {
       // (A driver: his place, points, wins and podiums.)
       if (sport === 'racing') return f1Strip(champ, sums, en);
-      const keyNums = a.stats.list.slice(0, 4);
+      // (Every one ESPN's "--", a player who hasn't played: none, never a strip of dashes; Jay 12-01, an NFL backup's.)
+      const keyNums = noneYet(a.stats) ? [] : a.stats.list.slice(0, 4);
       return keyNums.length ? el('div', { class: 'team-strip' }, keyNums.map(x => el('div', { class: 'ts-cell' }, [el('strong', { class: 'num', text: x.value }), el('small', { text: statName(x.label, L(), { sport, long: x.name }) })]))) : null;
     };
     const stripBox = el('div', { class: 'strip-slot' }, [stripOf()]);
@@ -7655,7 +7660,7 @@ export async function openPlayer(league, id, fallback = {}) {
     const seasonCardOf = () =>
       racing || !(a.stats.list.length || a.stats.none)
         ? null
-        : card(seasonTitle(a.stats.title), a.stats.none ? el('p', { class: 'muted glog-none', text: W('本季例行賽還沒出賽', 'No regular-season games yet') }) : el('div', { class: 'q-rows-full q-rows-keep stat-grid' }, a.stats.list.map(x => tile(statName(x.label, L(), { sport, long: x.name }), x.value, x.rank))), { sub: a.stats.live ? W('含進行中的比賽', 'With the game on now') : '' });
+        : card(seasonTitle(a.stats.title), a.stats.none || noneYet(a.stats) ? el('p', { class: 'muted glog-none', text: W('本季例行賽還沒出賽', 'No regular-season games yet') }) : el('div', { class: 'q-rows-full q-rows-keep stat-grid' }, a.stats.list.map(x => tile(statName(x.label, L(), { sport, long: x.name }), x.value, x.rank))), { sub: a.stats.live ? W('含進行中的比賽', 'With the game on now') : '' });
     let seasonCard = seasonCardOf();
     const rowsCardOf = () => (ov?.season ? card(en || !/career/i.test(ov.season.title) ? statsTitle(ov.season.title, L()) || T('season') : '生涯數據', el('div', { class: 'glog' }, ov.season.rows.map(r => seasonRow(r, ov.season.rows, sport, en))), { sub: a.stats.live ? W('含進行中的比賽', 'With the game on now') : '' }) : null);
     let rowsCard = rowsCardOf();

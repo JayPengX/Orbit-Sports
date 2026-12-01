@@ -1150,6 +1150,13 @@ export function fairChances(prices) {
   return prices.map(p => p ** ((lo + hi) / 2));
 }
 export function parseSummary(data, league) {
+  // An NFL game's plays come by drive, not as one list (its 過程 had only the scores, Jay 12-01):
+  // every drive's plays in order, each with the drive's side.
+  if (!data?.plays?.length && data?.drives) {
+    const drives = [...(data.drives.previous || []), ...(data.drives.current && !(data.drives.previous || []).some(d => d.id === data.drives.current.id) ? [data.drives.current] : [])];
+    const plays = drives.flatMap(d => (d.plays || []).map(p => ({ ...p, team: p.team || (d.team?.id != null ? { id: d.team.id } : undefined) })));
+    if (plays.length) data = { ...data, plays };
+  }
   const header = data?.header?.competitions?.[0];
   const sides = (header?.competitors || []).map(c => localSide(league, parseSide(c)));
   const byId = Object.fromEntries(sides.map(s => [s.id, s]));
