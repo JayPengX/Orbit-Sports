@@ -346,12 +346,13 @@ export async function openMatch(e) {
     const tosLine = st.state === 'in' && LEAGUES[e.league]?.sport === 'basketball' && (!sm || Number.isFinite(home.timeouts) || Number.isFinite(away.timeouts));
     const side = (x, raw) =>
       el('div', { class: 'mh-side' }, [
-        el('button', { class: 'mh-team', type: 'button', disabled: !hasTeamPage(e.league) || x.guest || raw.guest ? true : null, onclick: () => ctx.openTeam(e.league, x.id, x) }, [sideLogo({ ...raw, ...x, logo: x.logo || raw.logo }, e.league, 'lg'), homeName(el('strong', { text: raw.short || x.short || x.name }), e, raw)]),
+        el('button', { class: 'mh-team', type: 'button', disabled: !hasTeamPage(e.league) || x.guest || raw.guest || raw.tbd ? true : null, onclick: () => ctx.openTeam(e.league, x.id, x) }, [sideLogo({ ...raw, ...x, logo: x.logo || raw.logo }, e.league, 'lg'), homeName(el('strong', { text: raw.short || x.short || x.name }), e, raw)]),
         rec(x, raw) ? el('small', { text: rec(x, raw) }) : x.guest || raw.guest ? el('small', { text: GUEST_FROM[raw.en || raw.name]?.[L() === 'en' ? 1 : 0] || (L() === 'en' ? 'Guest club' : '表演賽客隊') }) : null,
         // (Its line held from the first paint, the summary not read yet: the header never grows under the reader.)
         tosLine ? bugLine(x) : null,
         // A guest club's game: neither side's follow here (the two sides even), the league side's under the score.
-        hasTeamPage(e.league) && !guestGame ? followChip(e.league, x, () => paintHeader(sm)) : null
+        // (A place still being played for, 費城/邁阿密: no team of its own to follow yet.)
+        hasTeamPage(e.league) && !guestGame && !raw.tbd ? followChip(e.league, x, () => paintHeader(sm)) : null
       ]);
     const stage = !roundOnly ? [stageTag(e, L()), seriesText(e)].filter(Boolean).join(' · ') : '';
     const [l, r] = homeFirst(e) ? [[home, e.home], [away, e.away]] : [[away, e.away], [home, e.home]];
@@ -375,7 +376,7 @@ export async function openMatch(e) {
           // every row say it (onAir), never 今天 under the start time as if it
           // were hours off (Jay 2026-11-11). The page reads on every beat and
           // turns to the score and clock the moment ESPN starts the game.
-          starting ? el('span', { class: 'mh-status in starting', text: L() === 'en' ? 'Starting' : '即將開賽' }) : el('span', { class: `mh-status ${st.state}`, text: st.state === 'pre' ? dayLabel(localDate(Date.parse(e.start))) : statusText(atNow), ...breakTick(atNow) }),
+          starting ? el('span', { class: 'mh-status in starting', text: L() === 'en' ? 'Starting' : '即將開賽' }) : el('span', { class: `mh-status ${st.state}`, text: st.state === 'pre' ? e.daySpan || dayLabel(localDate(Date.parse(e.start))) : statusText(atNow), ...breakTick(atNow) }),
           // A league's round alone (第 5 輪): under the status, in the room the
           // sides' records and follows leave there, not a row of its own
           // floating between the header and the line score (the owner, 2026-10-17).

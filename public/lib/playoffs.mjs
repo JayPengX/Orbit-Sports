@@ -152,8 +152,10 @@ export function mlsAdvance(rounds, groups) {
       }
       const entry = t => (t?.winner ? { side: t.sides.find(s => String(s.id) === t.winner), options: null } : { side: null, options: t?.sides?.every(Boolean) ? t.sides : null });
       const [x, y] = [entry(a), entry(b)];
+      // (Neither side through yet: the tie all the same, each place its two who could take it, so
+      // 下一輪 lists every game of the round, Jay 12-01.)
       made.push(
-        x.side || y.side
+        x.side || y.side || x.options || y.options
           ? { id: `conf-semis|${c}|${made.length}`, round: 'conf-semis', title: '', pending: true, kind: 'pending', sides: [x.side, y.side], options: [x.options, y.options], optionWords: [{ zh: '勝者', en: 'winner' }, { zh: '勝者', en: 'winner' }], score: {}, winner: null, live: false, next: null, games: [] }
           : null
       );
@@ -313,14 +315,20 @@ export function playoffModel({ league, mode = 'live', events = [], groups = null
     for (const r of rounds) {
       if (!fmt.single.includes(r.key) || !r.dates || r.dates.from <= now) continue;
       for (const t of r.ties) {
-        if (!t?.pending || t.next || t.games?.length || !t.sides?.every(Boolean)) continue;
-        const [a, b] = t.sides;
-        const [home, away] = Number(b.seed) && Number(b.seed) < (Number(a.seed) || 99) ? [b, a] : [a, b];
+        // (A place still being played for: its two who could take it, 費城/邁阿密, as the bracket says it;
+        // Jay 12-01, only the round's one tie of known sides was listed.)
+        if (!t?.pending || t.next || t.games?.length || ![0, 1].every(i => t.sides?.[i] || t.options?.[i]?.length)) continue;
+        const [a, b] = [0, 1].map(i => t.sides[i] || ((o, both) => ({ id: `tbd${i}`, name: both(x => x.name), short: both(x => x.short || x.name), abbr: both(x => x.abbr), logo: '', tbd: true, options: o }))(t.options[i], f => t.options[i].map(f).join('/')));
+        // The better seed at home; a place still open, its two seeds: home only when both are on one side of the other's.
+        const seeds = x => (x.tbd ? x.options.map(o => Number(o.seed) || 99) : [Number(x.seed) || 99]);
+        const below = (x, y) => Math.max(...seeds(x)) < Math.min(...seeds(y));
+        const neutral = !below(a, b) && !below(b, a);
+        const [home, away] = below(b, a) ? [b, a] : [a, b];
         const title = { zh: r.title.zh, en: r.title.en };
         // (Its day isn't set either: the round's days, Taipei's, said in its place.)
         const md = ms => { const d = new Date(ms + 8 * 3_600_000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
         const daySpan = md(r.dates.from) === md(r.dates.to) ? md(r.dates.from) : `${md(r.dates.from)}–${md(r.dates.to)}`;
-        t.next = { id: `tbd-${league}-${r.key}-${home.id}-${away.id}`, tbd: true, daySpan, kind: 'match', league, name: `${away.name} @ ${home.name}`, start: new Date(r.dates.from).toISOString(), timeTbd: true, status: { state: 'pre', detail: '', short: '' }, home: { ...home, homeAway: 'home', score: '' }, away: { ...away, homeAway: 'away', score: '' }, round: { key: r.key, title: title.en, leg: 0, through: [] }, stage: { key: 'post', zh: '季後賽', en: 'Playoffs', round: title, special: true }, note: '', venue: '' };
+        t.next = { id: `tbd-${league}-${r.key}-${t.id || ''}-${home.id}-${away.id}`, tbd: true, daySpan, kind: 'match', league, ...(neutral ? { neutral: true } : {}), name: `${away.name} @ ${home.name}`, start: new Date(r.dates.from).toISOString(), timeTbd: true, status: { state: 'pre', detail: '', short: '' }, home: { ...home, homeAway: 'home', score: '' }, away: { ...away, homeAway: 'away', score: '' }, round: { key: r.key, title: title.en, leg: 0, through: [] }, stage: { key: 'post', zh: '季後賽', en: 'Playoffs', round: title, special: true }, note: '', venue: '' };
       }
     }
   return { mode, season, rounds };
