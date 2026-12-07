@@ -650,6 +650,17 @@ function biggest(list) {
 const BAND = { sc: ['安全車', 'Safety car'], vsc: ['虛擬安全車', 'Virtual safety car'], red: ['紅旗', 'Red flag'] };
 export const bandName = (kind, en) => BAND[kind]?.[en ? 1 : 0] || kind;
 const RACE_KEEP = 8;
+// A climb's how ([passed on the road, the cars ahead stopping, out]) in a few words: 「：超車 3、2 人進站」;
+// only stops: 「：前面 4 人進站」; none known: nothing.
+export function climbWhy(how, en) {
+  const [pass = 0, stop = 0, out = 0] = Array.isArray(how) ? how : [];
+  if (!pass && !stop && !out) return '';
+  if (!pass && !out) return en ? `: ${stop} ahead pitted` : `：前面 ${stop} 人進站`;
+  const parts = en
+    ? [pass ? `passed ${pass}` : '', stop ? `${stop} pitted` : '', out ? `${out} out` : '']
+    : [pass ? `超車 ${pass}` : '', stop ? `${stop} 人進站` : '', out ? `${out} 人退賽` : ''];
+  return `${en ? ': ' : '：'}${parts.filter(Boolean).join(en ? ', ' : '、')}`;
+}
 // `start`: the point the first lap ends at (the start's own swing, told as
 // one: a short virtual safety car on lap 2 took the start's 23% before).
 export function raceMoments(points, names, bands, events, en, nameOf = null, start = 0) {
@@ -691,7 +702,10 @@ export function raceMoments(points, names, bands, events, en, nameOf = null, sta
     const delta = c(ev.i, ev.k) - c((ev.i0 ?? ev.i) - 1, ev.k);
     const name = names[ev.k];
     // (Where it came from under it: "Hamilton 從第 6 升到第 3" ran past a phone's line at 320.)
-    const text = ev.to === 1 ? (en ? `${name} to the lead · from P${ev.from}` : `${name} 升到領先 · 從第 ${ev.from}`) : en ? `${name} to P${ev.to} · from P${ev.from}` : `${name} 升到第 ${ev.to} · 從第 ${ev.from}`;
+    // (And how, Jay 12-06: 「從第 9」 alone said where, never why: passed on the road, the cars ahead
+    // stopping, or out of the race.)
+    const why = climbWhy(ev.how, en);
+    const text = ev.to === 1 ? (en ? `${name} to the lead · from P${ev.from}${why}` : `${name} 升到領先 · 從第 ${ev.from}${why}`) : en ? `${name} to P${ev.to} · from P${ev.from}${why}` : `${name} 升到第 ${ev.to} · 從第 ${ev.from}${why}`;
     found.push({ i: ev.i, k: ev.k, delta, icon: '📈', text, laps: ev.lap0 != null && ev.lap1 > ev.lap0 ? [ev.lap0, ev.lap1] : null, climb: true });
   }
   for (const ev of [...leads.filter(x => x !== startLead), ...events.filter(x => x.kind === 'pit' || x.kind === 'out')]) {

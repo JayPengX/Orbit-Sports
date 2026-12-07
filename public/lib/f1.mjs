@@ -945,9 +945,14 @@ export function liveRaceEvents(feed, names) {
   }
   const places = Object.entries(feed?.places || {});
   // Each drawn driver's climbs through the field ([lap reached, 'climb', k, from, to, first lap]).
+  // (Each with how its places came, Jay 12-06: passed on the road, others' stops, others out; read
+  // with a fallback while an older kit is cached.)
+  const placeOf = (no, lap) => Number(feed.places[no]?.[lap]) || 0;
+  const stopped = (no, a, b) => (feed?.stops?.[no] || []).some(([lap]) => lap >= a && lap <= b);
+  const out = (no, lap) => cars.some(c => String(c.no) === String(no) && (c.retired || c.stopped) && (c.laps || 0) < lap);
   for (const [no, p] of places) {
     const k = kOf(no);
-    if (typeof k === 'number') for (const c of kitWp.placeClimbs(p) || []) ev.push([c.lap1, 'climb', k, c.from, c.to, c.lap0]);
+    if (typeof k === 'number') for (const c of kitWp.placeClimbs(p) || []) ev.push([c.lap1, 'climb', k, c.from, c.to, c.lap0, kitWp.climbHow?.(no, c.lap0, c.lap1, places.map(([n]) => n), placeOf, stopped, out)]);
   }
   const laps = Math.max(0, ...places.map(([, p]) => p.length - 1));
   let leader = null;
