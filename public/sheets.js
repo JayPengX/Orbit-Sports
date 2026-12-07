@@ -6567,7 +6567,7 @@ const openLeader = async (league, x) => {
   if (p) ctx.openPlayer(league, p.id, { name: x.full || x.name, logo: x.headshot });
 };
 // Season-long markets (lib/futures.mjs, Polymarket's), Jay 2026-12-07.
-// 排名's 奪冠機率: the few with a chance of the title, each a column (its
+// 排名's 奪冠機率: the few with a chance of the title, a row each (its
 // logo, name, chance), the likeliest stressed; each opens its team. While
 // it's read, its shape held (never popping in under the table's head).
 // `rows`: the table's rows (each one's Chinese name and logo, by its English).
@@ -6588,7 +6588,7 @@ export function titleOddsCard(list, rows, league, { held = false } = {}) {
   const top = list[0]?.pct;
   return el('div', { class: 'q-card pad fx-card fo-card' }, [
     head,
-    el('div', { class: 'fo-strip', style: `--n:${list.length}` }, list.map(x => {
+    el('div', { class: 'fo-strip' }, list.map(x => {
       const r = bestMatch(x.name, rows, r => [r.en, r.name, r.short]);
       const kids = [r ? logo(r.logo, r.name, 'sm') : el('span', { class: 'logo sm fo-nologo', text: x.name.slice(0, 1) }), el('span', { class: 'fo-name one-line', text: r ? r.short || r.name : x.name }), pmPct(x.pct, x.pct === top ? ' fav' : '')];
       return r?.id ? el('button', { class: 'fo-team', type: 'button', onclick: () => ctx.openTeam(league, String(r.id), r) }, kids) : el('div', { class: 'fo-team' }, kids);

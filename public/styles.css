@@ -317,6 +317,7 @@ img { max-width: 100%; }
 .q-chips.league-rail { margin: 0 calc(-1 * var(--q-margin, 16px)) 4px; padding: 2px var(--q-margin, 16px) 6px; scroll-padding-inline: var(--q-margin, 16px); }
 .league-rail .q-chip { padding-left: 6px; }
 .league-rail .q-chip .league-badge { --s: 24px; }
+.league-rail .rail-gap { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 4px; background: var(--q-separator, rgba(128, 128, 128, 0.35)); }
 /* A league tile's logo with its dark-screen version (cards.js leagueTile): the picture adds no box. */
 .q-logo .q-logo-pic { display: contents; }
 .league-rail .search-chip { width: 44px; justify-content: center; padding: 0; }
@@ -3288,17 +3289,20 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 .logo-pair .logo { width: 100% !important; height: 100% !important; padding: 0 !important; background: none !important; border-radius: 0 !important; object-fit: contain; }
 
 /* ---- Season-long odds (Polymarket's): 排名's 奪冠機率, 數據's 獎項機率 ---- */
-.fo-strip { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
-.fo-team { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 10px 4px 9px; border: 0; border-radius: 14px; background: var(--q-fill-4); color: inherit; font: inherit; }
+/* (A row each, its name whole on one line and every chance at the row's end: as columns, five
+   to a phone, 巴黎聖日耳曼 broke over two lines and the chances fell out of line, Jay 12-08.) */
+.fo-strip { display: grid; margin-top: 4px; }
+.fo-team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; border: 0; border-top: 1px solid var(--q-divider, var(--q-border)); background: none; color: inherit; font: inherit; text-align: left; }
+.fo-team:first-child { border-top: 0; }
 button.fo-team:active { opacity: 0.6; }
-.fo-name { max-width: 100%; font-size: 13px; font-weight: 600; text-align: center; }
+.fo-name { min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fo-nologo { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-label-2); background: var(--q-fill-3); border-radius: 50%; }
-.fo-pct { font-size: 15px; font-weight: 600; color: var(--q-label-2); }
+.fo-pct { font-size: 16px; font-weight: 600; color: var(--q-label-2); white-space: nowrap; }
 .fo-pct.fav { color: var(--q-text); }
 .fo-pct > small { font-size: 0.72em; margin-left: 1px; opacity: 0.8; }
 .fo-skel-logo { width: 28px; height: 28px; border-radius: 50%; }
-.fo-skel-name { width: 70%; }
-.fo-skel-pct { width: 40%; }
+.fo-skel-name { width: 45%; }
+.fo-skel-pct { width: 36px; }
 .fo-person .fo-pct { display: block; font-size: 14px; }
 .leader-cols.fo-one { grid-template-columns: minmax(0, 1fr); }
 

@@ -25,7 +25,7 @@ import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
 import { findLeagues, parseSearch, placeTeams, placePlayers } from './lib/search.mjs';
 import { setWatchPack, prefetchHighlights, watchMonthWanted, watchMonthPath, loadWatchMonth } from './lib/highlights.mjs';
-import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, bySeason, seasonState } from './lib/leagues.mjs';
+import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, bySeason, seasonState, seasonWithin, railOrder } from './lib/leagues.mjs';
 import { familyOfSport } from '#kit/catalog.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
@@ -1612,7 +1612,8 @@ function seasonOf(k) {
   }
   // (A race weekend's list day is its first: F1's last weekend read as over on its Saturday and race
   // day, at the back of 賽事 and gone from 首頁, Jay 12-05. Each weekend counts to its Sunday.)
-  const s = seasonState(LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days, today());
+  // (Kept to its season's bounds: a round's games not listed yet, leagues.mjs seasonWithin.)
+  const s = seasonWithin(seasonState(LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days, today()), leagueBounds(k), today());
   if (seasonKept[k] !== s) {
     seasonKept[k] = s;
     try {
@@ -4268,15 +4269,18 @@ const roundsIn = () => {
 // keeps its scroll).
 let railKept = null;
 function leagueRail(rail) {
-  const key = `${locale}|${rail.join()}`;
+  // (A line between the leagues followed, first, and the rest.)
+  const mine = rail.findIndex(k => !state.prefs.leagues.includes(k));
+  const key = `${locale}|${rail.join()}|${mine}`;
   if (railKept?.key !== key) {
     const pick = k => pickLeague(k);
+    const chip = k => el('button', { class: 'q-chip', type: 'button', 'data-league': k, 'aria-pressed': 'false', onclick: () => pick(k) }, [leagueMark(k), locale === 'en' ? leagueName(k, locale) : shortLeague(k)]);
     railKept = {
       key,
       node: el('div', { class: 'q-chips league-rail' }, [
         el('button', { class: 'q-chip search-chip', type: 'button', 'aria-label': L({ zh: '搜尋', en: 'Search' }), html: icon('search'), onclick: openSearch }),
         el('button', { class: 'q-chip all-chip', type: 'button', 'data-league': ALL, 'aria-pressed': 'false', text: t('f_all'), onclick: () => state.scores.league !== ALL && openAll(state.scores.chosen || today()) }),
-        ...rail.map(k => el('button', { class: 'q-chip', type: 'button', 'data-league': k, 'aria-pressed': 'false', onclick: () => pick(k) }, [leagueMark(k), locale === 'en' ? leagueName(k, locale) : shortLeague(k)]))
+        ...rail.flatMap((k, i) => (i && i === mine ? [el('span', { class: 'rail-gap', 'aria-hidden': 'true' }), chip(k)] : [chip(k)]))
       ])
     };
   }
@@ -4310,8 +4314,9 @@ function scoresRail() {
   // first of all, then 全部.
   // (Every league, out of season too, at the rail's end: never one gone, Jay 11-26: MLB followed in
   // November, then 中華職棒 after its 台灣大賽, could be found nowhere in 賽事.)
+  // (Theirs together in front, in season or not: leagues.mjs railOrder.)
   const rest = Object.keys(SPORTS).flatMap(sp => leaguesOf(sp)).filter(k => !mine.has(k));
-  return inSeasonFirst([...state.prefs.leagues.filter(k => LEAGUES[k]), ...byStakes(rest, leagueBounds, today())]);
+  return railOrder(state.prefs.leagues.filter(k => LEAGUES[k]), byStakes(rest, leagueBounds, today()), seasonOf);
 }
 // The play-offs' games not listed yet, their days known (Jay 12-03, MLS: no 下一輪 apart, "just put
 // it on schedule"): each tie's game as playoffs.mjs draws it (a side through, or the two still
