@@ -680,10 +680,13 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .team-head p { font-size: 13.5px; margin-top: 3px; }
 /* The follow button stays a small pill at the top right on a phone too (it was a full-width bar under the name). */
 .team-head > .follow-btn, .team-hero > .follow-btn { align-self: start; }
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+/* Tiles that fill their rows: the last row's widen to the edge, never a hole beside them (Jay 12-03). */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat-grid > * { flex: 1 1 92px; }
 /* Never a part row: the kit's fullRows (.q-rows-full) sets the columns, or leaves the last part row out (Jay 2026-11-03). */
 .stat-tile { display: grid; gap: 2px; align-content: start; padding: 10px; border-radius: 12px; background: var(--q-sunken); min-width: 0; }
-.stat-tile small { font-size: 11.5px; color: var(--q-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (Its name whole, on two lines if it must: 場均上場時間, never 場均上場...) */
+.stat-tile small { font-size: 11.5px; color: var(--q-text-2); white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .stat-tile strong { font-size: 18px; white-space: nowrap; }
 .stat-tile .muted { font-size: 11px; white-space: normal; overflow: visible; line-height: 1.3; }
 .stat-tile strong { overflow: hidden; text-overflow: ellipsis; }
@@ -1127,7 +1130,8 @@ table.box .sort-btn { padding-inline: 5px; }
 .box-who { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .box-who small { flex: none; line-height: 1; }
 .inj-dot { font-size: 11px; }
-.stat-grid.dense { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+.stat-grid.dense { gap: 6px; }
+.stat-grid.dense > * { flex-basis: 70px; }
 .stat-grid.dense .stat-tile { padding: 8px; }
 .stat-grid.dense .stat-tile strong { font-size: 16px; }
 table.game-log .split-name { white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--q-surface, var(--q-bg)); font-weight: 600; font-size: 12.5px; line-height: 1.3; }
