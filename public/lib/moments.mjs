@@ -76,6 +76,9 @@ function basketballZh(play) {
   const blocker = /^(.+?) blocks /i.exec(String(play.text || ''))?.[1];
   if (blocker) return `${/three point|3-pt/i.test(t) ? '三分' : /dunk/i.test(t) ? '灌籃' : /layup|finger roll/i.test(t) ? '上籃' : '出手'}被火鍋（${initial(blocker)}）`;
   if (/block/i.test(t)) return '火鍋';
+  // (A league's own steal or assist said alone, on no turnover or basket: TPBL's, now and then.)
+  if (/ steal$/i.test(String(play.text || ''))) return '抄截';
+  if (/ assist$/i.test(String(play.text || ''))) return '助攻';
   const shot = /three point|3-pt/i.test(t) ? '三分' : /dunk/i.test(t) ? '灌籃' : /layup|finger roll/i.test(t) ? '上籃' : /hook/i.test(t) ? '勾射' : /tip/i.test(t) ? '補籃' : '跳投';
   return `${shot}${made ? '命中' : '不進'}`;
 }
@@ -809,7 +812,7 @@ function basketballFeed(play, team) {
   if (/review|replay|challenge/i.test(t)) return `${team ? `${team} ` : ''}重播檢視`;
   if (/charge/i.test(t) && !/turnover/i.test(t)) return `${play.who || team} 進攻犯規`;
   // Anything else that isn't a shot, a free throw, a foul, a rebound, a block or a turnover: said as a play, never as a missed jumper.
-  if (!/shot|jumper|layup|dunk|hook|tip|three|free throw|foul|rebound|block|turnover|bad pass|traveling|lost ball|steal|\bmakes\b|\bmisses\b/i.test(t)) return [play.who || team, '比賽事件'].filter(Boolean).join(' ');
+  if (!/shot|jumper|layup|dunk|hook|tip|three|free throw|foul|rebound|block|turnover|bad pass|traveling|lost ball|steal|assist|\bmakes\b|\bmisses\b/i.test(t)) return [play.who || team, '比賽事件'].filter(Boolean).join(' ');
   const said = basketballZh(play);
   const free = /free throw/i.test(t) && /(\d) of (\d)/i.exec(play.text);
   // A free throw, short (the row stays one line): 罰進 2/2, 沒罰進 1/2.
