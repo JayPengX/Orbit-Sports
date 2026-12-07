@@ -94,9 +94,23 @@ export function stepCar(s, now, dt) {
 // where each belonged (Jay 2026-11-03: "the cars are not on the track and
 // under the circles there's even small dots").
 // [share of the lap, …] → where each is drawn.
-export function spread(fracs, sep) {
-  const order = fracs.map((f, i) => [f, i]).sort((a, b) => b[0] - a[0]);
+// `rank` (a race: each car's place in it): first each car kept behind the one ahead of it in the
+// race where it would be drawn level or past it (within a tenth of a lap: never a lapped car), so
+// the map's order is the race's (Jay 12-06: cars swapped places on the map with no pass made, as
+// each eased onto the leader's new reading at its own speed).
+export function spread(fracs, sep, rank = null) {
   const out = [...fracs];
+  if (rank) {
+    const byRank = fracs.map((f, i) => i).sort((a, b) => rank[a] - rank[b]);
+    for (let n = 1; n < byRank.length; n++) {
+      const i = byRank[n];
+      const ahead = out[byRank[n - 1]];
+      const past = (((out[i] - ahead) % 1) + 1.5) % 1 - 0.5;
+      // (Set back from where it was, never wrapped: drawn eased from its own place.)
+      if (past > -sep(ahead) && past < 0.1) out[i] -= past + sep(ahead);
+    }
+  }
+  const order = out.map((f, i) => [f, i]).sort((a, b) => b[0] - a[0]);
   let ahead = null;
   for (const [f, i] of order) {
     const at = ahead != null && ahead - f < sep(f) ? ahead - sep(f) : f;
@@ -107,7 +121,7 @@ export function spread(fracs, sep) {
 }
 
 // Where each tag goes (in order: the first picks first): right of its dot,
-// left, above or below, whichever covers fewest other dots and tags placed
+// left, above, below or at a corner, whichever covers fewest other dots and tags placed
 // and stays inside `view` ([x0, y0, x1, y1]); where it was (`was`), unless
 // another is clearly better (a tag flicking side to side as cars pass).
 // [{ at: [x, y], w, off, was }] (w, off in the tag's own units, z the zoom)
@@ -122,13 +136,20 @@ export function placeTags(tags, dots, view, z = 1) {
       ['r', [x + o, y - h / 2, x + o + w, y + h / 2], off, 4, 'start'],
       ['l', [x - o - w, y - h / 2, x - o, y + h / 2], -off, 4, 'end'],
       ['u', [x - w / 2, y - o - h, x + w / 2, y - o], 0, -off - 3, 'middle'],
-      ['d', [x - w / 2, y + o, x + w / 2, y + o + h], 0, off + 11, 'middle']
+      ['d', [x - w / 2, y + o, x + w / 2, y + o + h], 0, off + 11, 'middle'],
+      // (And the corners: two tags of cars side by side had only four places, and sat on each
+      // other, Jay 12-06, 「VER +6.3」 over another.)
+      ['ur', [x + o * 0.7, y - o * 0.7 - h, x + o * 0.7 + w, y - o * 0.7], off * 0.7, -off * 0.7 - 3, 'start'],
+      ['ul', [x - o * 0.7 - w, y - o * 0.7 - h, x - o * 0.7, y - o * 0.7], -off * 0.7, -off * 0.7 - 3, 'end'],
+      ['dr', [x + o * 0.7, y + o * 0.7, x + o * 0.7 + w, y + o * 0.7 + h], off * 0.7, off * 0.7 + 11, 'start'],
+      ['dl', [x - o * 0.7 - w, y + o * 0.7, x - o * 0.7, y + o * 0.7 + h], -off * 0.7, off * 0.7 + 11, 'end']
     ];
     const cost = ([side, b]) =>
       dots.filter(([u, v]) => (u !== x || v !== y) && u + R > b[0] && u - R < b[2] && v + R > b[1] && v - R < b[3]).length +
-      boxes.filter(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]).length * 2 +
+      // (A tag on a tag: unreadable, worse than one over a dot.)
+      boxes.filter(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]).length * 6 +
       (b[0] < view[0] || b[2] > view[2] || b[1] < view[1] || b[3] > view[3] ? 3 : 0) +
-      (side === 'r' ? 0 : 0.2) -
+      (side === 'r' ? 0 : side.length > 1 ? 0.35 : 0.2) -
       (side === was ? 0.6 : 0);
     const best = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a));
     boxes.push(best[1]);

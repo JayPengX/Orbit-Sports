@@ -194,3 +194,40 @@ test('the map: a pack drawn as a train is eased at a read, not snapped; a car kn
   assert.match(sheets, /s\.back = s\.back == null \|\| \(!dt && !m\.loop\) \? back :/);
   assert.match(sheets, /const placed = x => !x\.retired && !x\.stopped && !x\.out && /);
 });
+
+// Jay 12-06: on the map cars swapped places with no pass made; two tags sat on each other; and
+// every car jumped on at the first read after the sheet opened.
+test("a race's order kept on the map: a car never drawn past the one ahead of it in the race", () => {
+  // P2 (index 1) eased ahead of P1 (index 0); P3 a lap down far away, left alone.
+  const out = spread([0.5, 0.503, 0.1], () => 0.01, [1, 2, 3]);
+  assert.equal(out[0], 0.5);
+  assert.ok(Math.abs(out[1] - 0.49) < 1e-9, String(out[1]));
+  assert.equal(out[2], 0.1);
+  // Across the line: P1 just over it, P2 drawn just past it, set back over the line, never wrapped.
+  const cross = spread([0.002, 0.004], () => 0.01, [1, 2]);
+  assert.ok(Math.abs(cross[1] - -0.008) < 1e-9, String(cross[1]));
+});
+
+test('two tags of cars side by side never on each other', () => {
+  // (Three cars in a bunch by the map's edge, other dots round them: the four sides alone put two tags on each other.)
+  const view = [0, 0, 340, 200];
+  const cars = [[265.1, 162.2], [275, 106.6], [273.4, 138.4]];
+  const dots = [...cars, [228.3, 191.1], [323.1, 120.4], [249.5, 55.5], [35.1, 7.2], [46.5, 8.5], [256.8, 97.4], [336.5, 178.4], [254.4, 94.7]];
+  const spots = placeTags(cars.map(at => ({ at, w: 58, off: 15 })), dots, view);
+  const box = ([, x, y, anchor], at, w) => {
+    const left = anchor === 'start' ? at[0] + x : anchor === 'end' ? at[0] + x - w : at[0] - w / 2;
+    return [left, at[1] + y - 11, left + w, at[1] + y + 3];
+  };
+  const boxes = spots.map((s, i) => box(s, cars[i], 58));
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const [a, b] = [boxes[i], boxes[j]];
+    assert.ok(!(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]), JSON.stringify(spots));
+  }
+});
+
+test('the map reads a board as of when the feed was', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('const readAt = now - Math.max(0, Math.min(60_000, Date.now() - (Number(b.at) || Date.now())));'));
+  assert.ok(src.includes('fracOf(car.seg[0] + 1, car.seg[1]), v, now, readAt)'));
+});
