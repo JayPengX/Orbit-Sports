@@ -27,3 +27,10 @@ test("the lead game's words read on the graphite card in light (no white left fr
   for (const sel of ['.hero-game .hc-comp b', '.hero-game .hc-mark', '.hero-game .hc-event .sess-tag'])
     assert.match(rule(`html[data-look='native'][data-look='native'] ${sel}`), /color:\s*var\(--q-label\)/, sel);
 });
+
+// Jay 12-03: a player's tiles: 場均上場... cut, a hole beside the last row's.
+test("stat tiles fill their rows and keep their names whole", () => {
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.stat-grid \{ display: flex; flex-wrap: wrap; gap: 8px; \}\n\.stat-grid > \* \{ flex: 1 1 92px; \}/);
+  assert.doesNotMatch(css, /\.stat-tile small \{[^}]*text-overflow: ellipsis/);
+});
