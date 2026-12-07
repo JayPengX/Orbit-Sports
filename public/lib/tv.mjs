@@ -208,7 +208,9 @@ export const tvUntil = () => eltaDays(eltaSchedule() || [])?.to || null;
 // Whether it's known if a game is on TV: MLS and F1 always (Apple TV's
 // every game, ELTA's every session), the NBA once NBA.com's list is in, the
 // rest within ELTA's list; a cup's round ELTA doesn't carry (the FA Cup's first two) always.
+// (A league nobody here carries, LaLiga's: known, not on; Jay 12-03, its games over sat on 轉播.)
 export const tvKnown = e =>
+  !broadcastsOf(e.league).length ||
   e.league === 'mls' ||
   roundOff(e) ||
   e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.length)) || eltaListed(eltaSchedule() || [], e);
