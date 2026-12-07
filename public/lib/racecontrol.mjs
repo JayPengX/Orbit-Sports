@@ -168,7 +168,9 @@ const NOTICES = [
   [/^RECOVERY VEHICLE ON TRACK( (AT|BEFORE) TURN (\d+))?$/, (_, x, how, n) => (n ? `拖吊車上賽道（第 ${n} 彎${how === 'BEFORE' ? '前' : ''}）` : '拖吊車上賽道')],
   [/^RECOVERY VEHICLE IN PIT ENTRY$/, '拖吊車在維修區入口'],
   [/^MARSHALS ON TRACK AT TURN (\d+)$/, '工作人員在賽道上（第 $1 彎）'],
-  [/^MARSHALS ON TRACK AT PIT (EXIT|ENTRY)$/, (_, x) => `工作人員在維修區${x === 'EXIT' ? '出口' : '入口'}`],
+  [/^MARSHALS ON TRACK AT PIT (EXIT|ENTRY|LANE)$/, (_, x) => `工作人員在維修區${x === 'EXIT' ? '出口' : x === 'ENTRY' ? '入口' : ''}`],
+  [/^SESSION STARTED$/, '本節開始'],
+  [/^SESSION FINISHED$/, '本節結束'],
   [/^MEDICAL CAR (DEPLOYED|ON TRACK)$/, '醫療車上賽道'],
   [/^DEBRIS ON TRACK$/, '賽道上有碎片'],
   [/^TRACK SURFACE SLIPPERY IN TRACK SECTOR (\d+)$/, '第 $1 區段路面濕滑'],
@@ -333,6 +335,12 @@ function toChinese(text, unknown) {
     h = rest.shift();
   }
   if (h === 'POST-SPRINT PARC FERME' && rest.length) h = rest.shift();
+  // An incident's verdict after its reason ("TURN 6 INCIDENT INVOLVING CARS … - CAUSING A COLLISION -
+  // UNDER INVESTIGATION", Abu Dhabi 2026): the verdict back on its head.
+  if (/INCIDENT/.test(h) && head(h, rest) == null) {
+    const k = rest.findIndex(p => VERDICT.some(([re]) => re.test(p)));
+    if (k >= 0) h = `${h} ${rest.splice(k, 1)[0]}`;
+  }
   if (!h) return null;
   // Practice's "(Q2)", "(SQ1)" after a reason: the part, said before it.
   const parts = rest.map(p => p.replace(/\s*\((S?Q[123])\)$/, ''));
@@ -359,4 +367,25 @@ export function raceControlUnknown(message) {
   const unknown = [];
   toChinese(carTokens(String(message || '').trim()), unknown);
   return unknown;
+}
+
+// The messages worth a row, newest first in and out (Jay 12-06: the list read as noise). An
+// incident's earlier steps (已記錄, 調查中) gone once a later one is in: FIA's stamp ties them
+// ("(17:04:14)"), else its cars and reason; notices with nothing for a viewer out; a race's lap
+// times deleted for track limits out (a qualifying's stay: they decide a place).
+const NOISE = /^(?:ALL PASS HOLDERS|OVERTAKE (?:ENABLED|DISABLED)|(?:WAVED )?BLUE FLAG)|IN TRACK SECTOR \d+$/;
+export function raceControlKept(list = [], race = false) {
+  const seen = new Set();
+  return list.filter(m => {
+    const t = String(m?.text || '').trim();
+    if (!t || NOISE.test(t)) return false;
+    if (race && /\bTIME \d+:\d{2}\.\d{3} DELETED\b/.test(t)) return false;
+    if (!/INCIDENT|PENALTY/.test(t)) return true;
+    const stamp = t.match(/\((\d{1,2}:\d{2}:\d{2})\)/)?.[1];
+    const cars = (t.match(/\b\d{1,3} \([A-Z]{3}\)/g) || []).map(x => parseInt(x)).sort((a, b) => a - b).join(',');
+    const key = stamp || `${cars}|${t.split(/\s+[-–]\s+/).at(-1)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
