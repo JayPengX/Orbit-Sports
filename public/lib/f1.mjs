@@ -809,6 +809,14 @@ export function openPlaceNow(before, keysBefore, keysNow, left, team = false) {
   const keys = new Set(f.rows.map(j => keysBefore[j]));
   return { place: f.place, rows: keysNow.flatMap((k, j) => (keys.has(k) ? [j] : [])) };
 }
+// An out car's laps on the live board. None done: 未起跑 only for a car that never ran, else out on
+// its first lap (Jay 12-06: Lindblad, out on lap 1, read 未起跑): any sector, mini-sector or speed
+// trap read is a car that started.
+export function outLaps(c, en) {
+  if (c.laps) return en ? `${c.laps} laps` : `${c.laps} 圈`;
+  const ran = (c.lastSectors || []).some(Boolean) || (c.segStatus || []).some(Boolean) || (c.sectors || []).some(x => x?.v) || Object.values(c.speeds || {}).some(x => x?.v > 0) || c.speed?.v > 0;
+  return ran ? (en ? 'Lap 1' : '第 1 圈') : en ? 'DNS' : '未起跑';
+}
 // The last race decides it: the worst finish that still keeps the place's holder there whatever the
 // others do (their best is a win), 0 when none does. (Level on points goes to the count-back: not
 // counted on, so a tie needs a point more.)

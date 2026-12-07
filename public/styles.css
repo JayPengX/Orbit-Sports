@@ -2395,16 +2395,19 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
 /* F1 timing tower: one line a car. */
 /* (Every row the same: the tyre a column of one width, its laps a slot kept
    empty or not, so the icons stand in one line; a tag (進站) beside the name,
-   never under it, so no row is taller: Jay 11-21, "ugly".) */
+   never under it, so no row is taller: Jay 11-21, "ugly". The stewards' rare
+   tags under it: beside, they covered the name, Jay 12-06.) */
 .f1-field li.tower { grid-template-columns: 22px 24px minmax(0, 1fr) var(--tw-tyre, 44px) 76px; gap: 8px; padding: 6px 12px 6px 16px; min-height: 44px; align-items: center; }
 .f1-field li.tower::before { top: 8px; bottom: 8px; left: 5px; }
 .f1-field li.tower .pos { font-size: 14px; }
 .f1-field li.tower .field-name { font-size: 15px; }
 .f1-field li.tower .f1-sub { gap: 5px; }
 .lb-rows.race { --tw-tyre: 72px; }
-.f1-field li.tower .f1-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.f1-field li.tower .f1-who > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.f1-field li.tower .f1-who > .f1-sub { flex: none; margin: 0; }
+.f1-field li.tower .f1-who { display: grid; gap: 2px; min-width: 0; }
+.f1-field li.tower .tw-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.f1-field li.tower .tw-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f1-field li.tower .tw-name > .f1-sub { flex: none; margin: 0; }
+.f1-field li.tower .tw-stewards { flex-wrap: wrap; white-space: normal; }
 .tw-tyre { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .tw-tyre .gain { font-size: 11px; font-weight: 600; }
 .tw-tyre .gain.up { color: var(--q-good, #22c55e); }
@@ -3250,8 +3253,8 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 @media (max-width: 359px) {
   .lb-rows { --tw-tyre: 36px; }
   .lb-rows.race { --tw-tyre: 62px; }
-  .f1-field li.tower .f1-who { gap: 4px; }
-  .f1-field li.tower .f1-who > .f1-sub .f1-pill { padding: 0 4px; font-size: 10px !important; }
+  .f1-field li.tower .tw-name { gap: 4px; }
+  .f1-field li.tower .tw-name > .f1-sub .f1-pill { padding: 0 4px; font-size: 10px !important; }
 }
 /* (The race's grid drops, before its grid: no place yet, the drop a link to its decision.) */
 .drops-list a.f1-pill { text-decoration: none; }
