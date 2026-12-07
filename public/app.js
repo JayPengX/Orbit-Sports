@@ -1146,6 +1146,9 @@ function syncPush() {
     // (Kept on the list for 10 minutes after the start: an open app sending its list again at the start
     // took it off before the Worker's run, and the notice never came. The Worker sends each once.)
     if (e.status?.state !== 'post' && start > now - GRACE && !e.timeTbd && (onTv(e) || isFollowedGame(e))) items.push({ at: start, title: startTitle(e), body: startLine(e), tag: `start:${key}`, hash: noticeHash(e), kind: 'start' });
+    // (A followed league's game, no team of theirs in it: its final only when it was on TV here, as its
+    // start; Jay 12-03, 馬刺 v 暴龍's came, ELTA not carrying it.)
+    if (!ownGame(e) && !onTv(e)) continue;
     const end = resultItem(e, now);
     if (end) items.push(end);
   }
@@ -1412,7 +1415,8 @@ const lastState = new Map();
 function noticeChanges(events) {
   const picked = pickedToday();
   for (const e of events) {
-    const followed = isFollowedEvent(e);
+    // (A followed league's game, no team of theirs in it: said only when it's on TV here.)
+    const followed = isFollowedEvent(e) && (ownGame(e) || onTv(e));
     const key = `${e.league}:${e.id}`;
     if (e.kind !== 'match' || !(followed || picked.has(key))) continue;
     const was = lastState.get(key);
