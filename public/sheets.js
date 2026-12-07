@@ -6,7 +6,7 @@ import * as kitUI from '#kit/ui.mjs';
 import { searchUrl, videoUrl, knownHighlights, findHighlights, highlightsKind, watchMonthWanted, loadWatchMonth } from './lib/highlights.mjs';
 import { teamNameZh } from '#kit/names.mjs';
 import * as kitNames from '#kit/names.mjs';
-import { injuryFacts, backDay } from './lib/injurynote.mjs';
+import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
 import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
@@ -1366,19 +1366,19 @@ function injuryCard(inj, league) {
     facts = facts.filter(f => f !== found);
   } else if (found && (en || bare(what).includes(bare(found.what)))) facts = facts.filter(f => f !== found);
   const tone = TAG_TONE[injTone(inj.status)] || 'orange';
-  const tagEl = what ? (kitUI.tag(status, tone) ?? el('span', { class: `inj-status ${injTone(inj.status)}`, text: status })) : null;
+  const tagEl = what ? kitUI.tag(status, tone) : null;
   const updated = inj.date && Number.isFinite(Date.parse(inj.date)) ? dayLabel(localDate(Date.parse(inj.date))) : '';
+  // (Jay 12-03, "look better": what's wrong and the status on one line, then a line each, its
+  // day leading in grey: when he's back (not where the report says what that day holds),
+  // what the report says, when it was last changed. No rule, no column of days.)
+  const backLine = back && !backSaidBetter(inj.back ? backDay(inj.back, localDate) : '', facts) ? (en ? back.replace(/^./, c => c.toUpperCase()) : back) : '';
   return el('div', { class: 'q-card pad player-injury' }, [
-    el('div', { class: 'player-inj-head' }, [
-      el('div', { class: 'player-inj-what' }, [fitLine(el('strong', { class: 'one-line', text: what || status })), back ? el('small', { class: 'num', text: en ? back.replace(/^./, c => c.toUpperCase()) : back }) : null]),
-      tagEl
-    ]),
-    facts.length
-      ? el('ul', { class: 'player-inj-facts' }, [
-          ...facts.map(f => el('li', { class: f.day ? 'dated' : null }, [f.day ? el('span', { class: 'num', text: dayLabel(f.day) }) : null, el('span', { text: f.text })])),
-          updated ? el('li', { class: 'player-inj-when' }, [el('span', { class: 'num', text: en ? `Updated ${updated.replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : `${updated} 更新` })]) : null
-        ])
-      : null
+    el('div', { class: 'player-inj-head' }, [fitLine(el('strong', { class: 'one-line', text: what || status })), tagEl]),
+    el('div', { class: 'player-inj-lines' }, [
+      backLine ? el('p', { class: 'num', text: backLine }) : null,
+      ...facts.map(f => el('p', {}, [f.day ? el('span', { class: 'num player-inj-day', text: `${dayLabel(f.day)} ` }) : null, f.text])),
+      updated ? el('p', { class: 'num player-inj-when', text: en ? `Updated ${updated.replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : `${updated}更新` }) : null
+    ])
   ]);
 }
 // A team's card: the most serious first, three of them until 全部 is tapped

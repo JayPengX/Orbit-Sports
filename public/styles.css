@@ -1065,16 +1065,14 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 /* A player's injury under his hero: what's wrong over when he's back, the status as a tag at the right;
    the report's facts under a hairline, a game's day in its own column; the day the report changed last, quiet. */
 .player-injury { margin-bottom: 12px; }
-.player-inj-head { display: flex; align-items: center; gap: 12px; }
-.player-inj-what { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.player-inj-what strong { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.player-inj-what small { font-size: 14px; color: var(--q-label-2); }
-.player-inj-head > .q-tag, .player-inj-head > .inj-status { flex: none; font-size: 15px; }
-.player-inj-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; margin: 12px 0 0; padding: 12px 0 0; border-top: 0.5px solid var(--q-sep); list-style: none; font-size: 14px; line-height: 1.4; }
-.player-inj-facts li { display: contents; }
-.player-inj-facts li > span:only-child { grid-column: 1 / -1; }
-.player-inj-facts li.dated > span:first-child { color: var(--q-label-2); }
-.player-inj-facts .player-inj-when > span { font-size: 12px; color: var(--q-muted); }
+.player-inj-head { display: flex; align-items: baseline; gap: 12px; }
+.player-inj-head > strong { display: block; flex: 1; min-width: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.player-inj-head > .q-tag { flex: none; font-size: 15px; }
+.player-inj-lines { display: grid; gap: 3px; margin-top: 6px; }
+.player-inj-lines > p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--q-label); }
+.player-inj-lines > p:first-child.num:not(.player-inj-when) { color: var(--q-label-2); }
+.player-inj-day { color: var(--q-label-2); }
+.player-inj-lines > .player-inj-when { margin-top: 3px; font-size: 13px; color: var(--q-muted); }
 table.game-log td, table.game-log th { white-space: nowrap; }
 /* A player's last games: a card each, big numbers, nothing to scroll sideways. */
 .glog { display: grid; gap: 10px; }
