@@ -11,7 +11,7 @@
 //             lines (each period's score) }
 //   status  { state: 'pre' | 'in' | 'post', detail, short, completed, void }
 import { cpblBoxUrl, cpblSummary, cpblLineSummary } from './cpblbox.mjs';
-import { tpblBoxUrl, tpblSummary } from './tpblbox.mjs';
+import { tpblBoxUrl, tpblSummary, tpblPlayerUrl, tpblRosterUrl, tpblAthlete, tpblRoster } from './tpblbox.mjs';
 import { teamBadge, teamLogo, f1Constructor, NBA_ID } from '#kit/logos.mjs';
 import { detectLocale } from './i18n.mjs';
 import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGUE, raceLine, raceLaps, raceEvents, raceNow, raceKey, unpackRace } from './winprob.mjs';
@@ -2625,6 +2625,7 @@ export async function clubAbroad(league, side, lang = detectLocale()) {
   };
 }
 export async function roster(league, id, home = '') {
+  if (league === 'tpbl') return tpblRoster(await getJson(tpblRosterUrl(id), { ttl: 30 * 60_000 }));
   const path = home && LEAGUES[league].espn.startsWith('soccer/') ? `soccer/${home}` : LEAGUES[league].espn;
   return parseRoster(await getJson(`${SITE}/${path}/teams/${encodeURIComponent(id)}/roster`, { ttl: 60 * 60_000 }));
 }
@@ -2780,6 +2781,8 @@ export function parseAthlete(data) {
   };
 }
 export async function athlete(league, id) {
+  // (TPBL's: its own site's, Core's /tpbl/player/.)
+  if (league === 'tpbl') return tpblAthlete(await getJson(tpblPlayerUrl(id), { ttl: 30 * 60_000 }), { zhOf: en => teamNameZh('tpbl', en), en: detectLocale() === 'en' });
   const a = parseAthlete(await getJson(`${COMMON}/${LEAGUES[league].espn}/athletes/${encodeURIComponent(id)}`, { ttl: 60 * 60_000 }));
   a.stats.title = seasonNotAhead(a.stats.title);
   if (!a.allStar) return a;
@@ -2945,6 +2948,7 @@ export function noSeasonLine(year) {
 // losses, each month), read only for his 數據 (hoops.mjs `parseSplits`).
 export const athleteSplits = (league, id) => getJson(`${COMMON}/${LEAGUES[league].espn}/athletes/${encodeURIComponent(id)}/splits`, { ttl: 60 * 60_000 }).then(parseSplits);
 export async function athleteOverview(league, id) {
+  if (!LEAGUES[league]?.espn) return null;
   const season = logSeason(league);
   const basketball = LEAGUES[league].sport === 'basketball';
   const soccer = LEAGUES[league].sport === 'soccer';

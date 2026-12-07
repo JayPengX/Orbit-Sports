@@ -5,6 +5,7 @@
 // columns and totals, the team numbers by ESPN's keys (數據), so a TPBL game's
 // sheet is an NBA game's (Jay 11-30: "match the format of other sports").
 import { ASIA } from './cpblbox.mjs';
+import { posZh } from './statnames.mjs';
 
 // The game's number from its id (`tpbl-27561`).
 export const tpblBoxUrl = e => {
@@ -28,7 +29,8 @@ export function tpblSummary(box, e) {
     return {
       name: '',
       labels: LABELS,
-      rows: rows.map(p => ({ id: '', name: p.name, full: p.name, headshot: null, pos: p.pos, jersey: p.no, starter: p.starter, on: false, cameOn: false, dnp: !p.min && !p.pts, reason: '', stats: line(p) })),
+      // (His id and face, Core's: his page opens from here as an NBA player's does, Jay 12-06.)
+      rows: rows.map(p => ({ id: p.id || '', name: p.name, full: p.name, headshot: p.photo || null, pos: p.pos, jersey: p.no, starter: p.starter, on: false, cameOn: false, dnp: !p.min && !p.pts, reason: '', stats: line(p) })),
       totals: ['', String(sum('pts')), pair('fg'), pair('tp'), pair('ft'), String(sum('reb')), String(sum('ast')), String(sum('to')), String(sum('stl')), String(sum('blk')), String(sum('oreb')), String(sum('dreb')), String(sum('pf')), '']
     };
   };
@@ -75,4 +77,80 @@ export function tpblSummary(box, e) {
     officials: [],
     weather: ''
   };
+}
+
+// TPBL's players from its own site (Core's asia-baseball.js: `/tpbl/player/<id>`,
+// `/tpbl/roster/<club>`), in the shapes ESPN's are read in (espn.mjs parseAthlete,
+// parseRoster), so a TPBL player's page and a club's 陣容 are an NBA one's (Jay 12-06:
+// "better coverage of 陣容, player image … NBA and MLB … the benchmark").
+// A club's slug from its name (Hsinchu Toplus Lioneers: lioneers), and back.
+export const tpblClub = en => String(en || '').trim().toLowerCase().split(/\s+/).at(-1) || '';
+const TPBL_EN = { aquas: 'Kaohsiung Aquas', dea: 'New Taipei CTBC DEA', dreamers: 'Formosa Dreamers', kings: 'New Taipei Kings', leopards: 'Taoyuan Taiwan Beer Leopards', lioneers: 'Hsinchu Toplus Lioneers', mars: 'Taipei Taishin Mars' };
+export const tpblPlayerUrl = id => (/^\d{1,7}$/.test(String(id)) ? `${ASIA}/tpbl/player/${id}.json` : null);
+export const tpblRosterUrl = en => (TPBL_EN[tpblClub(en)] ? `${ASIA}/tpbl/roster/${tpblClub(en)}.json` : null);
+const ageOn = (born, now) => {
+  const [y, m, d] = String(born || '').split('-').map(Number);
+  if (!y) return null;
+  const t = new Date(now + 8 * 3_600_000);
+  return t.getUTCFullYear() - y - (t.getUTCMonth() + 1 < m || (t.getUTCMonth() + 1 === m && t.getUTCDate() < d) ? 1 : 0);
+};
+// `zhOf(en)`: a club's name as Taiwan writes it ({ full, short }).
+export function tpblAthlete(p, { zhOf = () => null, en = false, now = Date.now() } = {}) {
+  const club = TPBL_EN[p?.club] || '';
+  const zh = club ? zhOf(club) : null;
+  const a = p?.avg;
+  const one = v => (v == null ? '' : Number(v).toFixed(1));
+  const list = a
+    ? [
+        ['PTS', 'Points', one(a.pts)],
+        ['REB', 'Rebounds', one(a.reb)],
+        ['AST', 'Assists', one(a.ast)],
+        ['STL', 'Steals', one(a.stl)],
+        ['BLK', 'Blocks', one(a.blk)],
+        ['MIN', 'Minutes', one(a.min)],
+        ['FG%', 'Field Goal %', a.fg == null ? '' : one(a.fg)],
+        ['3P%', '3-Point %', a.tp == null ? '' : one(a.tp)],
+        ['FT%', 'Free Throw %', a.ft == null ? '' : one(a.ft)]
+      ]
+        .filter(x => x[2] !== '')
+        .map(([label, name, value]) => ({ label, name, value, rank: '' }))
+    : [];
+  return {
+    id: String(p?.id ?? ''),
+    // (His own site's name; its English one, an import's, beside it in English.)
+    name: en && p?.en ? p.en : p?.name || '',
+    headshot: p?.photo || p?.face || null,
+    jersey: p?.no || '',
+    // (PG/SG: 控衛／得分後衛, each part in words.)
+    position: en ? p?.pos || '' : String(p?.pos || '').split('/').filter(Boolean).map(x => posZh(x, 'basketball')).join('／'),
+    team: en ? club : zh?.full || club,
+    teamShort: en ? club.split(' ').at(-1) : zh?.short || club,
+    teamId: club,
+    allStar: false,
+    teamColor: '',
+    teamLogo: '',
+    age: ageOn(p?.born, now),
+    born: p?.born || '',
+    dob: p?.born || '',
+    birthPlace: '',
+    height: p?.height ? `${p.height} cm` : '',
+    weight: p?.weight ? `${p.weight} kg` : '',
+    status: '',
+    injuries: [],
+    injury: null,
+    stats: { title: p?.gp ? (en ? `This season · ${p.gp} games` : `本季 · ${p.gp} 場`) : '', list },
+    draft: '',
+    debut: null,
+    experience: '',
+    college: '',
+    country: '',
+    flag: ''
+  };
+}
+// A position as ESPN's NBA rosters have it (G, F, C, G-F, F-C): PG/SG a guard, SG/SF a guard-forward,
+// so a club's 陣容 falls into the NBA's groups, not one for each pairing (Jay 12-06).
+export const broadPos = pos => [...new Set(String(pos || '').split('/').map(x => (/G$/.test(x) ? 'G' : /F$/.test(x) ? 'F' : x === 'C' ? 'C' : '')).filter(Boolean))].join('-');
+// A club's 陣容 (one group, as ESPN's NBA roster is).
+export function tpblRoster(d, now = Date.now()) {
+  return [{ name: '', players: (d?.players || []).map(p => ({ id: p.id, name: p.name, jersey: p.no || '', pos: broadPos(p.pos), age: ageOn(p.born, now), headshot: p.face || p.photo || null, injured: false })) }];
 }
