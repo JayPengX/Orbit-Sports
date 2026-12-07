@@ -95,12 +95,25 @@ export function bySeason(keys, stateOf) {
   const rank = new Map(keys.map(k => [k, SEASON_RANK[stateOf(k)] ?? 0]));
   return [...keys].sort((a, b) => rank.get(a) - rank.get(b));
 }
-// A league's state from its listed days, kept to its season's bounds: no game left on the list
-// while its last possible day (play-offs included) is still to come is a break, never over (the
-// next round's games not listed yet: MLS read over with its conference finals a week off, at the
-// back of 賽事 behind 歐國聯, Jay 12-08).
-export const seasonWithin = (read, bounds, day) => (read === 'over' && bounds && day <= bounds.to ? 'break' : read);
-// 賽事's rail (and 全部's groups): the leagues followed together in front, in season or not, then
-// the rest; each group in season first (Jay 12-08: "put my followed league somewhere separate from
-// the long list").
+// A league's state from its listed days, kept to its season's bounds: no game left on its list
+// while its last possible day (play-offs included) is still to come is never over: in season when
+// it played within the last two weeks (a play-off round's games not listed yet), else a break.
+// (MLS, its conference finals unlisted on the phone's copy, read over, then a break, behind the
+// leagues in season, Jay 12-08: "it's in playoff".)
+export function seasonWithin(read, bounds, day, days = null) {
+  if (read !== 'over' || !bounds || day > bounds.to) return read;
+  const since = new Date(Date.parse(`${day}T00:00:00Z`) - SEASON_NEAR * 86_400_000).toISOString().slice(0, 10);
+  return [...(days || [])].some(d => d >= since && d <= day) ? 'on' : 'break';
+}
+// The leagues followed, among themselves: what's at stake first (a title or play-offs being
+// settled), then how watchable in Taiwan; never the order they were followed in (Jay 12-08:
+// "don't put it in my order").
+export function byStakesMine(keys, boundsOf, day) {
+  const watch = k => TAIWAN_WATCH.indexOf(k) + 1 || TAIWAN_WATCH.length + 1;
+  const stakes = new Map(keys.map(k => [k, LEAGUES[k]?.cup && stakesOf(boundsOf(k), day) < 2 ? 0 : stakesOf(boundsOf(k), day)]));
+  return [...keys].sort((a, b) => stakes.get(b) - stakes.get(a) || watch(a) - watch(b));
+}
+// 賽事's rail (and 全部's groups): the leagues followed together in front, then the rest; each
+// group in season first, then on a break, then over (Jay 12-08: "put my followed league somewhere
+// separate from the long list", "still separate in and off season").
 export const railOrder = (mine, rest, stateOf) => [...bySeason(mine, stateOf), ...bySeason(rest, stateOf)];

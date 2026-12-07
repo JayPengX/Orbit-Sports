@@ -25,7 +25,7 @@ import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
 import { findLeagues, parseSearch, placeTeams, placePlayers } from './lib/search.mjs';
 import { setWatchPack, prefetchHighlights, watchMonthWanted, watchMonthPath, loadWatchMonth } from './lib/highlights.mjs';
-import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, bySeason, seasonState, seasonWithin, railOrder } from './lib/leagues.mjs';
+import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, byStakesMine, bySeason, seasonState, seasonWithin, railOrder } from './lib/leagues.mjs';
 import { familyOfSport } from '#kit/catalog.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
@@ -1613,7 +1613,8 @@ function seasonOf(k) {
   // (A race weekend's list day is its first: F1's last weekend read as over on its Saturday and race
   // day, at the back of 賽事 and gone from 首頁, Jay 12-05. Each weekend counts to its Sunday.)
   // (Kept to its season's bounds: a round's games not listed yet, leagues.mjs seasonWithin.)
-  const s = seasonWithin(seasonState(LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days, today()), leagueBounds(k), today());
+  const listed = LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days;
+  const s = seasonWithin(seasonState(listed, today()), leagueBounds(k), today(), listed);
   if (seasonKept[k] !== s) {
     seasonKept[k] = s;
     try {
@@ -1624,7 +1625,7 @@ function seasonOf(k) {
 }
 const inSeasonFirst = keys => bySeason(keys, seasonOf);
 // 首頁's sport chips: the sports of their leagues, those in season first.
-const homeSports = () => [...new Set(inSeasonFirst(state.prefs.leagues).map(k => LEAGUES[k].sport))];
+const homeSports = () => [...new Set(inSeasonFirst(byStakesMine(state.prefs.leagues, leagueBounds, today())).map(k => LEAGUES[k].sport))];
 
 // ---- 賽事's 全部: every league's games of a day ----------------------------------------------
 //
@@ -4316,7 +4317,7 @@ function scoresRail() {
   // November, then 中華職棒 after its 台灣大賽, could be found nowhere in 賽事.)
   // (Theirs together in front, in season or not: leagues.mjs railOrder.)
   const rest = Object.keys(SPORTS).flatMap(sp => leaguesOf(sp)).filter(k => !mine.has(k));
-  return railOrder(state.prefs.leagues.filter(k => LEAGUES[k]), byStakes(rest, leagueBounds, today()), seasonOf);
+  return railOrder(byStakesMine(state.prefs.leagues.filter(k => LEAGUES[k]), leagueBounds, today()), byStakes(rest, leagueBounds, today()), seasonOf);
 }
 // The play-offs' games not listed yet, their days known (Jay 12-03, MLS: no 下一輪 apart, "just put
 // it on schedule"): each tie's game as playoffs.mjs draws it (a side through, or the two still
@@ -4576,7 +4577,7 @@ function whereTv(e) {
 function myLeaguesCard() {
   const slot = state.days.get(today());
   const dayCount = k => (slot ? dayAll(slot).filter(e => e.league === k && !practice(e)).length : 0);
-  return el('div', { class: 'q-card list my-leagues-list' }, inSeasonFirst(state.prefs.leagues).map(k => el('button', { class: 'ml-row', type: 'button', onclick: () => openScores(k) }, [leagueMark(k), el('span', { class: 'ml-name', text: shortLeague(k) }), el('span', { class: 'ml-sub', text: !slot ? '' : dayCount(k) ? L({ zh: `今天 ${dayCount(k)} 場`, en: `${dayCount(k)} today` }) : L({ zh: '今天休息', en: 'Off today' }) }), el('span', { class: 'ml-chev', html: icon('chevron') })])));
+  return el('div', { class: 'q-card list my-leagues-list' }, inSeasonFirst(byStakesMine(state.prefs.leagues, leagueBounds, today())).map(k => el('button', { class: 'ml-row', type: 'button', onclick: () => openScores(k) }, [leagueMark(k), el('span', { class: 'ml-name', text: shortLeague(k) }), el('span', { class: 'ml-sub', text: !slot ? '' : dayCount(k) ? L({ zh: `今天 ${dayCount(k)} 場`, en: `${dayCount(k)} today` }) : L({ zh: '今天休息', en: 'Off today' }) }), el('span', { class: 'ml-chev', html: icon('chevron') })])));
 }
 // 問比賽 (the family's AI plan): what the phone has read of the teams and
 // leagues followed, handed to ask.js; each row opens its team or game.

@@ -72,12 +72,23 @@ test('the leagues followed stay together in front; a league short of its last da
   assert.deepEqual(order.slice(0, 3).sort(), ['f1', 'mlb', 'mls'], order.join(' '));
   assert.ok(order.indexOf('mls') < order.indexOf('nba') && order.indexOf('f1') < order.indexOf('nationsleague'));
   assert.deepEqual(order.slice(3), ['nba', 'epl', 'nationsleague', 'cpbl'], 'the rest: in season first');
-  // MLS on 12-08: its list's last game 12-07, its season to 12-31: a break, not over.
-  assert.equal(seasonWithin(seasonState(['2026-12-06', '2026-12-07'], '2026-12-08'), { from: '2026-02-22', to: '2026-12-31' }, '2026-12-08'), 'break');
+  // MLS on 12-08: its list's last game 12-07, its season to 12-31: in its play-offs, in season (Jay
+  // 12-08: "it's in playoff"); a league idle for weeks with its season still to run, a break.
+  const mlsDays = ['2026-12-06', '2026-12-07'];
+  assert.equal(seasonWithin(seasonState(mlsDays, '2026-12-08'), { from: '2026-02-22', to: '2026-12-31' }, '2026-12-08', mlsDays), 'on');
+  assert.equal(seasonWithin('over', { from: '2026-09-25', to: '2027-06-12' }, '2026-12-08', ['2026-11-18']), 'break', '歐國聯 between windows');
+  assert.equal(seasonWithin('over', { from: '2026-03-06', to: '2026-12-04' }, '2026-12-08', ['2026-12-04']), 'over', 'F1 past its last day');
+  // Among the leagues followed: play-offs first, never the order they were followed in.
+  const { byStakesMine } = await import('../public/lib/leagues.mjs');
+  const bounds = { epl: { from: '2026-08-22', to: '2027-05-30' }, mlb: { from: '2026-02-21', to: '2027-12-11' }, mls: { from: '2026-02-22', to: '2026-12-31' }, f1: { from: '2026-03-06', to: '2026-12-04' } };
+  const mine = byStakesMine(['epl', 'mlb', 'mls', 'f1'], k => bounds[k], '2026-12-08');
+  assert.equal(mine[0], 'mls', mine.join(' '));
+  const st = { epl: 'on', mls: 'on', mlb: 'break', f1: 'over' };
+  assert.deepEqual(railOrder(mine, ['nba'], k => st[k] || 'on'), ['mls', 'epl', 'mlb', 'f1', 'nba']);
   assert.equal(seasonWithin('over', { from: '2026-03-28', to: '2026-11-08' }, '2026-12-08'), 'over', '中華職棒 past its last day: over');
   assert.equal(seasonWithin('over', null, '2026-12-08'), 'over');
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /return railOrder\(/);
-  assert.match(app, /seasonWithin\(seasonState\(/);
+  assert.match(app, /return railOrder\(byStakesMine\(/);
+  assert.match(app, /seasonWithin\(seasonState\(listed, today\(\)\), leagueBounds\(k\), today\(\), listed\)/);
   assert.match(app, /class: 'rail-gap'/, 'a line between theirs and the rest');
 });
