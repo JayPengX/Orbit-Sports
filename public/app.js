@@ -4347,7 +4347,7 @@ function renderScores() {
   // The NBA's 排名: the league's table or the NBA Cup's, a chip each.
   const cupChips = tableView && sc.league === 'nba' ? segmented([['league', L({ zh: '聯盟', en: 'League' })], ['cup', L({ zh: 'NBA 盃', en: 'NBA Cup' })]], cupShown(sc) ? 'cup' : 'league', v => ((sc.stand = v), renderScores()), '', { chips: true }) : null;
   if (cupShown(sc)) loadBracket(CUP);
-  const leadersView = !knockView && !tableView && sc.view === 'leaders' && hasLeaders(LEAGUES[sc.league]?.sport, LEAGUES[sc.league]?.espn);
+  const leadersView = !knockView && !tableView && sc.view === 'leaders' && leagueStats(sc.league);
   if (leadersView) list = leadersOf(sc.league);
   else if (knockView) list = el('div', { class: 'po-wrap' }, [shownRounds.length ? playoffView(shown.model, poKey) : poFailed ? empty(t('failed')) : bracketShape()]);
   else if (tableView && cupChips) list = [cupChips, cupShown(sc) ? cupOf() : tableOf(sc.league)];
@@ -4434,7 +4434,7 @@ function renderScores() {
   const name = leagueName(sc.league, locale);
   const head = pageHead(name, S.followButton(() => mine.has(sc.league), () => (toggleLeague(sc.league), renderScores()), t('followLeague')));
   if (name.length > (locale === 'en' ? 14 : 7)) head.classList.add('long');
-  const viewList = [['games', t('schedule')], ...(hasStandings(sc.league) ? [['table', t('table')]] : []), ...(rounds.length || reading ? [['bracket', LEAGUES[sc.league].cup ? L({ zh: '淘汰賽', en: 'Knockouts' }) : L({ zh: '季後賽', en: 'Playoffs' })]] : []), ...(hasLeaders(LEAGUES[sc.league]?.sport, LEAGUES[sc.league]?.espn) ? [['leaders', L({ zh: '數據', en: 'Stats' })]] : [])];
+  const viewList = [['games', t('schedule')], ...(hasStandings(sc.league) ? [['table', t('table')]] : []), ...(rounds.length || reading ? [['bracket', LEAGUES[sc.league].cup ? L({ zh: '淘汰賽', en: 'Knockouts' }) : L({ zh: '季後賽', en: 'Playoffs' })]] : []), ...(leagueStats(sc.league) ? [['leaders', L({ zh: '數據', en: 'Stats' })]] : [])];
   const viewNow = knockView ? 'bracket' : tableView ? 'table' : leadersView ? 'leaders' : 'games';
   const views = viewList.length > 1 ? segmented(viewList, viewNow, v => ((sc.view = v), renderScores()), 'views') : null;
   const other = tableView || knockView || leadersView;
@@ -4978,6 +4978,8 @@ const FAILED = Symbol('failed');
 const teamNums = new Map();
 const teamPick = new Map();
 const teamLists = new Map();
+// A league with a 數據 view: ESPN's, and TPBL's from its own site (Jay 12-06).
+const leagueStats = league => hasLeaders(LEAGUES[league]?.sport, LEAGUES[league]?.espn) || league === 'tpbl';
 function leadersOf(league) {
   const sport = LEAGUES[league]?.sport;
   const has = ['basketball', 'baseball', 'soccer'].includes(sport) && LEAGUES[league]?.espn;

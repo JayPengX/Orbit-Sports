@@ -227,6 +227,32 @@ export function tpblFeed(box, e) {
 export const tpblClub = en => String(en || '').trim().toLowerCase().split(/\s+/).at(-1) || '';
 const TPBL_EN = { aquas: 'Kaohsiung Aquas', dea: 'New Taipei CTBC DEA', dreamers: 'Formosa Dreamers', kings: 'New Taipei Kings', leopards: 'Taoyuan Taiwan Beer Leopards', lioneers: 'Hsinchu Toplus Lioneers', mars: 'Taipei Taishin Mars' };
 export const tpblPlayerUrl = id => (/^\d{1,7}$/.test(String(id)) ? `${ASIA}/tpbl/player/${id}.json` : null);
+// The league's 數據 (Core's `/tpbl/stats.json`: each player's season) as a page of ESPN's
+// byathlete list, the NBA's, so its leaders are ranked as the NBA's are (leaders.mjs: the
+// same stats, the same qualifiers); each one's face and club.
+export const TPBL_STATS = `${ASIA}/tpbl/stats.json`;
+export function tpblStatsPage(d, now = Date.now()) {
+  const list = d?.players || [];
+  if (!list.length) return null;
+  const t = new Date(now + 8 * 3_600_000);
+  const y = t.getUTCMonth() >= 7 ? t.getUTCFullYear() : t.getUTCFullYear() - 1;
+  return {
+    season: { displayName: `${y}-${String((y + 1) % 100).padStart(2, '0')}` },
+    categories: [
+      { name: 'general', names: ['gamesPlayed', 'avgRebounds', 'avgMinutes'] },
+      { name: 'offensive', names: ['avgPoints', 'avgAssists', 'avgThreePointFieldGoalsMade', 'fieldGoalPct', 'threePointFieldGoalPct', 'freeThrowPct', 'fieldGoalsMade', 'threePointFieldGoalsMade', 'freeThrowsMade'] },
+      { name: 'defensive', names: ['avgSteals', 'avgBlocks'] }
+    ],
+    athletes: list.map(p => ({
+      athlete: { id: p.id, displayName: p.name, shortName: p.name, teamId: TPBL_EN[p.club] || '', headshot: p.face ? { href: p.face } : null },
+      categories: [
+        { name: 'general', values: [p.g, p.reb, p.min] },
+        { name: 'offensive', values: [p.pts, p.ast, p.tpm, p.fgp, p.tpp, p.ftp, p.fgm, p.tpmTotal, p.ftm] },
+        { name: 'defensive', values: [p.stl, p.blk] }
+      ]
+    }))
+  };
+}
 export const tpblRosterUrl = en => (TPBL_EN[tpblClub(en)] ? `${ASIA}/tpbl/roster/${tpblClub(en)}.json` : null);
 const ageOn = (born, now) => {
   const [y, m, d] = String(born || '').split('-').map(Number);
