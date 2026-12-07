@@ -979,7 +979,7 @@ export function storyRows(e, sm) {
     const [m, x] = String(c || '').split(':');
     return x == null ? Number(m) || 0 : Number(m) * 60 + (Number(x) || 0);
   };
-  const plays = sport === 'basketball' ? clutchPlays(foldPlays(sm.feed || []), secs) : (sm.plays || []).filter(p => p.team && p.home != null && p.away != null);
+  const plays = sport === 'basketball' ? clutchPlays(foldPlays(sm.feed || []), secs, (sm.status || e.status)?.state === 'post') : (sm.plays || []).filter(p => p.team && p.home != null && p.away != null);
   if (!plays.length) return null;
   const sideOf = p => (p.team === String(e.home.id) ? 'home' : 'away');
   // (A clock's period over its time, each on its line: the minute's column is narrow.)
@@ -1060,7 +1060,10 @@ const getJsonWx = url => proxyJson(url, { ttl: 30 * 60_000 });
 // its foul (plays.mjs).
 const MISS = /\bmisses\b|\bblocks\b/i;
 const LOST = /turnover|bad pass|traveling|lost ball|offensive foul|shot clock/i;
-function clutchPlays(feed, secs) {
+// (Over, the last period's stretch starts where it was last level or the loser ahead, the
+// basket that made it so its first row: Jay 12-03, Thunder–Lakers from Dončić's 1:48 and four
+// empty trips, before SGA's tie with 40 seconds left and what came of it. Live, as before.)
+function clutchPlays(feed, secs, over = false) {
   const scored = feed.filter(p => p.scoring && p.team && p.home != null && p.away != null);
   const end = Math.max(4, ...feed.map(p => p.periodNum || 0));
   const late = p => (p.periodNum === 4 || p.periodNum === end) && secs(p.clock) <= 120;
@@ -1069,7 +1072,7 @@ function clutchPlays(feed, secs) {
   const gap = p => Math.abs(Number(p.home) - Number(p.away));
   if (Math.min(...[scored[first - 1] || { home: 0, away: 0 }, ...scored.slice(first).filter(late)].map(gap)) > 3) return [];
   const from = feed.indexOf(scored[first]);
-  const out = [];
+  let out = [];
   feed.slice(from).forEach((p, k, rest) => {
     if (!late(p) || !p.team || p.home == null || p.away == null) return;
     if (p.scoring) return out.push(p);
@@ -1080,6 +1083,9 @@ function clutchPlays(feed, secs) {
     const reb = MISS.test(p.text) ? rest.slice(k + 1, k + 3).find(q => /rebound/i.test(`${q.type} ${q.text}`) && q.clock === p.clock) : null;
     out.push({ ...p, empty: true, ...(reb ? { reb } : {}) });
   });
+  const won = Math.sign(Number(scored.at(-1).home) - Number(scored.at(-1).away));
+  const level = over && won ? out.findLastIndex(p => p.scoring && p.periodNum === end && won * (Number(p.home) - Number(p.away)) <= 0) : -1;
+  if (level > 0) out = [...out.slice(0, level).filter(p => p.periodNum !== end), ...out.slice(level)];
   return end === 4 ? out.slice(-14) : [...out.filter(p => p.periodNum === 4).slice(-7), ...out.filter(p => p.periodNum === end).slice(-7)];
 }
 // A count as dots: balls of 4, strikes and outs of 3.
