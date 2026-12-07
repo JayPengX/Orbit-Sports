@@ -136,7 +136,7 @@ function playersOf(pages) {
       const a = x.athlete || {};
       const id = String(a.id ?? '');
       if (!id) continue;
-      const p = players.get(id) || { id, name: a.shortName || shortName(a.displayName), full: a.displayName || '', team: String(a.teamId ?? ''), by: {} };
+      const p = players.get(id) || { id, name: a.shortName || shortName(a.displayName), full: a.displayName || '', team: String(a.teamId ?? ''), headshot: a.headshot?.href || null, by: {} };
       for (const c of x.categories || []) {
         if (p.by[c.name] || !(c.values || []).some(v => v != null)) continue;
         p.by[c.name] = Object.fromEntries((names[c.name] || []).map((k, i) => [k, c.values[i]]));
@@ -195,7 +195,8 @@ function rank(pages, sport, league, { top = LEAGUE_TOP, team = null } = {}) {
         .filter(({ n }) => low || Number(n) > 0)
         .sort((x, y) => (low ? x.n - y.n : y.n - x.n))
         .slice(0, top)
-        .map(({ p, n }) => ({ id: p.id, name: p.name, full: p.full, headshot: espnHeadshot(league, p.id), team: p.team, value: statText(how, n) }));
+        // (A face its list has (TPBL's, its own site's), else ESPN's by id.)
+        .map(({ p, n }) => ({ id: p.id, name: p.name, full: p.full, headshot: p.headshot || espnHeadshot(league, p.id), team: p.team, value: statText(how, n) }));
       return list.length ? { key, zh, en, perGame: how === 'pg', list } : null;
     })
     .filter(Boolean);

@@ -11,7 +11,7 @@
 //             lines (each period's score) }
 //   status  { state: 'pre' | 'in' | 'post', detail, short, completed, void }
 import { cpblBoxUrl, cpblSummary, cpblLineSummary } from './cpblbox.mjs';
-import { tpblBoxUrl, tpblSummary, tpblPlayerUrl, tpblRosterUrl, tpblAthlete, tpblRoster } from './tpblbox.mjs';
+import { tpblBoxUrl, tpblSummary, tpblPlayerUrl, tpblRosterUrl, tpblAthlete, tpblRoster, TPBL_STATS, tpblStatsPage } from './tpblbox.mjs';
 import { teamBadge, teamLogo, f1Constructor, NBA_ID } from '#kit/logos.mjs';
 import { detectLocale } from './i18n.mjs';
 import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGUE, raceLine, raceLaps, raceEvents, raceNow, raceKey, unpackRace } from './winprob.mjs';
@@ -2390,6 +2390,8 @@ async function boxSeason(l, page, now = Date.now()) {
 const fotmobPage = league => (fotmobLeagueUrl(league) ? getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL }).then(d => parseFotmobPage(d)) : Promise.resolve(null));
 export async function leagueLeaders(league) {
   const l = LEAGUES[league];
+  // TPBL's from its own site (Core's /tpbl/stats.json), ranked as the NBA's (Jay 12-06).
+  if (league === 'tpbl') return parseAthleteLeaders([tpblStatsPage(await getJson(TPBL_STATS, { ttl: LEADERS_TTL }))], 'basketball', league);
   if (!hasLeaders(l?.sport, l?.espn)) return null;
   if (l.sport === 'soccer') {
     const own = await fotmobPage(league).catch(() => null);
