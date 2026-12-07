@@ -497,6 +497,27 @@ function alignFeeders(rounds) {
     r.ties = col;
   }
 }
+// A tie's market odds (Jay 12-03: Polymarket's in the bracket first): the game to come of a
+// tie nothing of which is decided yet (both sides known, no score, no winner), and that
+// game's chances (winNow's { home, draw? }) as whole percents in the tie's sides' order,
+// with a soccer game's draw. Null where there's nothing to say.
+//   oddsGame(t) -> the game | null;  tieOdds(t, game, odds) -> { sides: [a, b], draw } | null
+export function oddsGame(t) {
+  const g = t?.next;
+  if (!g || g.status?.state !== 'pre' || t.projected || t.winner || !t.sides?.length || !t.sides.every(Boolean)) return null;
+  if (t.sides.some(x => t.score?.[String(x.id)] != null && t.score[String(x.id)] !== '')) return null;
+  return g;
+}
+export function tieOdds(t, game, odds) {
+  if (!game || !Number.isFinite(odds?.home)) return null;
+  const home = Math.round(odds.home * 100);
+  const draw = Number.isFinite(odds.draw) ? Math.round(odds.draw * 100) : null;
+  const away = Math.max(0, 100 - home - (draw ?? 0));
+  const of = x => (String(x?.id) === String(game.home?.id) ? home : String(x?.id) === String(game.away?.id) ? away : null);
+  const sides = t.sides.map(of);
+  return sides.every(v => v != null) ? { sides, draw } : null;
+}
+
 // The round to open on: the one on now, else the next unfinished, else the last.
 export const openRound = model => model.rounds.findIndex(r => r.state === 'live') + 1 || model.rounds.findIndex(r => r.state !== 'done') + 1 || model.rounds.length;
 

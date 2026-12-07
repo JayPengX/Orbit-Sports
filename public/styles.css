@@ -1463,6 +1463,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-side .logo { width: 22px; height: 22px; }
 .br-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .br-score { font-size: 16px; font-weight: 600; min-width: 14px; text-align: right; }
+/* (A game to come: each side's market chance in its score's place, quiet.) */
+.br-score.br-odds { font-size: 14px; font-weight: 500; color: var(--q-label-2); }
 .br-side.win .br-name, .br-side.win .br-score { font-weight: 600; color: var(--q-text); }
 .br-side.out { opacity: .42; }
 .br-side.tbd .br-name { color: var(--q-muted); font-weight: 600; }

@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
+import { winNow, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -33,7 +33,7 @@ import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
-import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionSide } from './lib/playoffs.mjs';
+import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionSide, oddsGame, tieOdds } from './lib/playoffs.mjs';
 import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
 import { stageOf, shortGroup } from './lib/stage.mjs';
@@ -3398,6 +3398,8 @@ const roundDates = r => (!r.dates ? '' : r.dates.by ? (locale === 'en' ? `By ${m
 // How many games a round's series runs to, where its games don't say yet.
 const SERIES_LEN = { mlb: { RD16: 3, QTR: 5, SEMI: 7, FINAL: 7 }, nba: { RD16: 7, QTR: 7, SEMI: 7, FINAL: 7 }, mls: { 'round-one': 3, 'conf-semis': 1, 'conf-finals': 1, final: 1 }, tpbl: { playin: 3, semis: 5, final: 7 } };
 // (`key`: the bracket's, 'nbacup' for the NBA Cup; its logos and sheets the league's.)
+// Each bracket game's market odds: { read (the promise), odds (once read; null: no market) }.
+const bracketOdds = new Map();
 function playoffView(model, key) {
   model = withBye(model);
   const league = leagueOfBracket(key);
@@ -3539,6 +3541,26 @@ function playoffView(model, key) {
     // A game on at a break (中場休息, 暫停): its countdown ticking in the note as everywhere else.
     const on = t?.live && t.games.find(g => g.status?.state === 'in');
     const body = [sideRow(t?.sides[0] || null, t || blank, 0), sideRow(t?.sides[1] || null, t || blank, 1), said ? el('small', { class: `br-note${t?.live ? ' live' : ''} q-fit`, text: said, ...(on ? breakTick(on, said) : {}) }) : null, ...(t?.notes?.length ? tieLines(t.notes.slice(0, 1)) : [])];
+    // Its game to come: each side's chance (Polymarket's, read once a game) where its score will be, a draw's on the note.
+    const og = oddsGame(t);
+    if (og) {
+      const paint = odds => {
+        const o = tieOdds(t, og, odds);
+        if (!o) return;
+        body.slice(0, 2).forEach((row, i) => {
+          const slot = row.querySelector('.br-score');
+          if (slot) (slot.textContent = `${o.sides[i]}%`), slot.classList.add('br-odds');
+        });
+        const n = body[2];
+        if (n && o.draw != null && !n.dataset.draw) (n.dataset.draw = '1'), (n.textContent = `${n.textContent} · ${en ? 'Draw' : '和局'} ${o.draw}%`);
+      };
+      // (Read once a game; a card drawn again while it's read is painted when it comes.)
+      const k = `${league}:${og.id}`;
+      let got = bracketOdds.get(k);
+      if (!got) bracketOdds.set(k, (got = { read: winNow({ ...og, league }).then(o => (got.odds = o), () => (got.odds = null)) }));
+      if ('odds' in got) paint(got.odds);
+      else got.read.then(() => paint(got.odds));
+    }
     // A tie still waiting on a side whose games are set (納什維爾 v 奧蘭多/辛辛那提勝者, 11/23): its
     // sheet opens all the same, the sides as they stand and the games (Jay 2026-11-14).
     const ahead = t?.pending ? [...(t.games || []), ...(t.next && !(t.games || []).some(g => String(g.id) === String(t.next.id)) ? [t.next] : [])] : [];
