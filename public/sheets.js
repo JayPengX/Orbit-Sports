@@ -35,7 +35,7 @@ import { hoopsSeason, fig } from './lib/hoops.mjs';
 import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
-import { hasLeaders, playerRanks, freshSeasonRow } from './lib/leaders.mjs';
+import { hasLeaders, playerRanks, freshSeasonRow, statKind } from './lib/leaders.mjs';
 import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen } from './lib/broadcast.mjs';
 import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mjs';
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
@@ -2044,7 +2044,9 @@ function seasonLeadCard(lead, e) {
   if (!lead) return null;
   const sport = LEAGUES[e.league]?.sport;
   const en = L() === 'en';
-  const both = lead.a.stats.filter(st => lead.h.stats.some(x => x.key === st.key)).slice(0, 8);
+  // (Each stat the two share, whichever source each came from: FotMob's goals is ESPN's goalsLeaders.)
+  const twin = st => lead.h.stats.find(x => statKind(x.key) === statKind(st.key));
+  const both = lead.a.stats.filter(twin).slice(0, 8);
   if (!both.length) return null;
   const side = (st, x) =>
     el('button', { class: 'leader', type: 'button', onclick: () => openLeader(e.league, x) }, [
@@ -2057,7 +2059,7 @@ function seasonLeadCard(lead, e) {
     leaderCols(
       inOrder(e, [
         { t: e.away, of: st => st.list[0] },
-        { t: e.home, of: st => lead.h.stats.find(x => x.key === st.key).list[0] }
+        { t: e.home, of: st => twin(st).list[0] }
       ]).map(({ t, of }) => el('div', {}, [el('p', { class: 'mini-h' }, [teamTag(t, t.short || t.name, e.league)]), ...both.map(st => side(st, of(st)))]))
     ),
     { sub: leadersSeason(lead.a, sport, en) }
