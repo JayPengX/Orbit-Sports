@@ -3541,25 +3541,31 @@ function playoffView(model, key) {
     // A game on at a break (中場休息, 暫停): its countdown ticking in the note as everywhere else.
     const on = t?.live && t.games.find(g => g.status?.state === 'in');
     const body = [sideRow(t?.sides[0] || null, t || blank, 0), sideRow(t?.sides[1] || null, t || blank, 1), said ? el('small', { class: `br-note${t?.live ? ' live' : ''} q-fit`, text: said, ...(on ? breakTick(on, said) : {}) }) : null, ...(t?.notes?.length ? tieLines(t.notes.slice(0, 1)) : [])];
-    // Its game to come: each side's chance (Polymarket's, read once a game) where its score will be, a draw's on the note.
+    // Its game to come: each side's chance (Polymarket's, read once a game) where its score will be,
+    // a small figure, the likelier side's stressed; a first leg's draw at the note's end. While it's
+    // read, a shimmer in each place (never figures popping in after, Jay 12-07).
     const og = oddsGame(t);
     if (og) {
+      const slots = body.slice(0, 2).map(row => row.querySelector('.br-score'));
       const paint = odds => {
         const o = tieOdds(t, og, odds);
-        if (!o) return;
-        body.slice(0, 2).forEach((row, i) => {
-          const slot = row.querySelector('.br-score');
-          if (slot) (slot.textContent = `${o.sides[i]}%`), slot.classList.add('br-odds');
+        slots.forEach((slot, i) => {
+          if (!slot) return;
+          slot.classList.remove('q-skel', 'br-odds-hold');
+          if (!o) return void (slot.textContent = '');
+          slot.replaceChildren(String(o.sides[i]), el('small', { text: '%' }));
+          slot.classList.add('br-odds');
+          slot.classList.toggle('fav', o.sides[i] > o.sides[1 - i]);
         });
         const n = body[2];
-        if (n && o.draw != null && !n.dataset.draw) (n.dataset.draw = '1'), (n.textContent = `${n.textContent} · ${en ? 'Draw' : '和局'} ${o.draw}%`);
+        if (o && n && o.draw != null && !n.querySelector('.br-draw')) n.classList.add('has-draw'), n.append(el('span', { class: 'br-draw num' }, [`${en ? 'Draw' : '和'} ${o.draw}`, el('small', { text: '%' })]));
       };
       // (Read once a game; a card drawn again while it's read is painted when it comes.)
       const k = `${league}:${og.id}`;
       let got = bracketOdds.get(k);
       if (!got) bracketOdds.set(k, (got = { read: winNow({ ...og, league }).then(o => (got.odds = o), () => (got.odds = null)) }));
       if ('odds' in got) paint(got.odds);
-      else got.read.then(() => paint(got.odds));
+      else slots.forEach(slot => slot?.classList.add('q-skel', 'br-odds-hold')), got.read.then(() => paint(got.odds));
     }
     // A tie still waiting on a side whose games are set (納什維爾 v 奧蘭多/辛辛那提勝者, 11/23): its
     // sheet opens all the same, the sides as they stand and the games (Jay 2026-11-14).
@@ -3622,12 +3628,14 @@ function patchPlayoffs(old, neu) {
       if (!y) return;
       for (const k of ['win', 'out']) x.classList.toggle(k, y.classList.contains(k));
       const [sx, sy] = [x.querySelector('.br-score'), y.querySelector('.br-score')];
-      if (sx && sy && sx.textContent !== sy.textContent) sx.textContent = sy.textContent;
+      // (A score, an odds pill or its shimmer: what the newer drawing has, its look with it.)
+      if (sx && sy && (sx.textContent !== sy.textContent || sx.className !== sy.className)) (sx.className = sy.className), sx.replaceChildren(...[...sy.childNodes].map(n => n.cloneNode(true)));
     });
     const [na, nb] = [a.querySelector('.br-note'), b.querySelector('.br-note')];
     if (na && nb) {
-      if (na.textContent !== nb.textContent) na.textContent = nb.textContent;
+      if (na.textContent !== nb.textContent) na.replaceChildren(...[...nb.childNodes].map(n => n.cloneNode(true)));
       na.classList.toggle('live', nb.classList.contains('live'));
+      na.classList.toggle('has-draw', nb.classList.contains('has-draw'));
       // (Its break's countdown, if any, ticking on with the newer drawing's.)
       for (const k of ['halftime', 'halftimeLabel']) nb.dataset[k] != null ? (na.dataset[k] = nb.dataset[k]) : delete na.dataset[k];
     } else if (nb) a.append(nb);

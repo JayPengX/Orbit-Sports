@@ -500,7 +500,7 @@ function alignFeeders(rounds) {
 // A tie's market odds (Jay 12-03: Polymarket's in the bracket first): the game to come of a
 // tie nothing of which is decided yet (both sides known, no score, no winner), and that
 // game's chances (winNow's { home, draw? }) as whole percents in the tie's sides' order,
-// with a soccer game's draw. Null where there's nothing to say.
+// with a first leg's draw. Null where there's nothing to say.
 //   oddsGame(t) -> the game | null;  tieOdds(t, game, odds) -> { sides: [a, b], draw } | null
 export function oddsGame(t) {
   const g = t?.next;
@@ -508,10 +508,17 @@ export function oddsGame(t) {
   if (t.sides.some(x => t.score?.[String(x.id)] != null && t.score[String(x.id)] !== '')) return null;
   return g;
 }
+// A draw is said only where one can stand: a first leg of two (agg). A tie
+// one game decides goes on to extra time and penalties, so its draw's share
+// is split between the sides as their own chances stand (Jay 12-07: "in
+// playoff … there is no draw (draw is just a betting standard)").
 export function tieOdds(t, game, odds) {
   if (!game || !Number.isFinite(odds?.home)) return null;
-  const home = Math.round(odds.home * 100);
-  const draw = Number.isFinite(odds.draw) ? Math.round(odds.draw * 100) : null;
+  const level = Number.isFinite(odds.draw) ? odds.draw : 0;
+  const drawn = t.kind === 'agg' && level > 0;
+  const rest = Math.max(0, 1 - odds.home - level);
+  const home = Math.round((drawn ? odds.home : odds.home / (odds.home + rest || 1)) * 100);
+  const draw = drawn ? Math.round(level * 100) : null;
   const away = Math.max(0, 100 - home - (draw ?? 0));
   const of = x => (String(x?.id) === String(game.home?.id) ? home : String(x?.id) === String(game.away?.id) ? away : null);
   const sides = t.sides.map(of);

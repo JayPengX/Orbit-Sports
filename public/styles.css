@@ -1466,7 +1466,14 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .br-score { font-size: 16px; font-weight: 600; min-width: 14px; text-align: right; }
 /* (A game to come: each side's market chance in its score's place, quiet.) */
-.br-score.br-odds { font-size: 14px; font-weight: 500; color: var(--q-label-2); }
+.br-score.br-odds { font-size: 13px; font-weight: 500; color: var(--q-label-2); padding: 2px 7px; border-radius: 999px; background: var(--q-fill-3); }
+.br-score.br-odds.fav { font-weight: 650; color: var(--q-text); }
+.br-score.br-odds > small, .br-draw > small { font-size: 0.78em; margin-left: 1px; opacity: 0.8; }
+/* (Its place held while the odds are read: a pill's size, shimmering.) */
+.br-score.br-odds-hold { display: inline-block; width: 38px; height: 20px; border-radius: 999px; }
+/* A first leg's draw at the note's end, never cut off. */
+.br-note.has-draw { display: flex; gap: 8px; align-items: baseline; }
+.br-draw { margin-left: auto; flex: none; font-weight: 600; color: var(--q-label-2); }
 .br-side.win .br-name, .br-side.win .br-score { font-weight: 600; color: var(--q-text); }
 .br-side.out { opacity: .42; }
 .br-side.tbd .br-name { color: var(--q-muted); font-weight: 600; }
