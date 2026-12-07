@@ -629,6 +629,10 @@ function statusEl(e, day = true) {
 }
 // A side's picture: a person's photo (a driver), a team's badge.
 // (A logo the feed didn't give, guessed by the club's id, `logoGuess`: no tries again on a 404, its badge or shield at once.)
+// A side's name as words a line may break between: a place still being played for, each of its two
+// whole (聖荷西地震/ then 休士頓迪納摩, never 休士 / 頓迪納摩: Jay 12-03), else the name as one.
+export const sideWords = side =>
+  side?.tbd && side.options?.length === 2 ? side.options.flatMap((x, j) => [el('span', { class: 'nb', text: `${x.short || x.name}${j ? '' : '/'}` }), j ? null : document.createTextNode('\u200b')]).filter(Boolean) : [document.createTextNode(side?.short || side?.name || '')];
 // A place still being played for (費城/邁阿密, playoffs.mjs's next game): both its clubs' logos in the
 // one badge's place, one over the other's corner (Jay 12-01: a blank shield read as no one).
 export const sideLogo = (side, league, cls = '') => (side?.tbd && side.options?.length === 2 ? el('span', { class: `logo logo-pair ${cls}`, 'aria-hidden': 'true' }, side.options.map(x => sideLogo(x, league, 'xs'))) : side && side.athlete ? personPic(side, league, `${cls} round`) : logo(side?.logo, side?.name, cls, { club: side?.en || side?.name, guess: Boolean(side?.logoGuess) }));
@@ -699,6 +703,8 @@ const rowTags = (e, { league, picked, tag, mine = false }) => {
   return kids.length ? el('div', { class: 'ev-tags' }, kids) : null;
 };
 export function eventRow(e, { league = true, day = true, picked = false, mark = true, mine = false } = {}) {
+  // (A play-off side the league lists as TBD: the two who could take it, app.js withOptions.)
+  e = ctx.withOptions?.(e) || e;
   // (The row's light and pill say 推薦 only: a followed league's games are all theirs, Jay 2026-11-03.
   // `mark: false`: a list that is all theirs, 首頁's 已結束, never lit or marked; Jay 2026-11-05.)
   const kind = pickKind(mark && (picked || Boolean(ctx.isPickEvent?.(e))), Boolean(ctx.isFollowedEvent?.(e) ?? true));

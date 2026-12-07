@@ -160,3 +160,44 @@ test("an undecided game's page is an empty game's, its undecided side never look
   assert.match(src, /data = e\.tbd \? \{ \.\.\.parseSummary\(\{\}, e\.league\), status: e\.status \}/);
   assert.match(src, /x\.tbd \? \[\] : roster\(e\.league, x\.id\)/);
 });
+
+// Jay 12-03: no 下一輪 apart: the play-offs' games not listed yet go on the schedule (the final while
+// its conference finals are on, both places their two who could take it, no home mark); a game the
+// league lists with a TBD side shows that side's two.
+test("the final's game drawn while its conference finals are on, on the schedule", async () => {
+  const { playoffModel } = await import('../public/lib/playoffs.mjs');
+  const { readFileSync } = await import('node:fs');
+  const team = (id, seed) => ({ id, name: id, abbr: id, seed });
+  const game = (id, h, a, key, start, state = 'pre', hs = '', as = '') => ({ id, kind: 'match', league: 'mls', start, status: { state }, home: { ...team(h), score: hs, winner: state === 'post' && hs > as }, away: { ...team(a), score: as, winner: state === 'post' && as > hs }, round: { key }, series: { games: key === 'round-one' ? 3 : 1, wins: {} } });
+  const east = ['NSH', 'MIA', 'NE', 'CHI', 'CLT', 'PHI', 'CLB', 'X8', 'CIN', 'E10'].map(id => ({ id, name: id }));
+  const west = ['VAN', 'DAL', 'SJ', 'STL', 'LAFC', 'HOU', 'POR', 'Y8', 'RSL', 'W10'].map(id => ({ id, name: id }));
+  const events = [game('cf1', 'NE', 'CLT', 'conf-finals', '2026-12-12T23:30Z'), game('cf2', 'VAN', 'STL', 'conf-finals', '2026-12-13T02:00Z')];
+  const m = playoffModel({ league: 'mls', mode: 'live', events, groups: [{ rows: east }, { rows: west }], now: Date.parse('2026-12-07T00:00:00Z') });
+  const fin = m.rounds.find(r => r.key === 'final').ties[0];
+  assert.ok(fin?.next?.tbd, 'the final has its game');
+  assert.equal(fin.next.neutral, true);
+  assert.deepEqual([fin.next.home, fin.next.away].map(x => x.tbd), [true, true]);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /nextRoundCard/);
+  assert.match(app, /function bracketGames\(league\)/);
+  assert.match(readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8'), /e = ctx\.withOptions\?\.\(e\) \|\| e;/);
+});
+
+test("a two-team name breaks only between the two (12-03: 休士 / 頓迪納摩)", async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.match(src, /el\('span', \{\}, sideWords\(s\)\)/);
+  assert.match(readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8'), /export const sideWords = side =>/);
+});
+
+test("a bracket card of one game opens that game (12-03)", async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /t\.pending \? \(ahead\.length === 1 \? openEvent\(ahead\[0\]\)/);
+});
+
+test("a place still played for has no seed, its logos in the logos' column (12-03)", async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.br-maybe \{ grid-column: 1 \/ 5/);
+  assert.doesNotMatch(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), /'br-side maybe' \}, \[\n\s+el\('span', \{ class: 'br-seed num', text: seed/);
+});

@@ -272,6 +272,31 @@ export function officialDates(fmt, key, now = Date.now()) {
   return null;
 }
 
+// A place still being played for, as a side: its two who could take it (費城/邁阿密, both logos: ui.js
+// sideLogo), never a team of its own to look up.
+export const optionSide = (options, i = 0) => {
+  const both = f => options.map(f).join('/');
+  return { id: `tbd${i}`, name: both(x => x.name), short: both(x => x.short || x.name), abbr: both(x => x.abbr || ''), logo: '', tbd: true, options };
+};
+// A tie not drawn yet whose two feeding ties are (MLS's final while its conference finals are
+// on): each place its winner once there is one, else the two who could take it.
+function feedOn(rounds) {
+  for (let i = 1; i < rounds.length; i++) {
+    const prev = rounds[i - 1].ties;
+    const r = rounds[i];
+    if (prev.length !== r.ties.length * 2) continue;
+    r.ties = r.ties.map((t, j) => {
+      if (t && (t.games?.length || t.sides?.some(Boolean) || t.options?.some(o => o?.length))) return t;
+      const from = [prev[2 * j], prev[2 * j + 1]];
+      if (!from.every(x => x && !x.gap && !x.projected)) return t;
+      const entry = x => (x.winner ? { side: x.sides.find(s => String(s?.id) === x.winner) || null, options: null } : { side: null, options: x.sides?.every(Boolean) ? x.sides : null });
+      const [a, b] = from.map(entry);
+      if (!(a.side || a.options) || !(b.side || b.options)) return t;
+      return { id: `${r.key}|feed|${j}`, round: r.key, title: '', pending: true, kind: 'pending', sides: [a.side, b.side], options: [a.options, b.options], optionWords: [{ zh: '勝者', en: 'winner' }, { zh: '勝者', en: 'winner' }], score: {}, winner: null, live: false, next: null, games: [] };
+    });
+  }
+}
+
 // `startsAfter`: the regular season's last day (ms), for a first round no calendar dates yet (about 3 days after it).
 export function playoffModel({ league, mode = 'live', events = [], groups = null, seeds = null, stages = [], season = '', startsAfter = 0, now = Date.now() }) {
   const fmt = FORMATS[league] || null;
@@ -290,6 +315,9 @@ export function playoffModel({ league, mode = 'live', events = [], groups = null
   if (mode === 'live' && fmt?.tableSeeds && groups) seedFromTable(rounds, groups);
   mergePlayIn(rounds);
   alignFeeders(rounds);
+  // (A league of one-game rounds, live: a tie not drawn yet takes who could reach it, MLS's final
+  // while its conference finals are on; its game then goes on the schedule, Jay 12-03.)
+  if (mode === 'live' && fmt?.single) feedOn(rounds);
   // A big round nothing of which is drawn yet (the FA Cup's 32 of the third,
   // in November): one place saying so, not a column of empty ties.
   for (const r of rounds) if (r.ties.length > 8 && r.ties.every(t => !t)) (r.ties = []), (r.undrawn = true);
@@ -318,11 +346,12 @@ export function playoffModel({ league, mode = 'live', events = [], groups = null
         // (A place still being played for: its two who could take it, 費城/邁阿密, as the bracket says it;
         // Jay 12-01, only the round's one tie of known sides was listed.)
         if (!t?.pending || t.next || t.games?.length || ![0, 1].every(i => t.sides?.[i] || t.options?.[i]?.length)) continue;
-        const [a, b] = [0, 1].map(i => t.sides[i] || ((o, both) => ({ id: `tbd${i}`, name: both(x => x.name), short: both(x => x.short || x.name), abbr: both(x => x.abbr), logo: '', tbd: true, options: o }))(t.options[i], f => t.options[i].map(f).join('/')));
+        const [a, b] = [0, 1].map(i => t.sides[i] || optionSide(t.options[i], i));
         // The better seed at home; a place still open, its two seeds: home only when both are on one side of the other's.
         const seeds = x => (x.tbd ? x.options.map(o => Number(o.seed) || 99) : [Number(x.seed) || 99]);
         const below = (x, y) => Math.max(...seeds(x)) < Math.min(...seeds(y));
-        const neutral = !below(a, b) && !below(b, a);
+        // (A final's places come from both halves: a conference's seeds say nothing of who hosts it.)
+        const neutral = (r.ties.length === 1 && (a.tbd || b.tbd)) || (!below(a, b) && !below(b, a));
         const [home, away] = below(b, a) ? [b, a] : [a, b];
         const title = { zh: r.title.zh, en: r.title.en };
         // (Its day isn't set either: the round's days, Taipei's, said in its place.)
