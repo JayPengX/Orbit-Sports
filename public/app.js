@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { winNow, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
+import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -30,6 +30,7 @@ import { familyOfSport } from '#kit/catalog.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
 import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
+import { FUTURES } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
@@ -5012,6 +5013,19 @@ const teamPick = new Map();
 const teamLists = new Map();
 // A league with a 數據 view: ESPN's, and TPBL's from its own site (Jay 12-06).
 const leagueStats = league => hasLeaders(LEAGUES[league]?.sport, LEAGUES[league]?.espn) || league === 'tpbl';
+// A league's season-long markets (lib/futures.mjs): undefined while read, null where none.
+const futures = new Map();
+function futuresOf(league) {
+  if (!FUTURES[league]) return null;
+  if (!futures.has(league)) {
+    futures.set(league, undefined);
+    leagueFutures(league)
+      .catch(() => null)
+      .then(f => futures.set(league, f || null))
+      .then(() => state.tab === 'matches' && state.scores.league === league && (state.scores.view === 'table' || state.scores.view === 'leaders') && renderScores());
+  }
+  return futures.get(league);
+}
 function leadersOf(league) {
   const sport = LEAGUES[league]?.sport;
   const has = ['basketball', 'baseball', 'soccer'].includes(sport) && LEAGUES[league]?.espn;
@@ -5027,8 +5041,12 @@ function leadersOf(league) {
   const teams = sport === 'racing' ? (lead && typeof lead === 'object' ? lead.crews : null) : teamNums.get(league);
   const part = teams && state.scores.statPart === 'teams' ? 'teams' : 'players';
   const pick = teams ? segmented([['players', sport === 'racing' ? L({ zh: '車手', en: 'Drivers' }) : L({ zh: '球員', en: 'Players' })], ['teams', sport === 'racing' ? L({ zh: '車隊', en: 'Teams' }) : L({ zh: '球隊', en: 'Teams' })]], part, v => ((state.scores.statPart = v), renderScores()), 'views stat-part') : null;
+  // 獎項機率 (MVP, 新人王, 金靴: Polymarket's) above the players, its shape held while read.
+  const f = part === 'players' && FUTURES[league]?.awards.length ? futuresOf(league) : null;
+  const known = leaders.get(league);
+  const awards = f === undefined ? S.awardOddsCard([], null, league, { held: true }) : f?.awards.length ? S.awardOddsCard(f.awards, known && typeof known === 'object' ? known : null, league) : null;
   // (Each its own part of the page: a swipe slides the list, never the switch.)
-  return [pick, part === 'teams' ? teamsOf(league, teams) : playersOf(league)].filter(Boolean);
+  return [pick, awards, part === 'teams' ? teamsOf(league, teams) : playersOf(league)].filter(Boolean);
 }
 function teamsOf(league, d) {
   if (d.racing) return S.teamStatsView(d, league, { pick: teamPick.get(league), onPick: k => (teamPick.set(league, k), renderScores()), wide: true });
@@ -5140,7 +5158,11 @@ function tableOf(league) {
   const races = settledNow.map(g => standingsRace(g, sport, { total: SEASON_GAMES[league] || null, left: racesLeft(league), team: sport === 'racing' && !g.rows.some(r => r.athlete) }));
   // A league by division (MLB's): its playoff seeds first, the divisions' rows marked by them.
   const { picture, divisions } = seedPicture(now, league, locale);
+  // 奪冠機率 (Polymarket's) over the table: the few with a chance, its shape held while read.
+  const f = futuresOf(league);
+  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league) : null;
   return el('div', {}, [
+    odds,
     S.standingsTables([...picture, ...divisions], league, { races: [...picture.map(() => null), ...races], many: sport !== 'racing' && now.length > 1 }),
     el('p', { class: 'muted small table-note', text: t('gapHint') })
   ]);
