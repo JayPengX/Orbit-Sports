@@ -6323,6 +6323,8 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     let ranksData = ranksOn ? undefined : null;
     let teamPick = null;
     let shownResults = 10;
+    // 賽程's switch: 'next' (接下來) or 'done' (已結束).
+    let gamesPart = 'next';
     let allTables = null;
     // Each tab's page kept once drawn: back to 概況 from 賽程 is the same
     // page (its logos, its place), drawn again only when what it shows came in.
@@ -6452,14 +6454,22 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       if (view === 'games') {
         const results = [...played].reverse();
         const more = results.length > shownResults ? moreToggle({ more: W(`再看 ${Math.min(10, results.length - shownResults)} 場`, `Show ${Math.min(10, results.length - shownResults)} more`), less: null, onToggle: () => ((shownResults += 10), kept.delete('games'), paint()) }) : null;
-        keep(
-          (upcoming.length || results.length
-            ? [
-                upcoming.length ? block(W('接下來', 'Coming up'), twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(upcoming.slice(0, 15), league, x => eventRow(x, { league: comps }))))) : null,
-                results.length ? block(W('已結束', 'Results'), el('div', {}, [twoCols(el('div', { class: 'q-card list results-list' }, results.slice(0, shownResults).map(resultRow))), more])) : null
-              ].filter(Boolean)
-            : [empty(W('本季還沒有賽程。', 'Nothing scheduled this season yet.'))])
-        );
+        const ahead = () => twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(upcoming.slice(0, 15), league, x => eventRow(x, { league: comps }))));
+        const done = () => el('div', {}, [twoCols(el('div', { class: 'q-card list results-list' }, results.slice(0, shownResults).map(resultRow))), more]);
+        // (Both: 接下來 and 已結束 a switch under the tabs, one list at a time, as a game's 球隊 and 球員:
+        // Jay 2026-12-07, "an easy switch between upcoming and finish game … a tab with two micro tab".)
+        if (upcoming.length && results.length) {
+          const part = gamesPart === 'done' ? 'done' : 'next';
+          keep([
+            el('div', { class: 'match-sub' }, [segmented([['next', W('接下來', 'Coming up')], ['done', W('已結束', 'Results')]], part, v => ((gamesPart = v), kept.delete('games'), paint()), 'match-part')]),
+            el('div', { class: 'team-next' }, [part === 'next' ? ahead() : done()])
+          ]);
+        } else
+          keep(
+            upcoming.length || results.length
+              ? [upcoming.length ? block(W('接下來', 'Coming up'), ahead()) : block(W('已結束', 'Results'), done())]
+              : [empty(W('本季還沒有賽程。', 'Nothing scheduled this season yet.'))]
+          );
       }
       if (view === 'roster') {
         if (!rosterList) {
