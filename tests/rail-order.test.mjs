@@ -62,3 +62,22 @@ test("a race weekend is in season to its race day", () => {
   assert.equal(seasonState(days, '2026-12-06'), 'on');
   assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))]"));
 });
+
+// Jay 12-08: F1, MLS and MLB followed sat behind 歐國聯 at 賽事's end; MLS read over, its
+// conference finals a week off not yet in the night's list.
+test('the leagues followed stay together in front; a league short of its last day is never over', async () => {
+  const { railOrder, seasonWithin } = await import('../public/lib/leagues.mjs');
+  const state = { f1: 'over', mls: 'over', mlb: 'break', nba: 'on', epl: 'on', nationsleague: 'break', cpbl: 'over' };
+  const order = railOrder(['f1', 'mls', 'mlb'], ['nba', 'epl', 'nationsleague', 'cpbl'], k => state[k]);
+  assert.deepEqual(order.slice(0, 3).sort(), ['f1', 'mlb', 'mls'], order.join(' '));
+  assert.ok(order.indexOf('mls') < order.indexOf('nba') && order.indexOf('f1') < order.indexOf('nationsleague'));
+  assert.deepEqual(order.slice(3), ['nba', 'epl', 'nationsleague', 'cpbl'], 'the rest: in season first');
+  // MLS on 12-08: its list's last game 12-07, its season to 12-31: a break, not over.
+  assert.equal(seasonWithin(seasonState(['2026-12-06', '2026-12-07'], '2026-12-08'), { from: '2026-02-22', to: '2026-12-31' }, '2026-12-08'), 'break');
+  assert.equal(seasonWithin('over', { from: '2026-03-28', to: '2026-11-08' }, '2026-12-08'), 'over', '中華職棒 past its last day: over');
+  assert.equal(seasonWithin('over', null, '2026-12-08'), 'over');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /return railOrder\(/);
+  assert.match(app, /seasonWithin\(seasonState\(/);
+  assert.match(app, /class: 'rail-gap'/, 'a line between theirs and the rest');
+});

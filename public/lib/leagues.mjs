@@ -95,3 +95,12 @@ export function bySeason(keys, stateOf) {
   const rank = new Map(keys.map(k => [k, SEASON_RANK[stateOf(k)] ?? 0]));
   return [...keys].sort((a, b) => rank.get(a) - rank.get(b));
 }
+// A league's state from its listed days, kept to its season's bounds: no game left on the list
+// while its last possible day (play-offs included) is still to come is a break, never over (the
+// next round's games not listed yet: MLS read over with its conference finals a week off, at the
+// back of 賽事 behind 歐國聯, Jay 12-08).
+export const seasonWithin = (read, bounds, day) => (read === 'over' && bounds && day <= bounds.to ? 'break' : read);
+// 賽事's rail (and 全部's groups): the leagues followed together in front, in season or not, then
+// the rest; each group in season first (Jay 12-08: "put my followed league somewhere separate from
+// the long list").
+export const railOrder = (mine, rest, stateOf) => [...bySeason(mine, stateOf), ...bySeason(rest, stateOf)];

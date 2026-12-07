@@ -126,6 +126,8 @@ export function groupZh(name, lang = 'zh') {
   const FIXED = {
     'american league': '美國聯盟', 'national league': '國家聯盟', 'eastern conference': '東區', 'western conference': '西區',
     'driver standings': '車手積分榜', 'constructor standings': '車隊積分榜', 'drivers standings': '車手積分榜', 'constructors standings': '車隊積分榜', 'overall': '總排名', 'league phase': '聯賽階段',
+    // (Scotland's season, split after 33 rounds, Jay 12-08: "First Phase" in English.)
+    'first phase': '第一階段', 'second phase': '第二階段', 'championship group': '爭冠組', 'relegation group': '保級組', 'championship round': '爭冠組', 'relegation round': '保級組',
     'atlantic division': '大西洋組', 'central division': '中央組', 'southeast division': '東南組', 'northwest division': '西北組', 'pacific division': '太平洋組', 'southwest division': '西南組'
   };
   if (FIXED[n.toLowerCase()]) return FIXED[n.toLowerCase()];
