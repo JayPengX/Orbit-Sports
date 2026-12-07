@@ -21,7 +21,7 @@ import { LEAGUES } from './leagues.mjs';
 import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
-import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
+import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, leagueFromRosters, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { teamStatsUrl, parseTeamStats, parseFotmobTeamStats, parseFotmobTeamList, teamRanks } from './teamstats.mjs';
 import { asiaMonth, asiaMonthOf, CATALOG, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '#kit/catalog.mjs';
@@ -551,6 +551,10 @@ export async function seasonEvents(league, now = Date.now()) {
   // The year from last night's pack; this week's state (a race just run, its
   // results) from the current scoreboard over it.
   const [now0, ...pages] = await Promise.all([getJson(`${SITE}/${l.espn}/scoreboard`, { ttl: 5 * 60_000 }).catch(() => null), ...years.map(y => yearPage(league, y).catch(() => null))]);
+  // A race series' last year too until a race of this one is run (F1's page from New Year read an
+  // empty year and lost the whole last season, its every weekend, until ESPN listed the next, Jay 12-07).
+  const begun = pages.flatMap(p => (p ? parseScoreboard(p, league) : [])).some(e => e.status?.state !== 'pre' && new Date(e.start).getUTCFullYear() === years[0]);
+  if (l.kind !== 'match' && !begun) pages.push(await yearPage(league, years[0] - 1).catch(() => null));
   const seen = new Set();
   const events = [now0, ...pages]
     .filter(Boolean)
@@ -2398,6 +2402,12 @@ async function boxSeason(l, page, now = Date.now()) {
   const games = await Promise.all(ids.map(id => getJson(`${SITE}/${l.espn}/summary?event=${encodeURIComponent(id)}`, { ttl: LEADERS_TTL }).catch(() => null)));
   return boxSeasonPage(games, cur);
 }
+// A football league's other lists when FotMob refuses (Jay 12-07: LaLiga's 數據 down to 進球 and
+// 助攻): shots, saves, cards… ranked from every club's squad (its table's clubs; espn-roster).
+export async function squadLeaders(league) {
+  const ids = [...new Set(((await standings(league).catch(() => [])) || []).flatMap(g => g.rows || []).map(r => r.id).filter(Boolean))];
+  return leagueFromRosters(await Promise.all(ids.map(id => getJson(`${SITE}/${LEAGUES[league].espn}/teams/${encodeURIComponent(id)}/roster`, { ttl: LEADERS_TTL, trim: 'espn-roster' }).catch(() => null))));
+}
 const fotmobPage = league => (fotmobLeagueUrl(league) ? getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL }).then(d => parseFotmobPage(d)) : Promise.resolve(null));
 export async function leagueLeaders(league) {
   const l = LEAGUES[league];
@@ -2407,6 +2417,7 @@ export async function leagueLeaders(league) {
   if (l.sport === 'soccer') {
     const own = await fotmobPage(league).catch(() => null);
     if (own) return own;
+    // (FotMob refusing: ESPN's goals and assists at once; squadLeaders' lists after.)
     return espnLeagueLeaders(l);
   }
   if (l.sport === 'racing') return f1Leaders(league);

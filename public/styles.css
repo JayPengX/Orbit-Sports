@@ -3291,9 +3291,11 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 /* ---- Season-long odds (Polymarket's): 排名's 奪冠機率, 數據's 獎項機率 ---- */
 /* (A row each, its name whole on one line and every chance at the row's end: as columns, five
    to a phone, 巴黎聖日耳曼 broke over two lines and the chances fell out of line, Jay 12-08.) */
-.fo-strip { display: grid; margin-top: 4px; }
-.fo-team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; border: 0; border-top: 1px solid var(--q-divider, var(--q-border)); background: none; color: inherit; font: inherit; text-align: left; }
-.fo-team:first-child { border-top: 0; }
+.fo-title { margin-bottom: 12px; }
+.fo-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; margin-top: 2px; }
+.fo-team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 7px 0; border: 0; border-top: 1px solid var(--q-divider, var(--q-border)); background: none; color: inherit; font: inherit; text-align: left; }
+.fo-team:nth-child(-n + 2) { border-top: 0; }
+@media (min-width: 700px) { .fo-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fo-team { border-top: 0; } }
 button.fo-team:active { opacity: 0.6; }
 .fo-name { min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fo-nologo { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-label-2); background: var(--q-fill-3); border-radius: 50%; }
@@ -3305,4 +3307,8 @@ button.fo-team:active { opacity: 0.6; }
 .fo-skel-pct { width: 36px; }
 .fo-person .fo-pct { display: block; font-size: 14px; }
 .leader-cols.fo-one { grid-template-columns: minmax(0, 1fr); }
+.fo-one .fo-person .leader-text > span { display: flex; align-items: baseline; gap: 10px; }
+.fo-one .fo-person .leader-text strong { flex: 1; min-width: 0; }
+.fo-one .fo-person .fo-pct { display: inline; font-size: 16px; }
+.fo-one .fo-person:first-child { border-top: 0; }
 

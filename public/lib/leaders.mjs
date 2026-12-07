@@ -300,22 +300,46 @@ export function teamFromLeague(league, teamId) {
 // league's top few (Arsenal had no scorer in the Champions League's, so its
 // 本季數據領先 showed 助攻 alone; Jay 2026-12-07). Same shape as teamFromLeague.
 const ROSTER_SOCCER = { goalsLeaders: 'totalGoals', assistsLeaders: 'goalAssists' };
+// The squads' other numbers, ranked across a league's squads when FotMob can't be read (Jay 12-07:
+// LaLiga's 數據 down to 進球 and 助攻, where FotMob's had a long list): [ESPN's name, zh, en].
+export const ROSTER_MORE = [
+  ['totalShots', '射門', 'Shots'],
+  ['shotsOnTarget', '射正', 'Shots on target'],
+  ['saves', '撲救', 'Saves'],
+  ['foulsSuffered', '被犯規', 'Fouled'],
+  ['foulsCommitted', '犯規', 'Fouls'],
+  ['offsides', '越位', 'Offsides'],
+  ['yellowCards', '黃牌', 'Yellow cards'],
+  ['redCards', '紅牌', 'Red cards']
+];
+const squadOf = data => (data?.athletes || []).flatMap(x => (Array.isArray(x?.items) ? x.items : [x])).filter(a => a?.id);
+const squadNum = (a, name) => {
+  for (const c of a.statistics?.splits?.categories || []) for (const x of c.stats || []) if (x.name === name && Number.isFinite(Number(x.value))) return Number(x.value);
+  return null;
+};
+// Squads' players ranked by one number: the top `most`, each with its team.
+const rankSquads = (squads, name, most) =>
+  squads
+    .flatMap(data => squadOf(data).map(a => ({ a, team: String(data.team?.id ?? ''), v: squadNum(a, name) })))
+    .filter(x => x.v > 0)
+    .sort((x, y) => y.v - x.v || (squadNum(x.a, 'appearances') ?? 99) - (squadNum(y.a, 'appearances') ?? 99))
+    .slice(0, most)
+    .map(({ a, team, v }) => ({ ...person(a), team, value: statText('n', v), games: squadNum(a, 'appearances') }));
 export function teamFromRoster(data) {
-  const people = (data?.athletes || []).flatMap(x => (Array.isArray(x?.items) ? x.items : [x])).filter(a => a?.id);
-  const num = (a, name) => {
-    for (const c of a.statistics?.splits?.categories || []) for (const x of c.stats || []) if (x.name === name && Number.isFinite(Number(x.value))) return Number(x.value);
-    return null;
-  };
-  const stats = ESPN_SOCCER.map(([key, zh, en]) => {
-    const list = people
-      .map(a => ({ a, v: num(a, ROSTER_SOCCER[key]) }))
-      .filter(x => x.v > 0)
-      .sort((x, y) => y.v - x.v)
-      .slice(0, 3)
-      .map(({ a, v }) => ({ ...person(a), team: String(data.team?.id ?? ''), value: statText('n', v), games: num(a, 'appearances') }));
+  const cols = [...ESPN_SOCCER.map(([key, zh, en]) => [key, ROSTER_SOCCER[key], zh, en]), ...ROSTER_MORE.map(([name, zh, en]) => [name, name, zh, en])];
+  const stats = cols.map(([key, name, zh, en]) => {
+    const list = rankSquads([data], name, 3);
     return list.length ? { key, zh, en, list } : null;
   }).filter(Boolean);
   return stats.length ? { season: seasonOf(data), stats } : null;
+}
+// A league's lists from every club's squad (ESPN's rosters for the competition): the ones its own
+// lists don't have (ROSTER_MORE), each its top LEAGUE_TOP.
+export function leagueFromRosters(squads) {
+  return ROSTER_MORE.map(([key, zh, en]) => {
+    const list = rankSquads(squads.filter(Boolean), key, LEAGUE_TOP);
+    return list.length ? { key, zh, en, list } : null;
+  }).filter(Boolean);
 }
 // One stat whichever source named it (FotMob's goals, ESPN's goalsLeaders),
 // so two teams read from the two still line up row by row.
