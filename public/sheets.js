@@ -20,6 +20,7 @@ import { personKey, pitcherRole } from './lib/mlb.mjs';
 import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc } from './lib/wpline.mjs';
 import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
+import { nameScore } from '#kit/sports-winprob.mjs';
 import { soccerLine, shotsOf, furthest, mostGoals } from './lib/soccerwp.mjs';
 import { foldPlays, isSub, foulZh, foulEn, liveState } from './lib/plays.mjs';
 import { statName, boxHead, statsTitle, metric, fixedWord, dateText, injuryZh, injuryWhatZh, seriesLineZh, weatherZh, pitchZh, posZh, standingZh, leaderValue, teamStatRows } from './lib/statnames.mjs';
@@ -6565,6 +6566,58 @@ const openLeader = async (league, x) => {
   // his last competition, a Nations League in an international break.)
   if (p) ctx.openPlayer(league, p.id, { name: x.full || x.name, logo: x.headshot });
 };
+// Season-long markets (lib/futures.mjs, Polymarket's), Jay 2026-12-07.
+// 排名's 奪冠機率: the few with a chance of the title, each a column (its
+// logo, name, chance), the likeliest stressed; each opens its team. While
+// it's read, its shape held (never popping in under the table's head).
+// `rows`: the table's rows (each one's Chinese name and logo, by its English).
+const pmPct = (n, cls = '') => el('b', { class: `fo-pct num${cls}` }, [String(n), el('small', { text: '%' })]);
+const bestMatch = (name, list, namesOf) => {
+  let best = null;
+  let top = 0;
+  for (const x of list) {
+    const n = Math.max(...namesOf(x).filter(Boolean).map(y => nameScore(name, y)), 0);
+    if (n > top) (top = n), (best = x);
+  }
+  return top >= 4 ? best : null;
+};
+export function titleOddsCard(list, rows, league, { held = false } = {}) {
+  const en = L() === 'en';
+  const head = el('div', { class: 'card-h row' }, [el('span', { text: en ? 'Title odds' : '奪冠機率' }), el('small', { text: 'Polymarket' })]);
+  if (held) return el('div', { class: 'q-card pad fx-card fo-card', 'aria-hidden': 'true' }, [head, el('div', { class: 'fo-strip' }, Array.from({ length: 4 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
+  const top = list[0]?.pct;
+  return el('div', { class: 'q-card pad fx-card fo-card' }, [
+    head,
+    el('div', { class: 'fo-strip', style: `--n:${list.length}` }, list.map(x => {
+      const r = bestMatch(x.name, rows, r => [r.en, r.name, r.short]);
+      const kids = [r ? logo(r.logo, r.name, 'sm') : el('span', { class: 'logo sm fo-nologo', text: x.name.slice(0, 1) }), el('span', { class: 'fo-name one-line', text: r ? r.short || r.name : x.name }), pmPct(x.pct, x.pct === top ? ' fav' : '')];
+      return r?.id ? el('button', { class: 'fo-team', type: 'button', onclick: () => ctx.openTeam(league, String(r.id), r) }, kids) : el('div', { class: 'fo-team' }, kids);
+    }))
+  ]);
+}
+// 數據's 獎項機率: each award (MVP, 新人王, 金靴) its likeliest three, a
+// column each as 本季數據領先's; a player the league's lists know has his
+// face and opens him (by his name: Polymarket's are English, as ESPN's are).
+export function awardOddsCard(awards, known, league, { held = false } = {}) {
+  const en = L() === 'en';
+  if (held) return el('div', { class: 'q-card pad fx-card fo-card', 'aria-hidden': 'true' }, [el('div', { class: 'card-h row' }, [el('span', { text: en ? 'Award odds' : '獎項機率' }), el('small', { text: 'Polymarket' })]), el('div', { class: 'q-skel-lines fo-held' }, Array.from({ length: 3 }, () => el('span', { class: 'q-skel' })))]);
+  const people = (known?.stats || []).flatMap(s => s.list);
+  const cols = leaderCols(
+    awards.map(a =>
+      el('div', { class: 'fo-award' }, [
+        el('p', { class: 'mini-h', text: en ? a.en : a.zh }),
+        ...a.list.map((x, i) => {
+          const p = bestMatch(x.name, people, y => [y.full, y.name]);
+          const who = p || { name: x.name, full: x.name };
+          return el('button', { class: 'leader fo-person', type: 'button', onclick: () => openLeader(league, who) }, [personPic({ ...who, name: who.full || who.name }, league, 'sm round'), el('span', { class: 'leader-text' }, [el('span', {}, [fitName(el('strong'), playerName(who.full || who.name, 'full', who.name), shortWords(who.full || who.name)), pmPct(x.pct, i === 0 ? ' fav' : '')])])]);
+        })
+      ])
+    )
+  );
+  // (Football's one award, 金靴: its three the card's whole width.)
+  if (awards.length === 1) cols.classList.add('fo-one');
+  return el('div', { class: 'q-card pad fx-card fo-card' }, [el('div', { class: 'card-h row' }, [el('span', { text: en ? 'Award odds' : '獎項機率' }), el('small', { text: 'Polymarket' })]), cols]);
+}
 export function teamLeadersCard(data, league) {
   const sport = LEAGUES[league]?.sport;
   const en = L() === 'en';

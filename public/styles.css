@@ -3286,3 +3286,19 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 .logo-pair > :first-child { left: 6%; top: 6%; }
 .logo-pair > :last-child { right: 6%; bottom: 6%; }
 .logo-pair .logo { width: 100% !important; height: 100% !important; padding: 0 !important; background: none !important; border-radius: 0 !important; object-fit: contain; }
+
+/* ---- Season-long odds (Polymarket's): 排名's 奪冠機率, 數據's 獎項機率 ---- */
+.fo-strip { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.fo-team { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 10px 4px 9px; border: 0; border-radius: 14px; background: var(--q-fill-4); color: inherit; font: inherit; }
+button.fo-team:active { opacity: 0.6; }
+.fo-name { max-width: 100%; font-size: 13px; font-weight: 600; text-align: center; }
+.fo-nologo { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-label-2); background: var(--q-fill-3); border-radius: 50%; }
+.fo-pct { font-size: 15px; font-weight: 600; color: var(--q-label-2); }
+.fo-pct.fav { color: var(--q-text); }
+.fo-pct > small { font-size: 0.72em; margin-left: 1px; opacity: 0.8; }
+.fo-skel-logo { width: 28px; height: 28px; border-radius: 50%; }
+.fo-skel-name { width: 70%; }
+.fo-skel-pct { width: 40%; }
+.fo-person .fo-pct { display: block; font-size: 14px; }
+.leader-cols.fo-one { grid-template-columns: minmax(0, 1fr); }
+

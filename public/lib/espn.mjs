@@ -18,6 +18,7 @@ import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGU
 import { mlbDate, mlbScheduleUrl, mlbBoxUrl, mlbLiveGames, mlbGameOf, mlbBoxTables, mlbSeasonTables, mlbSquad, emptyBox, mlbDayGames, mlbGameAt, mlbLogLine, personKey, withPitchingChange } from './mlb.mjs';
 import { CORE_LINEUPS, coreRosterUrl, coreStarters, withRoster, mlbLineupsUrl, mlbLineups, byRosterName, rotowireUrl, rotowireGame } from './lineups.mjs';
 import { LEAGUES } from './leagues.mjs';
+import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
 import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
@@ -1687,6 +1688,16 @@ async function withMlbBox(sm, start) {
 // else read through the proxy (a game just over, or one too old to be kept).
 // Null where there's no market.
 const PM_TTL = { game: 6 * 3_600_000, now: 5 * 60_000 };
+// A league's season-long markets (lib/futures.mjs): who wins it ({ title:
+// [{ name, pct }] }) and its awards ({ awards: [{ key, zh, en, list }] }),
+// each null or left out where Polymarket has none. Half an hour old at most.
+export async function leagueFutures(league) {
+  const f = FUTURES[league];
+  if (!f) return null;
+  const read = ([q, re]) => getJson(futuresUrl(q), { ttl: 30 * 60_000, trim: FUTURES_TRIM }).then(d => pickFuture(d, re), () => null);
+  const [title, ...awards] = await Promise.all([f.title ? read(f.title) : null, ...f.awards.map(([, , , q, re]) => read([q, re]))]);
+  return { title, awards: f.awards.map(([key, zh, en], i) => (awards[i] ? { key, zh, en, list: awards[i].slice(0, 3) } : null)).filter(Boolean) };
+}
 // A game to come: Polymarket's chance for each side now, null where there's no market.
 export async function winNow(e) {
   if (!PM_LEAGUE[e.league] || e.kind !== 'match' || e.status.state !== 'pre') return null;
