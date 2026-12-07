@@ -2412,7 +2412,9 @@ function recapTap(ev, row) {
 // Cards that scroll sideways (the kit's rail).
 // A rail of games as cards; a lone game as a row in a full-width card (one
 // card by itself in a rail looked empty, Jay 2026-10-23).
-const kitRail = (games, opts = {}) => (games.length === 1 ? el('div', { class: 'q-card list' }, [eventRow(games[0], { day: true, ...opts })]) : el('div', { class: 'q-rail score-rail' }, games.map(e => scoreCard(e, openEvent))));
+// (One game: a row on a phone; on a wide page a tile as two or more are, never one row
+// stretched across the page, Jay 12-03 an iPad on its side.)
+const kitRail = (games, opts = {}) => (games.length === 1 && !screenFit().wide ? el('div', { class: 'q-card list' }, [eventRow(games[0], { day: true, ...opts })]) : el('div', { class: 'q-rail score-rail' }, games.map(e => scoreCard(e, openEvent))));
 // 稍後's 全部: the rest of the day worth a look, by the clock.
 function openMore(items, opts) {
   const s = sheet(t('moreGames'));

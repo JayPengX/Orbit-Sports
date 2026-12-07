@@ -112,7 +112,14 @@ export function cols(left, right) {
   if (!l.length && !r.length) return null;
   // (Both sides: upright, spaced as the old two-column grid was, its first
   // section's margin kept inside; one side: a plain block as before.)
-  return el('div', { class: `q-flow tab-flow${l.length && r.length ? ' tab-flow-both' : ''}` }, [...l, ...r]);
+  const flow = el('div', { class: `q-flow tab-flow${l.length && r.length ? ' tab-flow-both' : ''}` }, [...l, ...r]);
+  // (A lead game atop a column: its card level with the card under the section title beside it,
+  // as on the board, never with the title; Jay 12-03, an iPad upright "unbalanced, ugly".)
+  if (l.length && r.length && typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => (flow.isConnected ? headRoom(flow) : ro.disconnect()));
+    ro.observe(flow);
+  }
+  return flow;
 }
 // 首頁 on a tablet on its side or a computer (q-w3; Jay 2026-11-06, an iPad,
 // twice: "not aligned still ugly"). A board of three even tracks, one gap
@@ -168,11 +175,15 @@ export function homeBoard(main, side, pairs = new Set(), low = []) {
 // screen empty.
 // (Room under a paired list's rows, in px, past which it keeps its own height.)
 export const SHORT_ROOM = 96;
+// How far a section's card sits under its top (its title's room), as --hb-head on root.
+function headRoom(root) {
+  const sec = root.querySelector('.q-section > .q-section-head');
+  const head = sec ? sec.nextElementSibling?.getBoundingClientRect().top - sec.parentElement.getBoundingClientRect().top : 0;
+  root.style.setProperty('--hb-head', `${Math.max(0, Math.round(head || 0))}px`);
+}
 export function settleBoard(board) {
   if (!board?.isConnected) return;
-  const sec = board.querySelector('.q-section > .q-section-head');
-  const head = sec ? sec.nextElementSibling?.getBoundingClientRect().top - sec.parentElement.getBoundingClientRect().top : 0;
-  board.style.setProperty('--hb-head', `${Math.max(0, Math.round(head || 0))}px`);
+  headRoom(board);
   const main = board.querySelector('.hb-main');
   const low = board.querySelector('.hb-low');
   const side = board.querySelector('.hb-side');
