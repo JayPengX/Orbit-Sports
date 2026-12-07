@@ -2104,6 +2104,12 @@ button.lp-person.tap:active { opacity: 0.6; }
 .dc-code { display: inline-flex; align-items: center; gap: 4px; }
 .dc-code .logo { width: 18px; height: 18px; }
 .lc-chips { gap: 6px 12px; }
+/* (A chart's key of two to four: a grid of two columns, lined up; three or
+   four in two columns, never one left alone on a wrapped line: Jay 12-06.) */
+.rc-chips.n2, .rc-chips.n3, .rc-chips.n4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rc-chips.n2 > .rc-chip, .rc-chips.n3 > .rc-chip, .rc-chips.n4 > .rc-chip { min-width: 0; }
+.rc-chips.n2 > .rc-chip > *, .rc-chips.n3 > .rc-chip > *, .rc-chips.n4 > .rc-chip > * { flex: none; }
+.rc-chips > .rc-chip > .rc-key-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lc-chip .logo { width: 18px; height: 18px; }
 .lc-chip .lc-key-line svg { width: 16px; }
 .lc-chart .wp-at { display: block; margin: 4px 0 -2px; }

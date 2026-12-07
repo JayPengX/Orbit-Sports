@@ -3092,7 +3092,7 @@ function raceChanceCard(line, ss, feed = null) {
     const mate = teams.has(team || name);
     teams.add(team || name);
     const who = fieldDriver(ss.field, name);
-    return el(who?.id ? 'button' : 'span', { class: `rc-chip${mate ? ' mate' : ''}`, type: who?.id ? 'button' : null, onclick: who?.id ? () => ctx.openPlayer('f1', who.id, who) : null }, [el('i', { class: 'rc-face', style: `--team:${color}` }, [personPic(who || { name }, 'f1', 'xs round')]), el('span', { text: driverShort(name, en) }), el('strong', { class: 'num' })]);
+    return el(who?.id ? 'button' : 'span', { class: `rc-chip${mate ? ' mate' : ''}`, type: who?.id ? 'button' : null, onclick: who?.id ? () => ctx.openPlayer('f1', who.id, who) : null }, [el('i', { class: 'rc-face', style: `--team:${color}` }, [personPic(who || { name }, 'f1', 'xs round')]), el('span', { class: 'rc-key-name', text: driverShort(name, en) }), el('strong', { class: 'num' })]);
   });
   // What turned it: the safety car (the race's kept turns, or a race on, the live feed's), stops, leads.
   const last = pts.length - 1;
@@ -3105,7 +3105,7 @@ function raceChanceCard(line, ss, feed = null) {
   let bands = [];
   let events = [];
   // An event ([lap, kind, k], a climb's from, to and first lap after) at its point.
-  const evOf = ([lap, kind, k, from, to, lap0]) => ({ i: idxOfLap(lap), kind, k, ...(kind === 'climb' ? { from, to, i0: idxOfLap(lap0), lap0, lap1: lap } : {}) });
+  const evOf = ([lap, kind, k, from, to, lap0, how]) => ({ i: idxOfLap(lap), kind, k, ...(kind === 'climb' ? { from, to, i0: idxOfLap(lap0), lap0, lap1: lap, how } : {}) });
   if (byLap && line.bands) {
     bands = line.bands.map(([from, to, kind, why, who]) => ({ i0: idxOfLap(from - 1), i1: idxOfLap(to), kind, from, to, why, who }));
     events = (line.events || []).map(evOf);
@@ -3219,7 +3219,11 @@ function raceChanceCard(line, ss, feed = null) {
   const list = listed.length
     ? el('div', { class: 'wp-moments' }, [el('p', { class: 'mini-h', text: en ? 'Key moments' : '關鍵時刻' }), ...rows])
     : null;
-  return card(T('winProb'), el('div', { class: 'wp' }, [el('div', { class: 'rc-chips' }, chips), at, strip, plot, axisRow(marks), why, list]));
+  // (The key: the likeliest now first, Jay 12-06, in the lap charts' grid; each chip keeps its
+  // driver's index, its place set by its order.)
+  const odds = pts[last]?.c || [];
+  [...chips.keys()].sort((a, b) => (odds[b] ?? 0) - (odds[a] ?? 0)).forEach((k, r) => (chips[k].style.order = String(r)));
+  return card(T('winProb'), el('div', { class: 'wp' }, [el('div', { class: `rc-chips n${Math.min(4, chips.length)}` }, chips), at, strip, plot, axisRow(marks), why, list]));
 }
 
 // ---- Race weekends ----------------------------------------------------------------------
@@ -5288,10 +5292,12 @@ function f1LapCompare(b, ss) {
       const xs = laps.map(l => X(l) / W);
       const valueText = v => (v == null ? '—' : mode === 'gap' ? `+${Math.max(0, v).toFixed(1)}`.replace('+-', '−') : mode === 'place' ? `P${v}` : fmtLap(v));
       const chipVal = series.map(() => el('strong', { class: 'num' }));
-      const chips = el('div', { class: 'rc-chips lc-chips' }, series.map((sr, k) => el('span', { class: 'rc-chip lc-chip' }, [
+      // (A key of one to four in a grid: one or two a row, three or four in two columns, never wrapped
+      // one alone under three: Jay 12-06.)
+      const chips = el('div', { class: `rc-chips lc-chips n${Math.min(4, series.length)}` }, series.map((sr, k) => el('span', { class: 'rc-chip lc-chip' }, [
         el('span', { class: 'lc-key-line', 'aria-hidden': 'true', html: `<svg viewBox="0 0 22 6"><line x1="1" y1="3" x2="21" y2="3" class="lc-line${dashed(sr.no) ? ' dash' : ''}" style="stroke:${colourOf(sr.no)}"/></svg>` }),
         f1Face(ss, sr.c.name),
-        f1NameTap(ss, sr.c, picks.length > 3 ? sr.c.tla || f1Sur(sr.c) : f1Sur(sr.c)),
+        f1NameTap(ss, sr.c, series.length > 2 ? sr.c.tla || f1Sur(sr.c) : f1Sur(sr.c), 'rc-key-name'),
         chipVal[k]
       ])));
       const at = el('small', { class: 'wp-at' });
