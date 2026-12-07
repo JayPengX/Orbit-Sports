@@ -33,7 +33,8 @@ import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
-import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn } from './lib/playoffs.mjs';
+import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionSide } from './lib/playoffs.mjs';
+import { undecided } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
 import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
@@ -3421,8 +3422,9 @@ function playoffView(model, key) {
     const maybe = !s && t.options?.[i];
     // The 8th seed game's places: both logos and what they're playing for ("🚀/🦅 敗者").
     if (maybe && t.optionWords?.[i])
+      // (No seed: whoever takes it brings their own, Jay 12-03; its logos under the other row's logo.)
       return el('div', { class: 'br-side maybe' }, [
-        el('span', { class: 'br-seed num', text: seed ? String(seed) : '' }),
+        el('span', { class: 'br-seed num' }),
         el('span', { class: 'br-maybe' }, [...maybe.flatMap((x, j) => [j ? el('span', { class: 'br-or', text: '/' }) : null, sideLogo(x, league, 'xs')]), el('span', { class: 'br-name br-word', text: en ? t.optionWords[i].en : t.optionWords[i].zh })])
       ]);
     if (maybe)
@@ -3535,7 +3537,8 @@ function playoffView(model, key) {
     const title = en ? (t.roundTitle || r.title).en : (t.roundTitle || r.title).zh;
     // A tie that is one game (a cup's single match): straight to that game, never a sheet listing
     // it alone; a series or two legs keep their sheet (Jay 2026-11-09).
-    card.__open = () => (t.pending ? openTie({ ...t, games: ahead }, league, title) : t.kind === 'single' && t.games?.length === 1 ? openEvent(t.games[0]) : openTie(t, league, title));
+    // (A place still being played for whose one game is all there is, MLS's: that game too, Jay 12-03.)
+    card.__open = () => (t.pending ? (ahead.length === 1 ? openEvent(ahead[0]) : openTie({ ...t, games: ahead }, league, title)) : t.kind === 'single' && t.games?.length === 1 ? openEvent(t.games[0]) : openTie(t, league, title));
     return card;
   };
   const entry = brackets.get(key);
@@ -4266,18 +4269,38 @@ function scoresRail() {
   const rest = Object.keys(SPORTS).flatMap(sp => leaguesOf(sp)).filter(k => !mine.has(k));
   return inSeasonFirst([...state.prefs.leagues.filter(k => LEAGUES[k]), ...byStakes(rest, leagueBounds, today())]);
 }
-// The play-offs' next round, its days known and no game of it listed yet (Jay 11-30, MLS: "if
-// we know the date list it"): under the last day's games, its pairings as they stand (a side
-// through, or the two still playing for the place), its days, 時間待公布; a tap opens 季後賽.
-function nextRoundCard(league) {
+// The play-offs' games not listed yet, their days known (Jay 12-03, MLS: no 下一輪 apart, "just put
+// it on schedule"): each tie's game as playoffs.mjs draws it (a side through, or the two still
+// playing for the place, its time 待定) on its round's first day, as any game of that day. Not
+// once the league lists the tie's own game (a side of it in a game of that round).
+function bracketGames(league) {
   const model = brackets.get(league)?.model;
-  if (!model || model.mode !== 'live') return null;
-  // (Its games as any day's rows: playoffs.mjs draws one for a tie of known sides, its time 待定.)
-  const r = model.rounds.find(x => x.ties.some(t => t?.next?.tbd));
-  if (!r) return null;
-  const games = r.ties.map(t => t?.next).filter(g => g?.tbd);
-  return section(locale === 'en' ? `Next: ${r.title.en}` : `下一輪：${r.title.zh}`, el('div', { class: 'q-card list game-grid' }, games.map(g => eventRow(g, { league: false }))));
+  if (!model || model.mode !== 'live') return [];
+  const listed = [...(state.scores.byDay?.values() || [])].flat().filter(e => e?.league === league);
+  const has = (r, t) => listed.some(e => e.round?.key === r.key && [e.home, e.away].some(x => !undecided(x) && (t.sides || []).some(s => s && String(s.id) === String(x.id))));
+  const roundListed = r => r.ties.length === 1 && listed.some(e => e.round?.key === r.key);
+  return model.rounds.flatMap(r => (roundListed(r) ? [] : r.ties.filter(t => t?.next?.tbd && !has(r, t)).map(t => t.next)));
 }
+// A game the league lists with a side not known yet (ESPN's TBD): that side as the bracket has
+// it, its two who could take it (費城/邁阿密), never 待定 and a blank shield (Jay 12-03).
+function withOptions(e) {
+  if (e?.kind !== 'match' || !(undecided(e.home) || undecided(e.away)) || !hasBracket(e.league)) return e;
+  const model = brackets.get(e.league)?.model;
+  if (!model) return (loadBracket(e.league), e);
+  const known = [e.home, e.away].find(x => !undecided(x));
+  const r = model.rounds.find(x => x.key === e.round?.key);
+  const ties = (r?.ties || model.rounds.flatMap(x => x.ties)).filter(Boolean);
+  const t = known ? ties.find(x => (x.sides || []).some(s => s && String(s.id) === String(known.id))) : ties.length === 1 ? ties[0] : null;
+  if (!t) return e;
+  const out = { ...e };
+  const free = [0, 1].filter(i => !t.sides?.[i] && t.options?.[i]?.length === 2);
+  for (const side of ['home', 'away'].filter(k => undecided(e[k]))) {
+    const i = free.shift();
+    if (i != null) out[side] = { ...e[side], ...optionSide(t.options[i], i), homeAway: side, score: e[side].score };
+  }
+  return out;
+}
+ctx.withOptions = withOptions;
 function renderScores() {
   if (!S) return void sheets().then(() => state.tab === 'matches' && renderScores(), () => {});
   const sc = state.scores;
@@ -4361,12 +4384,14 @@ function renderScores() {
     // freely and stops at the season's ends; the days read so far meanwhile.
     const league = sc.league;
     const season = leagueDays(league, () => state.tab === 'matches' && state.scores.league === league && renderScores());
-    const only = new Set([...sc.days, ...(season || [])]);
+    // (The play-offs' games not listed yet on their days too: bracketGames.)
+    const later = bracketGames(league);
+    const only = new Set([...sc.days, ...(season || []), ...later.map(g => localDate(Date.parse(g.start)))]);
     put(scoresBarEl, dateStrip(sc.date, pickScoresDay, { only, range: sc.range, bounds: leagueBounds(league) }));
     strip = scoresBarEl;
     const order = { in: 0, pre: 1, post: 2 };
     // (A series game no longer needed gone, as the day's copy may not know it yet.)
-    const games = [...(sc.byDay.get(sc.date) || [])].filter(e => !notNeeded(freshGame(e))).sort((a, b) => order[a.status.state] - order[b.status.state] || a.start.localeCompare(b.start));
+    const games = [...(sc.byDay.get(sc.date) || []), ...later.filter(g => localDate(Date.parse(g.start)) === sc.date)].filter(e => !notNeeded(freshGame(e))).sort((a, b) => order[a.status.state] - order[b.status.state] || a.start.localeCompare(b.start));
     // A filter by stage only when this day has games of more than one (a cup
     // night among regular-season games): the season's preseason and regular
     // season are never on the same day, so a filter by those picks nothing.
@@ -4392,7 +4417,7 @@ function renderScores() {
     // (Its 推薦 not known yet: the rows in their shape, drawn whole with their pills once read.)
     if (card && !picksReady(sc.date)) kitUI.waiting(card);
     else if (card && !whole) moreRows(card, shown.slice(FIRST_ROWS), row);
-    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), card || empty(t('noGames')), sc.date >= [...only].sort().at(-1) ? nextRoundCard(league) : null]);
+    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), card || empty(t('noGames'))]);
   }
   // The league as the page's head: its name, following it at the right.
   const name = leagueName(sc.league, locale);

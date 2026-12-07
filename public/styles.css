@@ -1477,9 +1477,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-tie { padding: 9px 9px; }
 .br-side { grid-template-columns: 12px auto minmax(0, 1fr) auto; gap: 4px; font-size: 14px; }
 .br-side .logo { width: 20px; height: 20px; }
-.br-maybe { grid-column: 1 / 5; gap: 4px; }
-/* A place with its seed (the 8th seed game's 7: 🏀/☀️ 勝者): beside it, not under it. */
-.br-seed:not(:empty) + .br-maybe { grid-column: 2 / 5; }
+/* (Its logos in the logos' column, the seed's left empty: lined up with the side above it, Jay 12-03.) */
+.br-maybe { grid-column: 2 / 5; gap: 4px; }
 /* A side clinched at its seed (a predicted bracket's): its seed filled in the text's own colour, never green (Jay 2026-11-06: "I hate the green"), the rest still a guess. */
 .br-side.sure .br-seed, .po-sure .br-seed { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--q-text); color: var(--q-bg); font-size: 10px; font-weight: 700; }
 .br-tie.sure { border-style: solid; }

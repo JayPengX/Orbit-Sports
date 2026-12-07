@@ -42,7 +42,7 @@ import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from
 import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShown, nextNeeds, standingsRace } from './lib/title.mjs';
 import { FORMATS, PICTURE_COLOR } from './lib/playoffs.mjs';
 import { teamKey, leagueKey } from './lib/foryou.mjs';
-import { moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
+import { sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
 
 const L = () => ctx.locale;
 const T = (k, v) => ctx.t(k, v);
@@ -346,7 +346,7 @@ export async function openMatch(e) {
     const tosLine = st.state === 'in' && LEAGUES[e.league]?.sport === 'basketball' && (!sm || Number.isFinite(home.timeouts) || Number.isFinite(away.timeouts));
     const side = (x, raw) =>
       el('div', { class: 'mh-side' }, [
-        el('button', { class: 'mh-team', type: 'button', disabled: !hasTeamPage(e.league) || x.guest || raw.guest || raw.tbd ? true : null, onclick: () => ctx.openTeam(e.league, x.id, x) }, [sideLogo({ ...raw, ...x, logo: x.logo || raw.logo }, e.league, 'lg'), homeName(el('strong', { text: raw.short || x.short || x.name }), e, raw)]),
+        el('button', { class: 'mh-team', type: 'button', disabled: !hasTeamPage(e.league) || x.guest || raw.guest || raw.tbd ? true : null, onclick: () => ctx.openTeam(e.league, x.id, x) }, [sideLogo({ ...raw, ...x, logo: x.logo || raw.logo }, e.league, 'lg'), homeName(el('strong', {}, raw.tbd ? sideWords(raw) : [document.createTextNode(raw.short || x.short || x.name)]), e, raw)]),
         rec(x, raw) ? el('small', { text: rec(x, raw) }) : x.guest || raw.guest ? el('small', { text: GUEST_FROM[raw.en || raw.name]?.[L() === 'en' ? 1 : 0] || (L() === 'en' ? 'Guest club' : '表演賽客隊') }) : null,
         // (Its line held from the first paint, the summary not read yet: the header never grows under the reader.)
         tosLine ? bugLine(x) : null,
@@ -2377,7 +2377,7 @@ export const groupShort = name => {
 };
 const placeCell = (p, grouped) => [T('placeN', { n: p.pos }), grouped && p.group ? groupShort(p.group) : ''];
 const cmpValue = v => (Array.isArray(v) ? el('strong', { class: 'cmp-val' }, [el('span', { class: 'num', text: v[0] }), v[1] ? el('small', { text: v[1] }) : null]) : el('strong', { class: 'cmp-val num', text: v }));
-const cmpTeam = (s, cls, league) => teamTap(s, league, `cmp-team ${cls}`, [sideLogo(s, league, 'sm'), el('span', { text: s.short || s.name })]);
+const cmpTeam = (s, cls, league) => teamTap(s, league, `cmp-team ${cls}`, [sideLogo(s, league, 'sm'), el('span', {}, sideWords(s))]);
 // (勝和敗 in Chinese, as on the team card.)
 const formPills = games => el('div', { class: 'form-pills' }, games.slice(-5).map(g => el('span', { class: `pill ${g.result}`, title: `${g.opp} ${g.score}`, text: L() === 'en' ? g.result : { W: '勝', D: '和', L: '敗' }[g.result] || g.result })));
 
