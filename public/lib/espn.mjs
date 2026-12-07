@@ -20,7 +20,7 @@ import { CORE_LINEUPS, coreRosterUrl, coreStarters, withRoster, mlbLineupsUrl, m
 import { LEAGUES } from './leagues.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
-import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
+import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { teamStatsUrl, parseTeamStats, parseFotmobTeamStats, parseFotmobTeamList, teamRanks } from './teamstats.mjs';
 import { asiaMonth, asiaMonthOf, CATALOG, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '#kit/catalog.mjs';
@@ -2487,7 +2487,9 @@ export async function teamLeaders(league, id, side = {}) {
     const club = page && fotmobTeamOf(page.teams, side, sideWords(side));
     const own = club && (await getJson(fotmobTeamUrl(club.id), { ttl: LEADERS_TTL }).then(d => parseFotmobPage(d, { team: true })).catch(() => null));
     if (own) return own;
-    return teamFromLeague(await espnLeagueLeaders(l).catch(() => null), id);
+    // (FotMob refused, 401 since 2026-12: the team's own squad, every scorer in it; the league's top lists if that fails too.)
+    const squad = await getJson(`${SITE}/${l.espn}/teams/${encodeURIComponent(id)}/roster`, { ttl: LEADERS_TTL, trim: 'espn-roster' }).then(teamFromRoster).catch(() => null);
+    return squad || teamFromLeague(await espnLeagueLeaders(l).catch(() => null), id);
   }
   return parseTeamAthletes(await athletePages(l), l.sport, league, id);
 }

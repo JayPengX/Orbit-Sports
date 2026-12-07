@@ -294,6 +294,32 @@ export function teamFromLeague(league, teamId) {
   const stats = league.stats.map(s => ({ ...s, list: s.list.filter(x => x.team === String(teamId)).slice(0, 3) })).filter(s => s.list.length);
   return stats.length ? { season: league.season, stats } : null;
 }
+// A football team's from its own squad's season numbers (ESPN's roster for
+// the competition, the proxy's trim: espn-roster), when FotMob won't answer:
+// every one of its scorers, where the league's lists above hold only the
+// league's top few (Arsenal had no scorer in the Champions League's, so its
+// 本季數據領先 showed 助攻 alone; Jay 2026-12-07). Same shape as teamFromLeague.
+const ROSTER_SOCCER = { goalsLeaders: 'totalGoals', assistsLeaders: 'goalAssists' };
+export function teamFromRoster(data) {
+  const people = (data?.athletes || []).flatMap(x => (Array.isArray(x?.items) ? x.items : [x])).filter(a => a?.id);
+  const num = (a, name) => {
+    for (const c of a.statistics?.splits?.categories || []) for (const x of c.stats || []) if (x.name === name && Number.isFinite(Number(x.value))) return Number(x.value);
+    return null;
+  };
+  const stats = ESPN_SOCCER.map(([key, zh, en]) => {
+    const list = people
+      .map(a => ({ a, v: num(a, ROSTER_SOCCER[key]) }))
+      .filter(x => x.v > 0)
+      .sort((x, y) => y.v - x.v)
+      .slice(0, 3)
+      .map(({ a, v }) => ({ ...person(a), team: String(data.team?.id ?? ''), value: statText('n', v), games: num(a, 'appearances') }));
+    return list.length ? { key, zh, en, list } : null;
+  }).filter(Boolean);
+  return stats.length ? { season: seasonOf(data), stats } : null;
+}
+// One stat whichever source named it (FotMob's goals, ESPN's goalsLeaders),
+// so two teams read from the two still line up row by row.
+export const statKind = key => FRESH[key] || key;
 
 // ---- F1: the season's races counted (Jolpica) -------------------------------------
 //
