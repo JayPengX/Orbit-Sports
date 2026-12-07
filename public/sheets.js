@@ -32,7 +32,7 @@ import { h2hPieces, PIECE_EACH } from './lib/meetings.mjs';
 import { lapRate, readCar, stepCar, spread, behindLeader, placeTags } from './lib/carpace.mjs';
 import { fold, surname, esc, scoreName } from './lib/text.mjs';
 import { hoopsSeason, fig } from './lib/hoops.mjs';
-import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
+import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
 import { hasLeaders, playerRanks, freshSeasonRow } from './lib/leaders.mjs';
@@ -4051,8 +4051,10 @@ const teamShort = name => (/^[A-Za-z]+( [A-Za-z]+)+$/.test(name) ? name.split(' 
 function stewardPills(x) {
   if (!x) return [];
   const en = L() === 'en';
-  const pen = k => (/^\d+s$/.test(k) ? (en ? `+${parseInt(k)}s` : `+${parseInt(k)} 秒`) : k === 'DT' ? (en ? 'Drive-through' : '穿越罰') : en ? `Stop-go${k.slice(2) ? ` ${k.slice(2)}s` : ''}` : `停站罰${k.slice(2) ? ` ${k.slice(2)} 秒` : ''}`);
-  return [...x.pen.map(k => el('small', { class: 'f1-pill bad num', text: pen(k) })), x.probe ? el('small', { class: 'f1-pill warn', text: en ? 'Under investigation' : '調查中' }) : null];
+  // (Said as what it is, Jay 12-06: 「+5 秒」 beside 「調查中」 read as one thing or two? A penalty
+  // given, and, with one, a second incident still looked at.)
+  const pen = k => (/^\d+s$/.test(k) ? (en ? `${parseInt(k)}s penalty` : `罰 ${parseInt(k)} 秒`) : k === 'DT' ? (en ? 'Drive-through' : '穿越罰') : en ? `Stop-go${k.slice(2) ? ` ${k.slice(2)}s` : ''}` : `停站罰${k.slice(2) ? ` ${k.slice(2)} 秒` : ''}`);
+  return [...x.pen.map(k => el('small', { class: 'f1-pill bad num', text: pen(k) })), x.probe ? el('small', { class: 'f1-pill warn', text: x.pen.length ? (en ? 'Another under review' : '另案調查中') : en ? 'Under investigation' : '調查中' }) : null];
 }
 // Each car's team as any session has named it (a stand-in the season's list doesn't know:
 // Rafael Câmara in Haas's car, Jay 2026-11-09, read a grey dot and no team under ESPN's list).
@@ -4095,10 +4097,16 @@ function f1Row({ pos, posText = '', posOut = false, full, team, field, main = ''
   // name only when there's one (in the pits, a penalty, an investigation).
   if (tower) {
     const pills = (tower.pills || []).filter(Boolean);
+    const stewards = (tower.stewards || []).filter(Boolean);
     const row = el('li', { class: `tower${ctx.isFollowed('f1', c.id) ? ' mine' : ''}${cls ? ` ${cls}` : ''}` }, [
       el('span', { class: `pos num${posOut ? ' out' : ''}`, text: posText || String(pos) }),
       c.id ? el('button', { class: 'face-btn', type: 'button', 'aria-label': f1Shown(full), onclick: () => ctx.openPlayer('f1', c.id, c) }, [personPic(c, 'f1', 'xs round')]) : personPic(c, 'f1', 'xs round'),
-      el('span', { class: 'f1-who' }, [fitName(personName('f1', who), who.name, f1Sur({ name: full })), pills.length ? el('span', { class: 'f1-sub' }, pills) : null]),
+      // (The stewards' tags on a line under the name, never beside it: Jay 12-06, 「+5 秒」 and
+      // 「調查中」 covered the name. Rare, so the odd row taller; 進站 stays beside it.)
+      el('span', { class: 'f1-who' }, [
+        el('span', { class: 'tw-name' }, [fitName(personName('f1', who), who.name, f1Sur({ name: full })), pills.length ? el('span', { class: 'f1-sub' }, pills) : null]),
+        stewards.length ? el('span', { class: 'f1-sub tw-stewards' }, stewards) : null
+      ]),
       el('span', { class: 'tw-tyre' }, (tower.tyre || []).filter(Boolean)),
       el('span', { class: 'f1-res' }, [el('span', { class: 'num f1-main tw-a', text: main }), el('span', { class: 'num f1-main tw-b', text: tower.alt ?? main })])
     ]);
@@ -4320,7 +4328,7 @@ function f1LiveBoard(b, ss, { order: orderOnly = false } = {}) {
       cls: `${cut && c.pos > cut && !c.out ? 'drop' : ''}${c.out || c.retired || c.stopped ? ' gone' : ''}`.trim(),
       // Qualifying and practice: the best lap (of this part), the gap to the top under it; a race: the gap, the car ahead's interval under it.
       // (A car out: the laps it ran, not the laps it's down: "55L" read as still running, long after it stopped.)
-      main: timed ? c.best || '—' : i === 0 ? (over ? (en ? 'Winner' : '冠軍') : en ? 'Leader' : '領先') : race && (c.retired || c.stopped) ? (c.laps ? (en ? `${c.laps} laps` : `${c.laps} 圈`) : en ? 'DNS' : '未起跑') : held ? '' : c.gap,
+      main: timed ? c.best || '—' : i === 0 ? (over ? (en ? 'Winner' : '冠軍') : en ? 'Leader' : '領先') : race && (c.retired || c.stopped) ? outLaps(c, en) : held ? '' : c.gap,
       // Under the name: the tyre and its age, in the pits or out; on the right under the gap: the car ahead (a race), the gap (qualifying, practice); over, the laps run.
       // (A race, on and over: the places from the grid by the name, as the official results have them; over, the points it took under the gap.)
       // (A race over: the official results' own row, whichever came first: the places gained, the fastest lap, the points.)
@@ -4329,7 +4337,7 @@ function f1LiveBoard(b, ss, { order: orderOnly = false } = {}) {
           ? [gainOf(c), c.no === fastestNo ? el('small', { class: 'f1-pill fl', text: en ? 'Fastest' : '最快圈' }) : null, c.retired || c.stopped ? el('small', { class: 'f1-pill bad', text: en ? 'Out' : '退賽' }) : null]
           : [c.laps ? el('small', { class: 'num f1-laps', text: `${c.laps}${en ? ' laps' : ' 圈'}` }) : null, c.retired || c.stopped ? el('small', { class: 'f1-pill bad', text: en ? 'Out' : '退賽' }) : null, ss.abbr === 'Race' ? null : dropPill(c.no)]
         : [tyre ? el('span', { class: 'f1-tyre' }, [tyreIcon(c.tyre), c.tyreLaps ? el('small', { class: 'num', text: `${c.tyreLaps}${en ? ' laps' : ' 圈'}` }) : null]) : null, gainOf(c), state ? el('small', { class: `f1-pill${c.inPit || c.pitOut ? '' : ' bad'}`, text: state }) : null, ...stewardPills(b.stewards?.[c.no])],
-      tower: over ? null : { alt: timed ? (i > 0 && c.gap ? c.gap : '') : i === 0 ? (en ? 'Leader' : '領先') : race && (c.retired || c.stopped) ? (c.laps ? (en ? `${c.laps} laps` : `${c.laps} 圈`) : en ? 'DNS' : '未起跑') : held ? '' : c.interval || c.gap, tyre: [gainOf(c), tyre ? el('span', { class: 'f1-tyre' }, [tyreIcon(c.tyre), el('small', { class: 'num', text: c.tyreLaps ? String(c.tyreLaps) : '' })]) : null], pills: [state ? el('small', { class: `f1-pill${c.inPit || c.pitOut ? '' : ' bad'}`, text: state }) : null, race ? null : dropPill(c.no), ...stewardPills(b.stewards?.[c.no])] },
+      tower: over ? null : { alt: timed ? (i > 0 && c.gap ? c.gap : '') : i === 0 ? (en ? 'Leader' : '領先') : race && (c.retired || c.stopped) ? outLaps(c, en) : held ? '' : c.interval || c.gap, tyre: [gainOf(c), tyre ? el('span', { class: 'f1-tyre' }, [tyreIcon(c.tyre), el('small', { class: 'num', text: c.tyreLaps ? String(c.tyreLaps) : '' })]) : null], pills: [state ? el('small', { class: `f1-pill${c.inPit || c.pitOut ? '' : ' bad'}`, text: state }) : null, race ? null : dropPill(c.no)], stewards: stewardPills(b.stewards?.[c.no]) },
       aside: over
         ? race ? (pointsFor(ss.abbr, c.pos, c.retired || c.stopped) ? (en ? `${pointsFor(ss.abbr, c.pos)} pts` : `${pointsFor(ss.abbr, c.pos)} 分`) : null) : timed && i > 0 && c.gap ? c.gap : null
         : timed ? (i > 0 && c.gap ? c.gap : null) : !held && i > 0 && c.interval && c.interval !== c.gap ? `${en ? 'int ' : '前車 '}${c.interval}` : null
