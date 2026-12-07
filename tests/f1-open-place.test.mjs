@@ -28,3 +28,20 @@ test('the last race: the holder ahead on points keeps it by finishing ahead; lev
   assert.deepEqual(lastRaceFight([427, 300, 282, 275, 274], { place: 3, rows: [2, 3, 4] }), { lead: 2, chasers: [3, 4], level: false });
   assert.equal(lastRaceFight([800, 600, 456, 456], { place: 3, rows: [2, 3] }).level, true);
 });
+
+// Jay 12-06, the last race on: the title settled before it, the card stayed on the champion. The
+// place still open is read from the table before the race, its rows as the race stands.
+test('live: the open place from before the race, its rows in the order as it stands', async () => {
+  const { openPlaceNow } = await import('../public/lib/f1.mjs');
+  const before = [427, 316, 282, 275, 274, 256];
+  const keys = ['ant', 'ver', 'rus', 'ham', 'nor', 'lec'];
+  // As it stands: Norris third on the road, Hamilton out.
+  const now = ['ant', 'ver', 'nor', 'rus', 'lec', 'ham'];
+  assert.deepEqual(openPlaceNow(before, keys, now, { races: 1, sprints: 0 }), { place: 3, rows: [2, 3, 5] });
+  // (No race left after this one, read the old way: nothing open, the card on the champion.)
+  assert.equal(openPlace(before, { races: 0, sprints: 0 }), null);
+  const { readFileSync } = await import('node:fs');
+  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
+  assert.ok(sheets.includes('const left = pre.left;'));
+  assert.ok(!sheets.includes('const left = live ? null : d.left;'));
+});

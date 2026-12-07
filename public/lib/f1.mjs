@@ -800,6 +800,15 @@ export function openPlace(pts, left, team = false) {
   }
   return null;
 }
+// The same open place read during a race (Jay 12-06: the title settled, live, the card stayed on the
+// champion): who can take it from the table before the race (`before`: points; its weekends left
+// with this one), those rows found in the table as it stands (`keysNow`, by `keysBefore`), in its order.
+export function openPlaceNow(before, keysBefore, keysNow, left, team = false) {
+  const f = openPlace(before, left, team);
+  if (!f) return null;
+  const keys = new Set(f.rows.map(j => keysBefore[j]));
+  return { place: f.place, rows: keysNow.flatMap((k, j) => (keys.has(k) ? [j] : [])) };
+}
 // The last race decides it: the worst finish that still keeps the place's holder there whatever the
 // others do (their best is a win), 0 when none does. (Level on points goes to the count-back: not
 // counted on, so a tie needs a point more.)
