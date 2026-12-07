@@ -53,6 +53,11 @@ export function backDay(at, local = ms => new Date(ms + 8 * 3_600_000).toISOStri
   return Number.isFinite(ms) ? local(ms) : '';
 }
 
+// The report says what that day holds (出賽存疑 against whom) on the day he's due back:
+// that line, not a 回歸 beside it that reads the other way (Jay 12-03: 明天回歸 over
+// 明天 對鵜鶘 出賽存疑). day: backDay's; facts: injuryFacts'.
+export const backSaidBetter = (day, facts = []) => Boolean(day) && facts.some(f => f.day === day);
+
 // The note in sentences, each without who reported it.
 export function sentences(note) {
   const parts = [];
