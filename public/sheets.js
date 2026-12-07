@@ -7349,8 +7349,10 @@ function momentGlyph(icon) {
 // over the table: 即時排名); only where the table is looked at, never for a race.
 export function tableNow(groups, league, recent = [], { live = false } = {}) {
   const sport = LEAGUES[league]?.sport;
-  return liveTable(groups, sport === 'racing' ? settleScoring(recent) : recent, sport, { league, teamOf: side => f1Driver(side.en || side.name).team, live: live && sport !== 'racing' });
+  return liveTable(groups, sport === 'racing' ? settleScoring(recent) : recent, sport, { league, teamOf: side => f1Driver(side.en || side.name).team, live, orderOf: live && sport === 'racing' ? raceOrderNow : null });
 }
+// A race or sprint on now, its cars as F1's timing has them (the poll's feed), [{ name, team, pos, out }].
+const raceOrderNow = (e, x) => keptTiming(x.abbr, x.start)?.cars?.filter(c => c.pos < 99).map(c => ({ name: c.name, team: c.team, pos: c.pos, out: c.retired || c.stopped })) || null;
 function freshStandings(league) {
   return standings(league).then(g => (g?.length ? tableNow(g, league, ctx.recentOf?.(league) || []) : g));
 }
@@ -8502,7 +8504,7 @@ function raceBlock(race, g, league, many, asIs = false) {
 // (`liveNote: false`: the tables' one note said over them all, not over each: the NBA Cup's eight;
 // `legend: false` its key said once too; `quiet`: a side playing now its score small and plain, no red
 // pill (Jay 2026-11-14, the cup card "too messy"); `scoreOf(row)`: false for a row whose score not to show.)
-export const liveTableNote = () => el('p', { class: 'live-table-note' }, [el('i', { class: 'live-dot', 'aria-hidden': 'true' }), document.createTextNode(L() === 'en' ? 'Live: games on count as they stand' : '即時排名：進行中的比賽依目前比分計算')]);
+export const liveTableNote = (race = '') => el('p', { class: 'live-table-note' }, [el('i', { class: 'live-dot', 'aria-hidden': 'true' }), document.createTextNode(race ? (L() === 'en' ? `Live: the ${race === 'SR' ? 'sprint' : 'race'}'s points as the cars run` : `即時排名：${race === 'SR' ? '衝刺賽' : '正賽'}依目前名次計分`) : L() === 'en' ? 'Live: games on count as they stand' : '即時排名：進行中的比賽依目前比分計算')]);
 // (`liveFirst`: a competition of many groups, the Nations League's or the NBA Cup's: the
 // groups with a game on go first, a game page's own group above them; Jay 2026-11-14 "move live one up".)
 export const liveGroupsFirst = (league, groups) => groups.length > 2 && Boolean(LEAGUES[league]?.cup);
@@ -8535,7 +8537,7 @@ export function standingsTables(groups, league, { mark = [], top = 0, compact = 
       const onNow = g.rows.filter(r => r.live).length / 2;
       return el('div', { class: 'q-card pad fx-card' }, [
         g.name ? el('p', { class: 'mini-h', text: g.name }) : null,
-        onNow && liveNote ? liveTableNote() : null,
+        onNow && liveNote ? liveTableNote(g.rows.find(r => r.live?.race)?.live.race) : null,
         raceBlock(race, g, league, many),
         el('div', { class: 'table-wrap' }, [
           el('table', { class: `data standings${compact ? ' compact' : ''}` }, [
@@ -8548,7 +8550,9 @@ export function standingsTables(groups, league, { mark = [], top = 0, compact = 
                 const name = [el('span', { class: 'nm-full' }, [playerName(r.full || r.name, 'full', r.name)]), el('span', { class: 'nm-short', text: r.short || r.name })];
                 const rowCls = [ctx.isFollowed(league, r.id) ? 'mine' : mark.includes(r.id) ? 'marked' : '', out.has(r.id) && !settled.has(r.id) ? 'out' : '', r.live ? 'live' : ''].filter(Boolean).join(' ');
                 // A side playing now: its score as it stands beside its name; up or down from the table at kick-off by its place.
-                const now = r.live && (!scoreOf || scoreOf(r)) ? el('small', { class: `num live-score${quiet ? ' quiet' : ''} ${r.live.for > r.live.against ? 'ahead' : r.live.for < r.live.against ? 'behind' : 'level'}`, text: `${r.live.for}-${r.live.against}` }) : null;
+                // (A race on: a driver's place now, a team's points from it; Jay 12-06.)
+                const raceNow = r.live?.race ? (r.live.pos != null ? (r.live.pos ? `P${r.live.pos}` : L() === 'en' ? 'Out' : '退賽') : `+${r.live.add}`) : '';
+                const now = r.live && (!scoreOf || scoreOf(r)) ? el('small', { class: `num live-score${quiet || (r.live.race && !r.live.add) ? ' quiet' : ''} ${r.live.race ? (r.live.add ? 'ahead' : 'level') : r.live.for > r.live.against ? 'ahead' : r.live.for < r.live.against ? 'behind' : 'level'}`, text: raceNow || `${r.live.for}-${r.live.against}` }) : null;
                 const move = r.moved ? el('small', { class: `moved ${r.moved > 0 ? 'up' : 'down'}`, 'aria-label': String(r.moved), text: r.moved > 0 ? '▲' : '▼' }) : null;
                 return el('tr', { class: rowCls }, [
                   el('td', { class: 'left num rank-cell', style: r.color ? `box-shadow: inset 3px 0 0 ${r.color}` : null }, [String(i + 1), move, settled.has(r.id) && !r.live ? glyph('lock', 'rank-lock') : null]),
