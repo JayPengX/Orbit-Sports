@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
+import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, squadLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -1569,7 +1569,9 @@ function leagueDays(league, then) {
     const read = LEAGUES[league].espn ? packJson(`sports/${league}/days.json`, { ttl: 12 * 3_600_000 }).then(d => d?.days || []) : own();
     read
       .then(list => {
-        if (!list.length) return seasonDays.delete(league);
+        // (CPBL's own months read with no game in them: none near, never unknown. Taken as unread, a
+        // season's bounds alone said it, in season all winter once they reached the new year's.)
+        if (!list.length && LEAGUES[league].espn) return seasonDays.delete(league);
         seasonDays.set(league, new Set(list));
         then?.();
       })
@@ -1602,8 +1604,8 @@ const seasonKept = (() => {
 })();
 function seasonOf(k) {
   const days = leagueDays(k, redrawForSeason);
-  // Its days unread (CPBL's December month, no list): its season's bounds say it (Jay 11-30: 中華職棒
-  // over since November, near the top of 賽事 as if on).
+  // Its days unread: its season's bounds say it (Jay 11-30: 中華職棒 over since November, near the
+  // top of 賽事 as if on).
   if (!days) {
     const b = leagueBounds(k);
     if (b && today() > b.to) return 'over';
@@ -5089,7 +5091,15 @@ function playersOf(league) {
     // screen: forgetting it at once had the redraw read it again, a spinner
     // flickering for ever on F1's, 2026-10-27.)
     leagueLeaders(league)
-      .then(d => (leaders.set(league, d), retries.done(key)))
+      .then(d => {
+        leaders.set(league, d);
+        retries.done(key);
+        // (Football's without FotMob, ESPN's two lists: the squads' others added once read.)
+        if (d && LEAGUES[league].sport === 'soccer' && !d.teams?.length)
+          squadLeaders(league)
+            .then(more => more.length && leaders.get(league) === d && (leaders.set(league, { ...d, stats: [...d.stats, ...more] }), shown() && renderScores()))
+            .catch(() => {});
+      })
       .catch(() => (leaders.set(league, FAILED), retryLater(key, true, () => (leaders.delete(league), shown() && renderScores()), shown)))
       .then(() => shown() && renderScores());
   }
@@ -5166,7 +5176,7 @@ function tableOf(league) {
   const { picture, divisions } = seedPicture(now, league, locale);
   // 奪冠機率 (Polymarket's) over the table: the few with a chance, its shape held while read.
   const f = futuresOf(league);
-  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league) : null;
+  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final }) : null;
   return el('div', {}, [
     odds,
     S.standingsTables([...picture, ...divisions], league, { races: [...picture.map(() => null), ...races], many: sport !== 'racing' && now.length > 1 }),

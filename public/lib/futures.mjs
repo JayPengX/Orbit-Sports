@@ -15,6 +15,8 @@
 export const GAMMA_SEARCH = 'https://gamma-api.polymarket.com/public-search';
 export const FUTURES_TRIM = 'polymarket-futures';
 const boot = (q, re) => ['boot', '金靴', 'Top scorer', q, re];
+// `final`: its title is won in the play-offs (總冠軍), not by the table's top (奪冠: a league's first
+// place is another thing there, MLS's Supporters' Shield; Jay 12-07).
 export const FUTURES = {
   epl: { title: ['EPL Champion', /^EPL: \d{4} Champion$/], awards: [boot('Premier League Top Goalscorer', /^English Premier League: Top Goalscorer \d{4}-\d{2}$/)] },
   laliga: { title: ['LaLiga Champion', /^LALIGA: \d{4} Champion$/i], awards: [boot('LaLiga Top Goalscorer', /^LaLiga: Top Goalscorer \d{4}-\d{2}$/i)] },
@@ -24,16 +26,17 @@ export const FUTURES = {
   ucl: { title: ['Champions League Champion', /^UEFA Champions League: \d{4} Champion$/], awards: [boot('Champions League Top Scorer', /^UEFA Champions League: Top Scorer \d{4}-\d{2}$/)] },
   uel: { title: ['Europa League Champion', /^UEFA Europa League: \d{4} Champion$/], awards: [] },
   uecl: { title: ['Conference League Champion', /^UEFA Conference League: \d{4} Champion$/], awards: [] },
-  mls: { title: ['MLS Cup Winner', /^MLS Cup Winner \d{4}$/], awards: [] },
+  mls: { title: ['MLS Cup Winner', /^MLS Cup Winner \d{4}$/], final: true, awards: [] },
   nba: {
     title: ['NBA Champion', /^NBA: \d{4} Champion$/],
+    final: true,
     awards: [
       ['mvp', 'MVP', 'MVP', 'NBA MVP', /^NBA: \d{4}-\d{2} MVP$/],
       ['roy', '新人王', 'Rookie of the Year', 'NBA Rookie of the Year', /^NBA: \d{4}-\d{2} Rookie of the Year$/]
     ]
   },
-  mlb: { title: ['World Series Champion', /^MLB World Series Champion \d{4}$/], awards: [] },
-  nfl: { title: ['Pro Football Champion', /^Pro Football: \d{4} Champion$/], awards: [['mvp', 'MVP', 'MVP', 'Pro Football MVP', /^Pro Football: \d{4} MVP Winner$/]] }
+  mlb: { title: ['World Series Champion', /^MLB World Series Champion \d{4}$/], final: true, awards: [] },
+  nfl: { title: ['Pro Football Champion', /^Pro Football: \d{4} Champion$/], final: true, awards: [['mvp', 'MVP', 'MVP', 'Pro Football MVP', /^Pro Football: \d{4} MVP Winner$/]] }
 };
 export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&events_status=active&limit_per_type=6`;
 
