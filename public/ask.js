@@ -18,6 +18,8 @@ export function openAsk(src) {
   const STARTERS = [W(en, '我的球隊排第幾？', 'Where are my teams in the table?'), W(en, '我的球隊下一場什麼時候？', 'When do my teams play next?'), W(en, '最近打得怎麼樣？', 'How did my teams do last time?'), W(en, '今天有什麼比賽？', 'What’s on today?')];
   const talk = h('div', { class: 'sp-ask-talk', 'aria-live': 'polite' });
   let open = true;
+  // (The chat's turns, sent with each follow-up: 「那上一場呢？」 reads with what came before. The kit's, a week's fallback.)
+  const thread = kitAI.aiThread?.();
   const bar = kitAI.aiBar({ placeholder: W(en, '問你的球隊…', 'Ask about your teams…'), label: W(en, '問比賽', 'Ask about your teams'), max: 200, onSend: q => go(q) });
   const starters = h('div', { class: 'q-ai-chips sp-ask-starters' }, STARTERS.map(q => h('button', { class: 'q-chip', type: 'button', text: q, onclick: () => go(q) })));
   const hint = h('p', { class: 'sp-ask-hint', text: W(en, '名次、賽程、比分都是 App 讀到的，AI 只挑出回答的表、說一句話。', 'Places, games and scores are what the app read; AI only picks the tables that answer and says one line.') });
@@ -98,9 +100,10 @@ export function openAsk(src) {
       const now = Date.now();
       const standings = await src.standings().catch(() => ({}));
       const tables = askTables({ teams: src.teams(), standings, today: src.today(), now, en, nameOf: src.nameOf });
-      const r = globalThis.ORBIT_TEST?.flags?.aiCap ? { error: 'cap' } : Object.keys(tables).length ? await kitAI.aiCall('sports-ask', { question: q, facts: askFacts(tables, { en, now }), lang: en ? 'en' : 'zh' }) : { error: 'none' };
+      const r = globalThis.ORBIT_TEST?.flags?.aiCap ? { error: 'cap' } : Object.keys(tables).length ? await kitAI.aiCall('sports-ask', { question: q, facts: askFacts(tables, { en, now }), lang: en ? 'en' : 'zh', ...(thread ? { history: thread.history() } : {}) }) : { error: 'none' };
       if (!open) return;
       const line = r.out?.line;
+      if (line) thread?.add(q, line);
       const shown = (r.out?.show || []).map(id => tables[id]).filter(Boolean);
       const says = r.error === 'none' ? W(en, '先追蹤幾支球隊或聯賽，才有東西可以問。', 'Follow a few teams or leagues first, then ask.') : r.error ? kitAI.aiSays(r.error, r.left) : W(en, '你追蹤的球隊裡看不出這個，換個問法試試。', 'Your teams don’t say. Try asking another way.');
       const a = line ? answerOf(line, shown, r.out?.mark || []) : h('p', { class: 'sp-ask-hint sp-ask-err', text: says });
