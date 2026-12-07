@@ -66,6 +66,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - F1 qualifying break counted down to the next part's start; a session just over shows the feed's final order at once — `public/lib/f1.mjs`, `public/sheets.js`: `nextStartAt`, `liveTiming(ss.abbr, ss.start)`
 - F1 race chart: climbs through the field and numbered moments — `public/lib/f1.mjs`, `public/lib/moments.mjs`, `public/sheets.js`: `placeClimbs`, `'climb'`, `rc-pin`
 - F1 title fight live during a race — `public/sheets.js`: `fight-live`, `現在結束`
+- F1 排名 live during a race or sprint: points by the running order, each driver's place now on their row — `public/lib/title.mjs`, `public/sheets.js`: `raceOrderNow`, `sameDriver`
 - F1 driver comparison under a red flag: no gap, no closing rate — `public/sheets.js`: `const held = race && !over`
 - F1 過程: the race lap by lap, and each driver's own — `public/lib/f1story.mjs`, `public/sheets.js`: `raceStory`, `f1RaceStory`, `story-pick`
 - An F1 driver's page: season strip, 本季走勢 chart, next weekend card, 隊友對比 bars, a row a race — `public/sheets.js`, `public/lib/f1driver.mjs`: `f1Strip`, `f1FormCard`, `f1MateCard`, `f1RunRows`, `seasonRuns`, `mateDuel`

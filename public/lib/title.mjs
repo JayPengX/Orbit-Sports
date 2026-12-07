@@ -61,8 +61,8 @@ const recordGames = rec => (/^\d+(-\d+)+$/.test(String(rec || '').trim()) ? Stri
 // re-ordered, their rows marked `fresh` ('post': a final not yet in the
 // official table); `.fresh` on the array: how many games were added.
 export const ON_NOW = e => e.status?.state === 'in' && !e.status.void && !e.status.delayed && !/suspend|postpone|delay/i.test(`${e.status.detail || ''} ${e.status.short || ''}`);
-export function liveTable(groups, events, sport, { teamOf = null, league = '', live = false } = {}) {
-  if (sport === 'racing') return liveRacing(groups, events, teamOf);
+export function liveTable(groups, events, sport, { teamOf = null, league = '', live = false, orderOf = null } = {}) {
+  if (sport === 'racing') return liveRacing(groups, events, teamOf, live ? orderOf : null);
   if (!groups?.length || !['soccer', 'baseball', 'basketball'].includes(sport)) return groups;
   // Only what the table counts: finals of the regular season (not pre-season,
   // the play-ins, play-offs or an all-star game).
@@ -419,7 +419,7 @@ export function roundCounted(group, name, abbr, sprintWeekend = false) {
   const counted = group.rows.some(r => /\d/.test(String(r.stats?.[col] ?? '')));
   return abbr === 'Race' && sprintWeekend ? sum > SPRINT_TOTAL : counted;
 }
-function liveRacing(groups, events, teamOf) {
+function liveRacing(groups, events, teamOf, orderOf = null) {
   if (!groups?.length) return groups;
   const out = groups.map(g => ({ ...g, rows: g.rows.map(r => ({ ...r, stats: { ...r.stats } })) }));
   const weekends = new Map();
@@ -454,10 +454,53 @@ function liveRacing(groups, events, teamOf) {
     }
     if (added) fresh++;
   }
+  // A race or sprint on now (`orderOf(weekend, session)`: its cars in order, [{ name, team, pos, out }]),
+  // its points as the cars run, marked on their rows with their place and move (Jay 12-06: "live
+  // leaderboard for F1 like those in NBA and soccer"; the standings stood still through a race).
+  let on = 0;
+  for (const e of orderOf ? weekends.values() : []) {
+    for (const x of e.sessions.filter(y => POINTS[y.abbr] && y.status?.state === 'in')) {
+      const cars = orderOf(e, x);
+      if (!cars?.length) continue;
+      on++;
+      for (const g of out) {
+        const team = !g.rows.some(r => r.athlete);
+        g.rows.forEach((r, i) => (r.was = i));
+        const byTeam = new Map();
+        for (const c of cars) {
+          const pts = c.out ? 0 : POINTS[x.abbr][c.pos - 1] || 0;
+          const r = team ? g.rows.find(r => teamOf && sameTeam(c.team || teamOf({ name: c.name }) || '', r)) : g.rows.find(r => sameDriver(c.name, r));
+          if (!r) continue;
+          if (team) byTeam.set(r, (byTeam.get(r) || 0) + pts);
+          else {
+            r.stats.PTS = String(num(r.stats.PTS) + pts);
+            r.live = { pos: c.out ? 0 : c.pos, add: pts, race: x.abbr };
+          }
+        }
+        for (const [r, pts] of byTeam) {
+          r.stats.PTS = String(num(r.stats.PTS) + pts);
+          r.live = { add: pts, race: x.abbr };
+        }
+        g.rows.sort((a, b) => num(b.stats.PTS) - num(a.stats.PTS) || a.was - b.was);
+        const top = num(g.rows[0].stats.PTS);
+        g.rows.forEach((r, i) => ((r.stats.GAP = i === 0 ? '-' : String(top - num(r.stats.PTS))), r.stats.RK != null && (r.stats.RK = String(i + 1)), (r.moved = r.was - i), delete r.was));
+      }
+    }
+  }
+  out.live = on;
   out.fresh = fresh;
   out.year = groups.year;
   return out;
 }
+// A driver's row by the car's name ("Andrea Kimi Antonelli" to ESPN's "Kimi Antonelli"): the whole
+// name, else the family name.
+const sameDriver = (name, r) => {
+  const [a, b] = [plain(name), plain(r.en || r.name)];
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const last = s => plain(String(s).split(' ').filter(w => !/^(jr|sr)\.?$/i.test(w)).at(-1));
+  return last(name) === last(r.en || r.name);
+};
 const plain = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
 const sameTeam = (name, r) => {
   const [a, b] = [plain(name), plain(r.en || r.name)];

@@ -5097,7 +5097,8 @@ function tableOf(league) {
   // counted as it stands (納什維爾 0:0 in the first half, a draw) made the
   // "next game" the one after it, and a win tonight that settles it went
   // unsaid. The game on is the next one, said as this one (raceBlock).
-  const settledNow = sport === 'racing' ? now : S.tableNow(groups, league, recent.filter(e => e.status?.state !== 'in'));
+  // (F1: the races over in, the one on not: its title fight is said as of the last flag.)
+  const settledNow = sport === 'racing' ? S.tableNow(groups, league, recent) : S.tableNow(groups, league, recent.filter(e => e.status?.state !== 'in'));
   const races = settledNow.map(g => standingsRace(g, sport, { total: SEASON_GAMES[league] || null, left: racesLeft(league), team: sport === 'racing' && !g.rows.some(r => r.athlete) }));
   // A league by division (MLB's): its playoff seeds first, the divisions' rows marked by them.
   const { picture, divisions } = seedPicture(now, league, locale);
@@ -5344,6 +5345,8 @@ async function pollF1Live() {
   f1Live.feed = feed;
   f1Live.key = on.id;
   for (const node of document.querySelectorAll(`[data-f1-brief="${CSS.escape(on.id)}"]`)) fillF1Brief(node, on);
+  // A race or sprint on with 排名 open: its points as the cars run (tableNow's live; Jay 12-06).
+  if ((on.sessionKey === 'Race' || on.sessionKey === 'SR') && state.tab === 'matches' && state.scores.league === 'f1' && state.scores.view === 'table') renderScores();
   // F1's feed says it's started or over (ESPN would minutes later): the day drawn again with it so.
   const fed = e => (e.league === 'f1' && e.sessionKey ? feedStatus(e.sessionKey, e.official || e.start, e.status) : e.status);
   if (fed(on).state !== on.status.state) {
