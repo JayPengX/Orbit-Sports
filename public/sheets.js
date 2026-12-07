@@ -6303,7 +6303,8 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     const ranksOn = espn && !outside && !away && ['basketball', 'baseball', 'soccer'].includes(sport);
     const views = [['overview', W('概況', 'Overview')], ['games', W('賽程', 'Games')]];
     if (leaders || ranksOn) views.push(['stats', W('數據', 'Stats')]);
-    if (espn && !outside) views.push(['roster', W('陣容', 'Roster')]);
+    // (TPBL's from its own site, Core's /tpbl/roster/: Jay 12-06, "better coverage of 陣容".)
+    if ((espn && !outside) || league === 'tpbl') views.push(['roster', W('陣容', 'Roster')]);
     if (place || away?.place) views.push(['table', W('排名', 'Table')]);
     let view = views.some(v => v[0] === tab) ? tab : 'overview';
     let rosterList = null;
