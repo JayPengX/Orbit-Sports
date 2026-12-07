@@ -527,14 +527,21 @@ export async function openMatch(e) {
   // same view only (a tab picked starts where it starts).
   // (The sheet itself is what scrolls, the kit's dialog, not its body: the body's was always 0, nothing
   // was ever put back; Jay 12-01, a live game still went back to the top.)
+  // (Jay 12-03: still moving every few seconds, only once scrolled a bit: the drawing came while the
+  // page was moving and put it back where it had been. Now a redraw waits till the page is still, and
+  // what's at the top of the screen is held where it was, ui.js holdPlace; a view picked starts at its top.)
   const paint = () => {
-    const y = s.dialog.scrollTop;
-    const was = view;
-    paintNow();
-    if (view !== was || y < 40) return;
-    const back = () => s.dialog.scrollTop < y - 40 && (s.dialog.scrollTop = y);
-    back();
-    requestAnimationFrame(back);
+    const draw = () => {
+      const y = s.dialog.scrollTop;
+      const was = view;
+      paintNow();
+      if (view !== was || y < 40) return;
+      // (The part read was drawn anew, not changed: its place by the number, as before.)
+      if (s.dialog.scrollTop < y - 40) s.dialog.scrollTop = y;
+      s.place?.pick();
+    };
+    if (s.place) s.place.stillThen(draw);
+    else draw();
   };
   const paintNow = () => {
     if (data?.kits && Object.keys(data.kits).length) gameKits.set(`${e.league}|${e.id}`, data.kits);
@@ -3868,10 +3875,16 @@ export function openFieldEvent(e) {
     } finally {
       busy = false;
     }
-    const top = s.dialog.scrollTop;
-    s.body.replaceChildren();
-    fillField(s, e);
-    s.dialog.scrollTop = top;
+    // (While the page is still, its place kept: ui.js holdPlace; Jay 12-03, F1's moved under the finger.)
+    const redraw = () => {
+      const top = s.dialog.scrollTop;
+      s.body.replaceChildren();
+      fillField(s, e);
+      s.dialog.scrollTop = top;
+      s.place?.pick();
+    };
+    if (s.place) s.place.stillThen(redraw);
+    else redraw();
   });
   s.dialog.addEventListener('close', () => timer());
 }
