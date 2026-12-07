@@ -34,7 +34,7 @@ import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
 import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionSide } from './lib/playoffs.mjs';
-import { undecided } from './lib/bracket.mjs';
+import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
 import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
@@ -3397,6 +3397,7 @@ const roundDates = r => (!r.dates ? '' : r.dates.by ? (locale === 'en' ? `By ${m
 const SERIES_LEN = { mlb: { RD16: 3, QTR: 5, SEMI: 7, FINAL: 7 }, nba: { RD16: 7, QTR: 7, SEMI: 7, FINAL: 7 }, mls: { 'round-one': 3, 'conf-semis': 1, 'conf-finals': 1, final: 1 }, tpbl: { playin: 3, semis: 5, final: 7 } };
 // (`key`: the bracket's, 'nbacup' for the NBA Cup; its logos and sheets the league's.)
 function playoffView(model, key) {
+  model = withBye(model);
   const league = leagueOfBracket(key);
   const en = locale === 'en';
   const banner =
@@ -3528,6 +3529,8 @@ function playoffView(model, key) {
     }
     const blank = { projected: true, seeds: [], labels: [] };
     if (t?.group) return groupCard(t.group);
+    // (The season's best, straight into the final: its one row and where it goes.)
+    if (t?.bye) return el('div', { class: `br-tie bye${t.projected ? (t.sure ? ' sure' : ' projected') : ''}` }, [sideRow(t.sides[0], t, 0), el('small', { class: 'br-note', text: en ? `Straight to the ${model.rounds.at(-1).title.en}` : `直接晉級${model.rounds.at(-1).title.zh}` })]);
     // An empty row (the play-in's): a card's height, unseen, so the columns line up.
     if (t?.gap) return el('div', { class: `br-tie gap${t.through ? ' through' : ''}`, 'aria-hidden': 'true' }, [sideRow(null, blank, 0), sideRow(null, blank, 1), el('small', { class: 'br-note', text: '·' })]);
     const said = note(t, r);
@@ -3552,7 +3555,8 @@ function playoffView(model, key) {
   if (entry) entry.shown = true;
   // Two rounds or fewer (CPBL's challenge series and Taiwan Series): one
   // under the other, each tie the screen's width (two columns cut its names).
-  const stacked = model.rounds.length <= 2;
+  // (中華職棒's drawn as a bracket all the same: the best's own card beside the series, withBye.)
+  const stacked = model.rounds.length <= 2 && !model.rounds[0].ties.some(t => t?.bye);
   const map = el(
     'div',
     { class: `bracket${stacked ? ' stacked' : ''}${model.rounds.some(r => r.ties.some(t => t?.seeds?.some(Boolean) || t?.sides?.some(x => x?.seed))) ? '' : ' no-seeds'}` },

@@ -232,3 +232,17 @@ export function buildBracket(events, league, { shape: given = null, bestOf = nul
   }
   return rounds.map(({ key, title, ties: list }) => ({ key, title, ties: list }));
 }
+// 中華職棒's: the season's best straight into 台灣大賽, the challenge series' winner to meet it. Its
+// way a card of its own beside the series, so the two rounds read as a bracket, lines into the final
+// (Jay 12-06: "中華職棒 play off page should look like playoff bracket").
+export function withBye(model) {
+  const [a, b] = model.rounds;
+  if (model.rounds.length !== 2 || a.ties.length !== 1 || b.ties.length !== 1 || !a.ties[0] || a.ties[0].group || !b.ties[0]) return model;
+  const fin = b.ties[0];
+  const inA = new Set([...(a.ties[0].sides || []), ...(a.ties[0].options || []).flat()].filter(Boolean).map(x => String(x.id)));
+  const i = (fin.sides || []).findIndex(x => x && !inA.has(String(x.id)));
+  if (i < 0) return model;
+  const top = fin.sides[i];
+  const bye = { bye: true, kind: 'bye', sides: [top], winner: fin.projected ? '' : String(top.id), projected: Boolean(fin.projected), sure: Boolean(fin.projected && top.sure), seeds: fin.seeds ? [fin.seeds[i]] : [], labels: [], games: [] };
+  return { ...model, rounds: [{ ...a, ties: [bye, a.ties[0]] }, b] };
+}

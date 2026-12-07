@@ -1472,6 +1472,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 /* An empty row (the play-in's columns): unseen, a card's height (the line passing it drawn by linkTies). */
 .br-tie.gap { background: transparent; border-color: transparent; box-shadow: none; }
 .br-tie.gap > * { visibility: hidden; }
+/* (中華職棒's best, straight into the final: its one row and its way together, the card as tall as the series beside it.) */
+.br-tie.bye { align-content: center; }
 /* A place still being played for: the two sides that could take it, each logo by its name. */
 .br-tie.pending { border-style: dashed; border-color: var(--q-border); box-shadow: none; }
 .br-maybe { grid-column: 2 / 5; display: flex; align-items: center; gap: 5px; min-width: 0; }
