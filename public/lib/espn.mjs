@@ -2405,6 +2405,11 @@ async function f1Leaders(league) {
   const opts = { ttl: LEADERS_TTL, trim: 'jolpica-results' };
   // (One after another: Jolpica allows four a second.)
   const table = standings(league).catch(() => []);
+  const driversOf = async () => ((await table) || []).flatMap(g => g.rows || []).filter(r => r.athlete);
+  // Core's copy first (builders/f1kept.js runF1Results, three times an hour): one small file, not six
+  // of Jolpica's pages and their waits when it turns the proxy away (F1's 數據 still the slowest, Jay 12-06).
+  const kept = await packJson(F1_RESULTS, { ttl: 20 * 60_000 }).catch(() => null);
+  if (keptResults(kept)) return parseF1Leaders(kept.pages, kept.poles, await driversOf());
   // (A page turned away (Jolpica's four a second) asked again a little
   // later; still missing, nothing: a page lost was a whole stretch of races
   // gone, 分站冠軍 Antonelli 4 for 7, and kept so for hours.)
@@ -2431,9 +2436,11 @@ async function f1Leaders(league) {
   const total = Number(first?.MRData?.total) || 0;
   const n = Math.min(10, Math.ceil(total / 100));
   const rest = await Promise.all(Array.from({ length: Math.max(0, n - 1) }, (_, k) => new Promise(r => setTimeout(r, 260 * k)).then(() => page(f1ResultsUrl((k + 1) * 100)))));
-  const drivers = ((await table) || []).flatMap(g => g.rows || []).filter(r => r.athlete);
-  return parseF1Leaders([first, ...rest], poles, drivers);
+  return parseF1Leaders([first, ...rest], poles, await driversOf());
 }
+// Core's copy of the season's results (its pages as Jolpica's, trimmed), taken while under two hours old.
+export const F1_RESULTS = 'sports/f1/results.json';
+export const keptResults = (d, now = Date.now()) => Boolean(d?.pages?.[0]?.MRData && now - d.at < 2 * 3_600_000);
 // One football stat's top hundred (FotMob's whole list, trimmed).
 export async function leaderList(url, key, { all = false } = {}) {
   return parseFotmobStat(await getJson(url, { ttl: LEADERS_TTL }), key, { all });
