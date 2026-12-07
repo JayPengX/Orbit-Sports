@@ -766,7 +766,7 @@ function topScorers(e, sm) {
       const reb = tb.labels.indexOf('REB');
       const ast = tb.labels.indexOf('AST');
       const best = [...tb.rows].sort((a, b) => Number(b.stats[i] || 0) - Number(a.stats[i] || 0))[0];
-      return best ? { id: best.id, name: best.name, line: [`${best.stats[i]}${en ? ' pts' : '分'}`, reb >= 0 ? `${best.stats[reb]}${en ? ' reb' : '籃板'}` : '', ast >= 0 ? `${best.stats[ast]}${en ? ' ast' : '助攻'}` : ''].filter(Boolean).join(' ') } : null;
+      return best ? { id: best.id, name: best.name, headshot: best.headshot || null, line: [`${best.stats[i]}${en ? ' pts' : '分'}`, reb >= 0 ? `${best.stats[reb]}${en ? ' reb' : '籃板'}` : '', ast >= 0 ? `${best.stats[ast]}${en ? ' ast' : '助攻'}` : ''].filter(Boolean).join(' ') } : null;
     };
     const fouls = sm.teamStats.find(s => s.key === 'fouls');
     // Each side's top scorer as baseball shows batter and pitcher: the face, then who and their line.
@@ -774,7 +774,7 @@ function topScorers(e, sm) {
       const t = top(id);
       const name = sm.byId[id]?.short || sm.byId[id]?.name || '';
       const f = fouls ? (id === e.away.id ? fouls.away : fouls.home) : '';
-      return lpPerson(e.league, t && { id: t.id, name: t.name }, [t ? personPic({ id: t.id, name: t.name }, e.league, 'md round') : null, el('p', {}, [el('small', {}, [teamTag(sm.byId[id] || [e.away, e.home].find(t => t.id === id), `${name} · ${en ? 'top scorer' : '得分王'}`, e.league, { tap: false })]), t?.name ? fitName(el('strong', { class: 'lp-name' }), t.name, t.name) : el('strong', { text: '–' }), t?.line || f !== '' ? el('small', { class: 'num lp-line', text: [t?.line, f !== '' ? `${en ? 'Team fouls' : '全隊犯規'} ${f}` : ''].filter(Boolean).join(' · ') }) : null])]);
+      return lpPerson(e.league, t && { id: t.id, name: t.name }, [t ? personPic({ id: t.id, name: t.name, headshot: t.headshot }, e.league, 'md round') : null, el('p', {}, [el('small', {}, [teamTag(sm.byId[id] || [e.away, e.home].find(t => t.id === id), `${name} · ${en ? 'top scorer' : '得分王'}`, e.league, { tap: false })]), t?.name ? fitName(el('strong', { class: 'lp-name' }), t.name, t.name) : el('strong', { text: '–' }), t?.line || f !== '' ? el('small', { class: 'num lp-line', text: [t?.line, f !== '' ? `${en ? 'Team fouls' : '全隊犯規'} ${f}` : ''].filter(Boolean).join(' · ') }) : null])]);
     };
   return el('div', { class: 'lp-who lp-bb' }, inOrder(e, [e.away, e.home]).map(t => person(t.id)));
 }

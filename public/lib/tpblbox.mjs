@@ -47,6 +47,7 @@ export function tpblSummary(box, e) {
     };
   };
   const [ta, th] = [team('away'), team('home')];
+  const feed = tpblFeed(box, e);
   const teamStats = Object.keys(th).filter(key => th[key] != null && ta[key] != null).map(key => ({ key, label: key, home: String(th[key]), away: String(ta[key]) }));
   return {
     league: e.league,
@@ -58,11 +59,11 @@ export function tpblSummary(box, e) {
     teamStats,
     details: [],
     players,
-    plays: [],
-    feed: [],
+    plays: feed.filter(p => p.scoring).slice(-60),
+    feed,
     keyEvents: [],
     rosters: [],
-    leaders: [],
+    leaders: tpblLeaders(box, ids),
     injuries: [],
     winProb: [],
     timeline: [],
@@ -77,6 +78,145 @@ export function tpblSummary(box, e) {
     officials: [],
     weather: ''
   };
+}
+
+// The game's leaders (the NBA's three: points, rebounds, assists), each side's from its box score.
+export function tpblLeaders(box, ids) {
+  return ['away', 'home'].flatMap(k =>
+    [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']].flatMap(([c, stat]) => {
+      const top = [...(box?.[k]?.players || [])].sort((a, b) => (Number(b[c]) || 0) - (Number(a[c]) || 0) || (Number(b.pts) || 0) - (Number(a.pts) || 0))[0];
+      return top && Number(top[c]) > 0 ? [{ team: ids[k], stat, id: top.id || '', name: top.name, full: top.name, headshot: top.photo || null, value: String(top[c]) }] : [];
+    })
+  );
+}
+
+// The game's plays (Core's box carries them: TPBL's /broadcasts, slim) as ESPN's NBA
+// feed reads, in its English (`makes`, `3-pt`, `free throw 1 of 2`, `(… assists)`), so
+// 過程, its folding (plays.mjs) and its Chinese (moments.mjs) are an NBA game's (Jay 12-06:
+// TPBL's live data "like NBA"). TPBL logs an assist and a steal after their play and a
+// block before its shot: each said on that play, as ESPN does. A quarter's first
+// moment's changes (the five starting) are left out.
+const SHOT_EN = { JumpShot: 'jump shot', DrivingLayup: 'driving layup', Layup: 'layup', Dunk: 'dunk', AlleyOopDunk: 'alley oop dunk', FloatingJumpShot: 'floating jump shot', ReverseLayup: 'reverse layup', TurnaroundJumpShot: 'turnaround jump shot', PullUpJumpShot: 'pullup jump shot', StepBackJumpShot: 'step back jump shot', HookShot: 'hook shot', PutbackTipIn: 'putback tip shot', PutbackLayup: 'putback layup', PutbackDunk: 'putback dunk', FadeawayJumpShot: 'fadeaway jump shot', TipIn: 'tip shot' };
+const TO_EN = { BadPass: 'bad pass', BallHandling: 'lost ball', OffensiveFoul: 'offensive foul', OutOfBounds: 'out of bounds lost ball', Travel: 'traveling', SquadTwentyFourSeconds: 'shot clock', DoubleDribble: 'double dribble', ThreeSeconds: '3 second violation', EightSeconds: '8 second violation', FiveSeconds: '5 second violation', BackCourt: 'backcourt' };
+const words = v => String(v || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+const ORD = ['', '1st', '2nd', '3rd', '4th'];
+// (Under a minute in tenths, as ESPN's: 8.6.)
+const clockOf = left => (left < 60 ? left.toFixed(1) : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`);
+export function tpblFeed(box, e) {
+  const list = box?.plays || [];
+  if (!list.length) return [];
+  const ids = { away: String(e?.away?.id ?? ''), home: String(e?.home?.id ?? '') };
+  const faces = new Map(['home', 'away'].flatMap(k => (box[k]?.players || []).map(p => [String(p.id), p.photo || null])));
+  const picOf = x => (x.pid ? { id: x.pid, name: x.name, headshot: faces.get(x.pid) || null } : null);
+  const pointsOf = x => (x.type === 'ThreePointer' ? 3 : x.type === 'TwoPointer' ? 2 : x.type === 'FreeThrow' ? 1 : 0) * (x.out === 'Made' || x.out === 'AndOne' ? 1 : 0);
+  // Each quarter's first moment (its starting five), by the clock's most left in it.
+  const top = new Map();
+  for (const x of list) top.set(x.q, Math.max(top.get(x.q) ?? 0, x.left));
+  const used = new Set();
+  const rows = [];
+  const after = i => {
+    const x = list[i];
+    const run = { home: x.home + (x.side === 'home' ? pointsOf(x) : 0), away: x.away + (x.side === 'away' ? pointsOf(x) : 0) };
+    const next = list[i + 1];
+    return next ? { home: Math.max(run.home, next.home), away: Math.max(run.away, next.away) } : run;
+  };
+  // A trip's free throws: the shooter's at the same moment, in turn (1 of 2, 2 of 2).
+  const trip = i => {
+    const x = list[i];
+    const same = list.map((y, n) => n).filter(n => list[n].type === 'FreeThrow' && list[n].pid === x.pid && list[n].q === x.q && list[n].left === x.left);
+    return { k: same.indexOf(i) + 1, of: same.length };
+  };
+  let andOne = null;
+  let quarter = list[0].q;
+  list.forEach((x, i) => {
+    // A quarter over: said once, as its next begins.
+    const prev = rows.at(-1);
+    if (x.q !== quarter && prev) rows.push({ id: `tpbl-end${quarter}`, text: `End of the ${ORD[quarter] || `${quarter}th`} ${quarter > 4 ? 'Overtime' : 'Quarter'}`, type: 'End Period', kind: '', alt: '', value: 0, period: String(quarter), periodNum: quarter, periodType: '', clock: '0:00', team: '', home: prev.home, away: prev.away, scoring: false, who: '', pic: null });
+    quarter = x.q;
+    if (used.has(i)) return;
+    const base = { id: `tpbl${i}`, period: String(x.q), periodNum: x.q, periodType: '', clock: clockOf(x.left), team: ids[x.side] || '', ...after(i), alt: '', kind: '', value: pointsOf(x), scoring: pointsOf(x) > 0, who: x.name, pic: picOf(x) };
+    const n = x.name;
+    const ahead = (test, span = 4) => {
+      for (let j = i + 1; j < Math.min(list.length, i + 1 + span); j++) if (!used.has(j) && test(list[j])) return j;
+      return -1;
+    };
+    // (Either side of it: TPBL logs an assist or a steal now before its play, now after.)
+    const near = (test, span = 4) => {
+      for (let j = i - 1; j >= Math.max(0, i - 2); j--) if (!used.has(j) && test(list[j])) return j;
+      return ahead(test, span);
+    };
+    if (x.type === 'Rotation') {
+      if (x.out !== 'Entering' || x.left === top.get(x.q)) return;
+      // Who went off for him: the same side's change at the same moment.
+      const off = list.findIndex((y, j) => !used.has(j) && y.type === 'Rotation' && y.out === 'Leaving' && y.side === x.side && y.q === x.q && y.left === x.left);
+      if (off >= 0) used.add(off);
+      const o = off >= 0 ? list[off] : null;
+      rows.push({ ...base, type: 'Substitution', text: o ? `${n} enters the game for ${o.name}` : `${n} enters the game`, ...(o ? { other: o.name, otherPic: picOf(o) } : {}) });
+      return;
+    }
+    if (x.type === 'TwoPointer' || x.type === 'ThreePointer') {
+      const what = `${x.type === 'ThreePointer' ? '3-pt ' : ''}${SHOT_EN[x.shot] || words(x.shot) || 'shot'}`;
+      const made = x.out === 'Made' || x.out === 'AndOne';
+      // The block, logged next to the shot it stopped (before it, mostly).
+      const b = made ? -1 : near(y => y.type === 'Block' && y.side !== x.side, 1);
+      if (b >= 0) used.add(b);
+      const blk = b >= 0 ? list[b] : null;
+      // The assist, logged just after the basket.
+      const a = made ? near(y => y.type === 'Assist' && y.side === x.side) : -1;
+      if (a >= 0) used.add(a);
+      const helper = a >= 0 ? list[a] : null;
+      if (x.out === 'AndOne') andOne = { pid: x.pid, clock: base.clock };
+      rows.push({ ...base, type: words(x.shot || 'Shot').replace(/^./, c => c.toUpperCase()), text: blk ? `${blk.name} blocks ${n}'s ${what}` : `${n} ${made ? 'makes' : 'misses'} ${what}${helper ? ` (${helper.name} assists)` : ''}`, ...(helper ? { helpers: [{ pic: picOf(helper), name: helper.name, role: 'assist' }] } : {}) });
+      return;
+    }
+    if (x.type === 'Block') {
+      // (Said on the shot it stopped, next.)
+      if (ahead(y => /Pointer$/.test(y.type) && y.out === 'Missed' && y.side !== x.side, 1) >= 0) return;
+      rows.push({ ...base, type: 'Block', text: `${n} block` });
+      return;
+    }
+    if (x.type === 'Assist' || x.type === 'Steal') {
+      // (Said on its basket or its turnover: one to come takes it; one with none, on its own.)
+      if (x.type === 'Assist' ? ahead(y => /Pointer$/.test(y.type) && (y.out === 'Made' || y.out === 'AndOne') && y.side === x.side, 2) >= 0 : ahead(y => y.type === 'Turnover' && y.side !== x.side, 2) >= 0) return;
+      rows.push({ ...base, type: x.type, text: `${n} ${x.type === 'Steal' ? 'steal' : 'assist'}` });
+      return;
+    }
+    if (x.type === 'FreeThrow') {
+      const { k, of } = trip(i);
+      // An and-one's free throw: on its basket's moment (plays.mjs folds them into one row).
+      const clock = of === 1 && andOne?.pid === x.pid ? andOne.clock : base.clock;
+      if (of === 1) andOne = null;
+      rows.push({ ...base, clock, type: `Free Throw - ${k} of ${of}`, text: `${n} ${x.out === 'Made' ? 'makes' : 'misses'} free throw ${k} of ${of}` });
+      return;
+    }
+    if (x.type === 'Turnover') {
+      const s = near(y => y.type === 'Steal' && y.side !== x.side, 3);
+      if (s >= 0) used.add(s);
+      // (An offensive foul is logged twice, the foul and the turnover: said once, as the turnover.)
+      const what = TO_EN[x.out] || words(x.out) || 'turnover';
+      rows.push({ ...base, type: 'Turnover', text: `${n || 'team'} ${what} turnover${s >= 0 ? ` (${list[s].name} steals)` : ''}`, ...(s >= 0 ? { other: list[s].name, otherPic: picOf(list[s]) } : {}) });
+      return;
+    }
+    if (x.type === 'RosterFoul' || /Foul$/.test(x.type)) {
+      if (/^Offensive/.test(x.out) && ahead(y => y.type === 'Turnover' && y.out === 'OffensiveFoul' && y.pid === x.pid, 3) >= 0) return;
+      const kind = /Unsportsmanlike|Disqualifying/.test(x.out) ? 'flagrant foul' : /Technical/.test(x.out) ? 'technical foul' : /^Offensive/.test(x.out) ? 'offensive foul' : 'personal foul';
+      rows.push({ ...base, type: kind.replace(/^./, c => c.toUpperCase()), text: `${n || 'team'} ${kind}` });
+      return;
+    }
+    if (x.type === 'Rebound') {
+      const kind = x.out === 'Offensive' ? 'offensive rebound' : 'defensive rebound';
+      rows.push({ ...base, type: kind.replace(/^./, c => c.toUpperCase()), text: n ? `${n} ${kind}` : `team rebound` });
+      return;
+    }
+    if (x.type === 'Timeout') {
+      rows.push({ ...base, type: 'Full Timeout', text: 'timeout', who: '', pic: null });
+      return;
+    }
+    rows.push({ ...base, type: words(x.type), text: [n, words(x.type), words(x.out)].filter(Boolean).join(' ') });
+  });
+  const last = rows.at(-1);
+  if (last && e?.status?.state === 'post') rows.push({ id: 'tpbl-end', text: 'End of Game', type: 'End Game', kind: '', alt: '', value: 0, period: String(last.periodNum), periodNum: last.periodNum, periodType: '', clock: '0:00', team: '', home: last.home, away: last.away, scoring: false, who: '', pic: null });
+  return rows;
 }
 
 // TPBL's players from its own site (Core's asia-baseball.js: `/tpbl/player/<id>`,
