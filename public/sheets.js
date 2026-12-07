@@ -25,7 +25,7 @@ import { foldPlays, isSub, foulZh, foulEn, liveState } from './lib/plays.mjs';
 import { statName, boxHead, statsTitle, metric, fixedWord, dateText, injuryZh, injuryWhatZh, seriesLineZh, weatherZh, pitchZh, posZh, standingZh, leaderValue, teamStatRows } from './lib/statnames.mjs';
 import { f1Driver, f1Constructor, countryName, logoPicture, countryFlag } from '#kit/logos.mjs';
 import { isFlag } from '#kit/photos.mjs';
-import { raceControlParts } from './lib/racecontrol.mjs';
+import { raceControlParts, raceControlKept } from './lib/racecontrol.mjs';
 import { raceStory } from './lib/f1story.mjs';
 import { seasonRuns, seasonSums, mateDuel } from './lib/f1driver.mjs';
 import { h2hPieces, PIECE_EACH } from './lib/meetings.mjs';
@@ -4357,7 +4357,8 @@ function f1LiveBoard(b, ss, { order: orderOnly = false } = {}) {
   };
   // (Over: race control's last word, a flag long gone, isn't said.)
   // Its last three, newest first, each with its lap (one, in English, before); the rest a tap away.
-  const said = (b.messages?.length ? b.messages : b.message?.text ? [{ text: b.message.text, lap: 0 }] : []).filter(m => m.text);
+  // (The ones worth a row: an incident's latest step, no trivia, Jay 12-06.)
+  const said = raceControlKept((b.messages?.length ? b.messages : b.message?.text ? [{ text: b.message.text, lap: 0 }] : []).filter(m => m.text), race);
   // (A long list, a red flag's restart order: each driver's surname, plain; a chip each made nineteen pills.)
   const carName = no => {
     const c = b.cars.find(x => x.no === no);
