@@ -282,7 +282,8 @@ function soccerMinute(timeline, n, t) {
   return m > HALF_TO[n] ? `${HALF_TO[n]}+${m - HALF_TO[n]}'` : `${m}'`;
 }
 
-export const pointStamp = (timeline, sport, p, en) => (p.n ? label(sport, p, en) : stampAt(timeline, sport, p.t, en));
+// (A soccer line's point on now: its status's half and minute, the timeline can trail them.)
+export const pointStamp = (timeline, sport, p, en) => (p.now ? [label(sport, { n: p.now.n }, en), p.now.clock].filter(Boolean).join(' ') : p.n ? label(sport, p, en) : stampAt(timeline, sport, p.t, en));
 
 // A market that stopped trading (a thin one, or Polymarket's own history
 // standing still while the game ran on): runs of the same price for half an

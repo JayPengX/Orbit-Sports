@@ -739,6 +739,9 @@ export function raceMoments(points, names, bands, events, en, nameOf = null, sta
 // last scoring play's by then (baseball's carry it), else the goals so far by
 // each side (soccer's don't). [away, home] or null where there's nothing to go by.
 export function scoreAt(points, i, events = [], homeId = '') {
+  // (A model's line, soccer's: the score each point was worked out on.)
+  const sc = points[i]?.sc;
+  if (sc) return [sc[1], sc[0]];
   if (points[0]?.n) {
     for (let k = i; k >= 0; k--) {
       const p = points[k].play;

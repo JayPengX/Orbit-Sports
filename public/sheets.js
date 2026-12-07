@@ -20,7 +20,7 @@ import { personKey, pitcherRole } from './lib/mlb.mjs';
 import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc } from './lib/wpline.mjs';
 import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
-import { soccerLine, shotsOf } from './lib/soccerwp.mjs';
+import { soccerLine, shotsOf, furthest, mostGoals } from './lib/soccerwp.mjs';
 import { foldPlays, isSub, foulZh, foulEn, liveState } from './lib/plays.mjs';
 import { statName, boxHead, statsTitle, metric, fixedWord, dateText, injuryZh, injuryWhatZh, seriesLineZh, weatherZh, pitchZh, posZh, standingZh, leaderValue, teamStatRows } from './lib/statnames.mjs';
 import { f1Driver, f1Constructor, countryName, logoPicture, countryFlag } from '#kit/logos.mjs';
@@ -2409,9 +2409,12 @@ function winCard(d, e, line, wait) {
       // Worked out from the game (lib/soccerwp.mjs), its odds before the start
       // ESPN's or the sportsbook's, else the market's first price, else a usual game's.
       const prior = d?.predict || (line?.points?.[0] ? line.points[0] : null);
-      const status = { ...(d?.status || e.status) };
+      // (The summary's status and score or the scoreboard's, whichever is further on: a summary
+      // trailing by minutes held the line at 39' and 0-0 while the game stood 3-0.)
+      const status = { ...furthest(d?.status, e.status) };
+      const score = mostGoals({ home: d?.home?.score, away: d?.away?.score }, { home: e.home?.score, away: e.away?.score });
       // (Its shots too, from the commentary: the line moves with the chances, not only the goals.)
-      const model = d && (prior || !market || wait.line) ? soccerLine({ prior, timeline: d.timeline, events: d.events, shots: shotsOf(d.commentary, e.home.id), status, homeId: e.home.id, start: e.start, score: { home: (d.home || e.home)?.score, away: (d.away || e.away)?.score } }) : null;
+      const model = d && (prior || !market || wait.line) ? soccerLine({ prior, timeline: d.timeline, events: d.events, shots: shotsOf(d.commentary, e.home.id), status, homeId: e.home.id, start: e.start, score }) : null;
       real = model ? winProbCard({ ...model, prior: model.prior || prior }, e, d.timeline, d.events) : null;
       coming = !real && (!wait.summary || (market && !d?.predict && !wait.line));
     } else {

@@ -16,6 +16,8 @@
 //   chances(state)    → { home, draw } from { lh, la, home, away, minute, reds }
 //   soccerLine({ prior, timeline, events, status, homeId, start, now, shots })
 //                     → { source: 'model', points: [{ t, home, draw }] } | null
+//   furthest(a, b), mostGoals(a, b) → of the summary's and the scoreboard's, the later
+//                       status and the higher score (the line never runs on a stale read)
 //   shotsOf(commentary, homeId) → [{ n, minute, home, xg }]: each shot's rough
 //                       expected goals, from the commentary's words
 //
@@ -225,7 +227,8 @@ export function soccerLine({ prior, timeline = [], events = [], status, homeId, 
   };
   const point = (t, minute, n, [home, away], r) => {
     const [h, a] = shownRates(lh, la, shots, n, minute);
-    return { t, ...round(chances({ lh: h, la: a, home, away, minute, period: n, reds: r })) };
+    // (Each with the score it was worked out on: the card says that one, never the summary's goals that may trail it.)
+    return { t, ...round(chances({ lh: h, la: a, home, away, minute, period: n, reds: r })), sc: [home, away] };
   };
   const halves = [...starts.keys()].sort((a, b) => a - b);
   const points = [];
@@ -244,15 +247,33 @@ export function soccerLine({ prior, timeline = [], events = [], status, homeId, 
     const t = points.at(-1).t;
     const minute = Number.isFinite(clockMin) ? clockMin : HALF_FROM[period] + (t - (starts.get(period) ?? t)) / 60;
     const sc = scoreOf(score) || scoreBy(t);
-    points[points.length - 1] = point(t, minute, period, sc, redsBy(t));
+    // (Its half and minute the status's too: the card's 下半場 70', not the trailing timeline's.)
+    points[points.length - 1] = { ...point(t, minute, period, sc, redsBy(t)), now: { n: period, clock: Number.isFinite(clockMin) ? String(status.clock || status.short).trim() : '' } };
   }
   // Over: the result at the end.
   if (state === 'post') {
     const t = points.at(-1).t;
     const sc = scoreOf(score) || scoreBy(t);
-    points[points.length - 1] = { t, home: sc[0] > sc[1] ? 1 : 0, draw: sc[0] === sc[1] ? 1 : 0 };
+    points[points.length - 1] = { t, home: sc[0] > sc[1] ? 1 : 0, draw: sc[0] === sc[1] ? 1 : 0, sc };
   }
   return points.length > 3 ? { source: 'model', points } : null;
+}
+
+// The game as far as it's got, of two reads of it (the summary's and the scoreboard's: ESPN's
+// summary can trail its scoreboard by minutes; Jay 12-03, a chance of 59% at 39' and 0-0 while
+// the game stood 3-0): the status further on (over beats on; a later half, then a later
+// minute), each side's goals the more of the two (goals only ever go up).
+export function furthest(a, b) {
+  const stage = s => (!s ? -1 : s.state === 'post' ? 1e6 : s.state === 'in' ? (Number(s.period) || 1) * 1000 + (Number.isFinite(minuteOf(s.clock || s.short)) ? minuteOf(s.clock || s.short) : 0) : 0);
+  return stage(b) > stage(a) ? b : a || b;
+}
+export function mostGoals(a, b) {
+  const n = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const pick = k => {
+    const x = [n(a?.[k]), n(b?.[k])].filter(v => v != null);
+    return x.length ? Math.max(...x) : null;
+  };
+  return { home: pick('home'), away: pick('away') };
 }
 
 // The status's score, [home, away], or null where it says none.
