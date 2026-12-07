@@ -1609,7 +1609,9 @@ function seasonOf(k) {
     if (b && today() < b.from) return 'break';
     return seasonKept[k] || 'on';
   }
-  const s = seasonState(days, today());
+  // (A race weekend's list day is its first: F1's last weekend read as over on its Saturday and race
+  // day, at the back of 賽事 and gone from 首頁, Jay 12-05. Each weekend counts to its Sunday.)
+  const s = seasonState(LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days, today());
   if (seasonKept[k] !== s) {
     seasonKept[k] = s;
     try {

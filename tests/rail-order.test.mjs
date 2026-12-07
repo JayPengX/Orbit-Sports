@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { byStakes, stakesOf, bySeason, seasonState } from '../public/lib/leagues.mjs';
 
 test("賽事's leagues after the followed ones: what's at stake, then how watchable in Taiwan", () => {
@@ -52,4 +53,12 @@ test("TPBL under the big football leagues, its play-offs too (Jay 12-01)", () =>
   const bounds = { tpbl: { from: '2026-10-17', to: '2027-05-16' }, ligue1: { from: '2026-08-15', to: '2027-06-30' }, uel: { from: '2026-09-17', to: '2027-05-20' } };
   const order = byStakes(['tpbl', 'ligue1', 'uel'], k => bounds[k], '2027-03-28');
   assert.ok(order.indexOf('ligue1') < order.indexOf('tpbl'), order.join(' '));
+});
+
+// Jay 12-05: F1's last weekend (its list day the Friday) read as over on its Saturday and Sunday.
+test("a race weekend is in season to its race day", () => {
+  assert.equal(seasonState(['2026-11-27', '2026-12-04'], '2026-12-06'), 'over');
+  const days = ['2026-11-27', '2026-12-04'].flatMap(d => [d, d.replace(/\d\d$/, x => String(Number(x) + 1).padStart(2, '0')), d.replace(/\d\d$/, x => String(Number(x) + 2).padStart(2, '0'))]);
+  assert.equal(seasonState(days, '2026-12-06'), 'on');
+  assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))]"));
 });
