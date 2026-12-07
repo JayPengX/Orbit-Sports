@@ -59,6 +59,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - A game's, team's or player's sheet: a swipe across it is the tab beside (概況 數據 陣容 排名), the tabs following; charts scrubbed sideways keep the finger — `public/sheets.js`: `swipeTabs`
 - 愛爾達節目表: every channel's showings a day at a time, full height, a swipe across it (its empty space too) the next or the day before; a short day goes on into the next days — `public/app.js`: `openGuide`, `daySwipe`, `tv-guide-sheet`, `FILL`
 - Playoff brackets and series — `public/sheets.js`: `openTie`
+- 中華職棒's play-offs as a bracket: the season's best straight into 台灣大賽, a card beside the challenge series, both lines into the final — `public/lib/bracket.mjs`, `public/app.js`: `withBye`, `br-tie bye`
 - F1 weekends — `public/sheets.js`: `openFieldEvent`
 - F1 賽程 cards: a weekend as a panel (the next session's running countdown, the one on, or the podium) beside the circuit's outline (kept on the phone, `sports.wkTrack.v1`), then its sessions as stops on one line, each finished one showing who topped it on their team's colour — `public/app.js`: `weekendCard`
 - F1 flags as they stand: red flag, safety car, VSC, yellows, with the clock and the cause — `public/sheets.js`, `public/lib/f1.mjs`: `flagBanner`, `flagNow`, `resumeAt`
