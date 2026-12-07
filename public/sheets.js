@@ -4522,7 +4522,7 @@ function tmDraw(m, t, dt) {
     const [x2, y2] = m.fit(...m.pointAt(f + 0.004));
     return (gapU / (Math.hypot(x2 - x, y2 - y) || 1)) * 0.004;
   };
-  const at = spread(moving.map(x => x[2]), sep);
+  const at = spread(moving.map(x => x[2]), sep, m.rank ? moving.map(x => m.rank.get(x[1].__car) ?? 99) : null);
   moving.forEach(([s, g, f], i) => {
     // (How far it's set back eased, not jumped: two close cars trade places in the train often.)
     const back = at[i] - f;
@@ -4552,7 +4552,17 @@ function tmTags(m) {
   for (const [, s] of m.run) if (s.drawn) dots.push(s.drawn);
   const [vx, vy, vw, vh] = (m.svg.getAttribute('viewBox') || `0 0 ${m.W} ${m.H}`).split(' ').map(Number);
   const tags = (m.tagged || []).filter(g => g.isConnected && g.__tag && m.run.get(g.__no)?.drawn);
-  const spots = placeTags(tags.map(g => ({ at: m.run.get(g.__no).drawn, w: g.__tag.text.length * 6.9 + 4, off: g.__tag.off, was: g.__side })), dots, [vx, vy, vx + vw, vy + vh], z);
+  // (Each tag's own width, measured once a text: 「VER +6.3」 guessed narrower than drawn sat on the next.)
+  const width = g => {
+    if (g.__tagW?.[0] !== g.__tag.text) {
+      const t = g.querySelector('.tm-tag');
+      t.textContent = g.__tag.text;
+      const n = t.getComputedTextLength?.() || 0;
+      g.__tagW = [g.__tag.text, n > 0 ? n + 4 : g.__tag.text.length * 6.9 + 4];
+    }
+    return g.__tagW[1];
+  };
+  const spots = placeTags(tags.map(g => ({ at: m.run.get(g.__no).drawn, w: width(g), off: g.__tag.off, was: g.__side })), dots, [vx, vy, vx + vw, vy + vh], z);
   tags.forEach((g, i) => {
     const [side, x, y, anchor] = spots[i];
     g.__side = side;
@@ -4784,6 +4794,10 @@ function f1TrackMap(b, ss) {
   const order = [...b.cars].filter(placed).sort((x, y) => (picked.has(x.no) ? 1 : 0) - (picked.has(y.no) ? 1 : 0) || y.pos - x.pos);
   const fieldMs = Math.min(...b.cars.map(x => lapMs(x.best) || Infinity));
   const now = performance.now();
+  // (Read as of when the feed was, not when it reached the phone: a board some seconds old (the
+  // edge's copy, one kept from before) drew every car back there, then threw it on at the next
+  // read, Jay 12-06: "catch-up jumps on open". A minute at most.)
+  const readAt = now - Math.max(0, Math.min(60_000, Date.now() - (Number(b.at) || Date.now())));
   // (A race: the leader by its own timing points, everyone else by their gap to it.)
   const race = ss.abbr === 'Race' || ss.abbr === 'SR';
   const lead = race ? order.find(x => x.pos === 1 && !x.at) : null;
@@ -4804,9 +4818,11 @@ function f1TrackMap(b, ss) {
     const ls = lead && car !== lead ? m.run.get(lead.no) : null;
     const gap = ls ? gapNum(car) : null;
     // (Its mini-sector as a stretch of the lap: a race's others, the leader's stretch their gap back.)
-    m.run.set(car.no, gap != null ? readCar(m.run.get(car.no), behindLeader(ls.lo, gap, ls.v), behindLeader(ls.hi, gap, ls.v), v, now, ls.at) : readCar(m.run.get(car.no), fracOf(car.seg[0], car.seg[1]), fracOf(car.seg[0] + 1, car.seg[1]), v, now));
+    m.run.set(car.no, gap != null ? readCar(m.run.get(car.no), behindLeader(ls.lo, gap, ls.v), behindLeader(ls.hi, gap, ls.v), v, now, ls.at) : readCar(m.run.get(car.no), fracOf(car.seg[0], car.seg[1]), fracOf(car.seg[0] + 1, car.seg[1]), v, now, readAt));
   }
   for (const no of m.run.keys()) if (!order.some(x => x.no === no)) m.run.delete(no);
+  // (A race: the race's order kept on the map, each car never drawn past the one ahead of it in it.)
+  m.rank = race ? new Map(order.map(x => [x.no, x.pos])) : null;
 
   // The cars: the picked ones named, on top and bright, the others faint
   // (with nobody picked, the top three named).
@@ -4825,6 +4841,7 @@ function f1TrackMap(b, ss) {
       });
       m.cars.set(car.no, g);
     }
+    g.__car = car.no;
     g.style.setProperty('--team', car.colour || '#888');
     // The number on the dot, white or black as the team's colour is dark or light.
     const hex = /^#?([0-9a-f]{6})$/i.exec(car.colour || '')?.[1];
