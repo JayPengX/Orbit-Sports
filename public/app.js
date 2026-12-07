@@ -4168,7 +4168,8 @@ export function weekendCard(sessions) {
     panel = [
       el('span', { class: 'wk-kick live' }, [el('i', { class: 'wk-live-dot' }), L({ zh: '進行中', en: 'Live now' })]),
       el('strong', { class: 'wk-big', text: sname(on) }),
-      el('small', { class: 'wk-sub num', text: L({ zh: `${timeText(on)} 開始 · 已 ${mins} 分`, en: `Started ${timeText(on)} · ${mins} min in` }) })
+      // (「已進行 1 小時 26 分」, never 「已 86 分」: Jay 12-06.)
+      el('small', { class: 'wk-sub num', text: L({ zh: `${timeText(on)} 開始・已進行 ${mins >= 60 ? `${Math.floor(mins / 60)} 小時 ${mins % 60} 分` : `${mins} 分鐘`}`, en: `Started ${timeText(on)} · ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} in` }) })
     ];
   } else if (coming) {
     const d = dayOf(coming);

@@ -4949,7 +4949,8 @@ function f1RaceStory(b, ss) {
       box,
       card(
         en ? 'How the race went' : '過程',
-        el('div', { class: 'story-body' }, [chips, list.length ? el('ol', { class: 'plays f1-story-list' }, list.map(row)) : el('p', { class: 'muted small', text: en ? 'The laps come in as the race runs.' : '圈數資料讀取中，比賽進行時陸續更新。' })]),
+        // (On now, the newest on top, as every sport's 過程 live; over, in the race's order: Jay 12-06.)
+        el('div', { class: 'story-body' }, [chips, list.length ? el('ol', { class: 'plays f1-story-list' }, (over ? list : [...list].reverse()).map(row)) : el('p', { class: 'muted small', text: en ? 'The laps come in as the race runs.' : '圈數資料讀取中，比賽進行時陸續更新。' })]),
         { sub: who ? f1Whole(who.name) : en ? 'Every turn of the race' : '比賽的每個轉折' }
       )
     );
