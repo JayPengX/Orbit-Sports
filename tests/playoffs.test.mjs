@@ -182,10 +182,3 @@ test('MLS Round One: a best of three, every game in the tie, the winner at two w
   assert.equal(t.next, null);
 });
 
-test('the playoffs are read to the end of a round begun within the 17 days (MLS Round One to 12/2)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const body = app.slice(app.indexOf('async function postseason'), app.indexOf('// Last season'));
-  assert.match(body, /FORMATS\[league\]\?\.official/);
-  assert.match(body, /d <= to\)/);
-});

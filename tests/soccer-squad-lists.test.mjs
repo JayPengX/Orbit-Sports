@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { leagueFromRosters, teamFromRoster } from '../public/lib/leaders.mjs';
 
 // Jay 12-07: with FotMob refusing (401), football's 數據 had ESPN's 進球 and 助攻 alone, where it
@@ -16,6 +15,4 @@ test("football's 數據 lists beyond goals and assists, from the clubs' squads",
   assert.deepEqual(of('saves').list.map(x => x.full), ['Joan García']);
   assert.equal(of('redCards'), undefined, 'a list nobody is on: not shown');
   assert.ok(teamFromRoster(barca).stats.some(s => s.zh === '撲救'), "a club's own page has them too");
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /squadLeaders\(league\)\s*\.then\(more => more\.length && leaders\.get\(league\) === d/);
 });

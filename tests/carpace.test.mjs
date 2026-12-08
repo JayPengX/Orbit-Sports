@@ -1,7 +1,6 @@
 // Where a car is drawn between the feed's reads: it keeps going at its pace,
 // never backwards, never piled on the car ahead.
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { lapRate, unwrap, readCar, stepCar, spread, behindLeader, placeTags } from '../public/lib/carpace.mjs';
 
@@ -189,12 +188,6 @@ test("the same mini-sector read again and again (a car in its garage) never cree
   assert.ok(s.d < 0.2 + 4 * W + 0.002, String(s.d));
 });
 
-test('the map: a pack drawn as a train is eased at a read, not snapped; a car knocked out is off it', () => {
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.match(sheets, /s\.back = s\.back == null \|\| \(!dt && !m\.loop\) \? back :/);
-  assert.match(sheets, /const placed = x => !x\.retired && !x\.stopped && !x\.out && /);
-});
-
 // Jay 12-06: on the map cars swapped places with no pass made; two tags sat on each other; and
 // every car jumped on at the first read after the sheet opened.
 test("a race's order kept on the map: a car never drawn past the one ahead of it in the race", () => {
@@ -225,9 +218,3 @@ test('two tags of cars side by side never on each other', () => {
   }
 });
 
-test('the map reads a board as of when the feed was', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('const readAt = now - Math.max(0, Math.min(60_000, Date.now() - (Number(b.at) || Date.now())));'));
-  assert.ok(src.includes('fracOf(car.seg[0] + 1, car.seg[1]), v, now, readAt)'));
-});

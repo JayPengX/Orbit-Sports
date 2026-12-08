@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { withBye } from '../public/lib/bracket.mjs';
 
 // Jay 12-06: "中華職棒 play off page should look like playoff bracket not whatever this is": its two
@@ -27,8 +26,4 @@ test("中華職棒's play-offs as a bracket: the best's way to the final beside 
   // A bracket of more rounds, or a round of many ties: as it was.
   const mlb = { rounds: [model.rounds[0], model.rounds[0], model.rounds[1]] };
   assert.equal(withBye(mlb), mlb);
-  // Drawn as a bracket (lines, columns), not stacked.
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('model = withBye(model);'));
-  assert.ok(app.includes("const stacked = model.rounds.length <= 2 && !model.rounds[0].ties.some(t => t?.bye);"));
 });

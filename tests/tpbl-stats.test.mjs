@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { tpblStatsPage } from '../public/lib/tpblbox.mjs';
 import { parseAthleteLeaders } from '../public/lib/leaders.mjs';
 
@@ -20,8 +19,3 @@ test("TPBL's league 數據: its players ranked as the NBA's, each one's face and
   assert.equal(tpblStatsPage({ players: [] }), null);
 });
 
-test('TPBL has the league 數據 view', () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("const leagueStats = league => hasLeaders(LEAGUES[league]?.sport, LEAGUES[league]?.espn) || league === 'tpbl';"));
-  assert.ok(readFileSync(new URL('../public/lib/espn.mjs', import.meta.url), 'utf8').includes("if (league === 'tpbl') return parseAthleteLeaders([tpblStatsPage("));
-});

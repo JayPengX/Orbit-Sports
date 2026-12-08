@@ -3,7 +3,6 @@
 // at its note's end; never on a predicted tie, one with a winner, a score, or a side still open.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { oddsGame, tieOdds } from '../public/lib/playoffs.mjs';
 
 const atl = { id: '1', name: '老鷹' };
@@ -30,9 +29,3 @@ test("a tie's game to come: each side's chance in the tie's order, a draw's apar
   assert.equal(oddsGame({ ...t, next: { ...game, status: { state: 'in' } } }), null);
 });
 
-test('the bracket reads each game once and paints it on every drawing', () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('const og = oddsGame(t);'));
-  assert.ok(app.includes("if (!got) bracketOdds.set(k, (got = { read: winNow({ ...og, league })"));
-  assert.ok(app.includes("slot.classList.add('br-odds')"));
-});

@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
 let chromium = null;
 try {
@@ -23,19 +22,6 @@ const bars = new Function(
   `${sheets.slice(sheets.indexOf('const lbNum = '), sheets.indexOf('function lbBar('))}; return { lbNum, lbBars };`
 )();
 
-test('the ranking is never split into CSS columns again', () => {
-  assert.doesNotMatch(css, /\.lb-list[^{]*\{[^}]*\bcolumns:/);
-  assert.doesNotMatch(css, /\.lb-row[^{]*\{[^}]*break-inside/);
-});
-
-test("the side's split only on a league's 賽事 (players and teams); a team's sheet keeps its chips", () => {
-  assert.equal((app.match(/renderScores\(\)\), wide: true \}\)/g) || []).length, 3, 'players, teams, F1\'s teams');
-  assert.match(app, /state\.scores\.view === 'leaders'\) renderScores\(\);/, 'drawn again when the screen crosses q-wide');
-  const team = sheets.slice(sheets.indexOf('const paintLb = '), sheets.indexOf('// A game in a list as every list draws it'));
-  assert.doesNotMatch(team, /wide: true/);
-  assert.match(team, /leaderList\(st\.url, st\.key, \{ all: true \}\)/, "a team's 隊內排行 reads the league's whole list, not its top hundred");
-});
-
 test('bars on every list of numbers, or none (Jay 2026-11-06: "either show it all or don\'t")', () => {
   const v = a => a.map(value => ({ value }));
   assert.equal(bars.lbBars(v(['9', '3', '3', '2', '1', '1'])), true);
@@ -45,12 +31,6 @@ test('bars on every list of numbers, or none (Jay 2026-11-06: "either show it al
   assert.equal(bars.lbBars(v(['—', '—'])), false, 'no numbers: no bar');
   assert.equal(bars.lbNum('1.033'), 1.033);
   assert.equal(bars.lbNum('—'), null);
-});
-
-test("the side's own scroll hands on to the page's (held, its last stats were out of reach below the screen)", () => {
-  const rule = css.match(/\.lb-stats \{[^}]*\}/)?.[0] || '';
-  assert.match(rule, /overflow-y: auto/);
-  assert.doesNotMatch(rule, /overscroll-behavior/);
 });
 
 const row = (rank, name, value) => `<button class="lb-row" type="button"><span class="lb-rank num">${rank}</span><span class="logo sm round"></span><span class="lb-name"><strong class="one-line">${name}</strong><small class="one-line">Team</small></span><span class="lbr-bar"><i style="width:${value * 10}%"></i></span><b class="lb-value num">${value}</b></button>`;

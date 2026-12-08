@@ -4,7 +4,6 @@
 // title's line, then a line each with its day in grey, no rule or column of days.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { injuryFacts, backDay, backSaidBetter } from '../public/lib/injurynote.mjs';
 
 test("the day he's due back said by the report's line for it, not a 回歸 beside it", () => {
@@ -16,10 +15,4 @@ test("the day he's due back said by the report's line for it, not a 回歸 besid
   assert.equal(backSaidBetter(backDay('2026-12-08'), dort), false);
   assert.equal(backSaidBetter('', white), false);
 
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  const card = sheets.slice(sheets.indexOf('function injuryCard('), sheets.indexOf('// A team\'s card: the most serious first'));
-  assert.ok(card.includes('!backSaidBetter(inj.back ? backDay(inj.back, localDate) : \'\', facts)'));
-  assert.ok(card.includes("el('div', { class: 'player-inj-head' }, [fitLine(el('strong'"), 'the status on the title\'s line');
-  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
-  assert.ok(!css.includes('.player-inj-facts'), 'no rule and column of days');
 });

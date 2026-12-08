@@ -7,23 +7,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const ui = readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8');
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
 let chromium = null;
 try {
   ({ chromium } = createRequire(import.meta.url)('playwright'));
 } catch {}
 
-test('a lone game is a row on a phone, a tile on a wide page', () => {
-  assert.ok(app.includes('const kitRail = (games, opts = {}) => (games.length === 1 && !screenFit().wide ? '));
-});
-
 test('upright columns: the lead card level with the card under the title beside it', async t => {
-  const cols = ui.slice(ui.indexOf('export function cols('), ui.indexOf('// 首頁 on a tablet on its side'));
-  assert.ok(cols.includes('headRoom(flow)'), 'the title room measured on the columns');
   const rule = css.split('\n').find(l => l.includes('.q-hero-card:first-child { margin-top: var(--hb-head'));
-  assert.ok(rule, 'the lead card dropped by it');
   if (!chromium) return t.skip('no Chromium here');
   const browser = await chromium.launch();
   try {

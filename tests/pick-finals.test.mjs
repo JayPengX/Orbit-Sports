@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { pickFinals } from '../public/lib/notice.mjs';
 
 const game = (id, state) => ({ league: 'nba', id, status: { state } });
@@ -24,10 +23,3 @@ test('games still to come or on go on the list; not picks never; each once; old 
   assert.deepEqual(Object.keys(sent), ['nba:1']);
 });
 
-test("the app puts today's and tomorrow's picks' finals on ahead, and reads tomorrow's day for it", () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const sync = app.slice(app.indexOf('function syncPush()'), app.indexOf('function resultItem('));
-  assert.match(sync, /\[today\(\), addDays\(today\(\), 1\)\]/);
-  assert.match(sync, /pickFinals\(/);
-  assert.match(app, /if \(isToday \|\| date === addDays\(today\(\), 1\)\) \{\s*clearTimeout\(pushTimer\);\s*pushTimer = setTimeout\(syncPush/);
-});

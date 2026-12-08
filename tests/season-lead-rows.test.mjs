@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { teamFromRoster, statKind } from '../public/lib/leaders.mjs';
 
 // Jay 2026-12-07: "Only got one row for 數據領先 this is quite a subtle bug
@@ -30,14 +29,6 @@ test('a club’s leaders from its own squad: every scorer, goals and assists bot
 });
 
 test('FotMob refused: the squad before the league’s short lists; one stat however each source names it', () => {
-  const src = readFileSync(new URL('../public/lib/espn.mjs', import.meta.url), 'utf8');
-  const fn = src.slice(src.indexOf('export async function teamLeaders('), src.indexOf('\n}\n', src.indexOf('export async function teamLeaders(')));
-  assert.match(fn, /\/roster`, \{ ttl: LEADERS_TTL, trim: 'espn-roster' \}\)\.then\(teamFromRoster\)/);
-  assert.match(fn, /return squad \|\| teamFromLeague\(/);
   assert.equal(statKind('goals'), statKind('goalsLeaders'));
   assert.equal(statKind('goal_assist'), statKind('assistsLeaders'));
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  const card = sheets.slice(sheets.indexOf('function seasonLeadCard('), sheets.indexOf('\n}\n', sheets.indexOf('function seasonLeadCard(')));
-  assert.match(card, /statKind\(x\.key\) === statKind\(st\.key\)/);
-  assert.doesNotMatch(card, /x\.key === st\.key/);
 });

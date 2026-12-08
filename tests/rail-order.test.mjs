@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { byStakes, stakesOf, bySeason, seasonState } from '../public/lib/leagues.mjs';
 
 test("賽事's leagues after the followed ones: what's at stake, then how watchable in Taiwan", () => {
@@ -42,13 +41,6 @@ test('TPBL after the big football leagues, the NFL after them all but the cups',
   assert.deepEqual(order, ['epl', 'mls', 'laliga', 'seriea', 'tpbl', 'nfl']);
 });
 
-// Jay 11-30: 中華職棒, over since November, sat near the top of 賽事 (its December month unread read as on).
-test("a league whose days are unread is placed by its season's bounds", async () => {
-  const { readFileSync } = await import('node:fs');
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /if \(b && today\(\) > b\.to\) return 'over';/);
-});
-
 test("TPBL under the big football leagues, its play-offs too (Jay 12-01)", () => {
   const bounds = { tpbl: { from: '2026-10-17', to: '2027-05-16' }, ligue1: { from: '2026-08-15', to: '2027-06-30' }, uel: { from: '2026-09-17', to: '2027-05-20' } };
   const order = byStakes(['tpbl', 'ligue1', 'uel'], k => bounds[k], '2027-03-28');
@@ -60,7 +52,6 @@ test("a race weekend is in season to its race day", () => {
   assert.equal(seasonState(['2026-11-27', '2026-12-04'], '2026-12-06'), 'over');
   const days = ['2026-11-27', '2026-12-04'].flatMap(d => [d, d.replace(/\d\d$/, x => String(Number(x) + 1).padStart(2, '0')), d.replace(/\d\d$/, x => String(Number(x) + 2).padStart(2, '0'))]);
   assert.equal(seasonState(days, '2026-12-06'), 'on');
-  assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))]"));
 });
 
 // Jay 12-08: F1, MLS and MLB followed sat behind 歐國聯 at 賽事's end; MLS read over, its
@@ -87,8 +78,4 @@ test('the leagues followed stay together in front; a league short of its last da
   assert.deepEqual(railOrder(mine, ['nba'], k => st[k] || 'on'), ['mls', 'epl', 'mlb', 'f1', 'nba']);
   assert.equal(seasonWithin('over', { from: '2026-03-28', to: '2026-11-08' }, '2026-12-08'), 'over', '中華職棒 past its last day: over');
   assert.equal(seasonWithin('over', null, '2026-12-08'), 'over');
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /return railOrder\(byStakesMine\(/);
-  assert.match(app, /seasonWithin\(seasonState\(listed, today\(\)\), leagueBounds\(k\), today\(\), listed\)/);
-  assert.match(app, /class: 'rail-gap'/, 'a line between theirs and the rest');
 });

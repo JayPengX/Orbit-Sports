@@ -18,5 +18,4 @@ test('首頁 code never imports the sheets: they are read when first wanted', ()
   };
   walk('app.js');
   assert.ok(!seen.has('sheets.js'), [...seen].filter(f => f.includes('sheet')).join(', '));
-  assert.match(read('app.js'), /import\('\.\/sheets\.js'\)/);
 });

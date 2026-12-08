@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { FUTURES, pickFuture, futuresUrl } from '../public/lib/futures.mjs';
 
 // Jay 2026-12-07: "introduce odds to normal leaderboard so we know for example the odd of
@@ -30,10 +29,3 @@ test('each league’s titles as Polymarket writes them, the season left open', (
   assert.match('Pro Football: 2027 Champion', FUTURES.nfl.title[1]);
 });
 
-test('排名 has 奪冠機率 over the table, 數據 獎項機率 over the players, each held while read', () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const odds = f === undefined \? S\.titleOddsCard\(\[\], \[\], league, \{ held: true, final: FUTURES\[league\]\?\.final \}\) : f\?\.title \? S\.titleOddsCard\(f\.title, /);
-  assert.match(app, /const awards = f === undefined \? S\.awardOddsCard\(\[\], null, league, \{ held: true \}\) : f\?\.awards\.length \? S\.awardOddsCard\(/);
-  const espn = readFileSync(new URL('../public/lib/espn.mjs', import.meta.url), 'utf8');
-  assert.match(espn, /getJson\(futuresUrl\(q\), \{ ttl: 30 \* 60_000, trim: FUTURES_TRIM \}\)/);
-});

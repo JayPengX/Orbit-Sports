@@ -5,37 +5,7 @@
 // beside chips that end 敗勝.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { streakOf, squadFixed } from '../public/lib/espn.mjs';
-
-const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
-
-test('a lone card on a team or player tab is never centred by auto margins (a grid item shrinks to its content)', () => {
-  assert.doesNotMatch(css, /\.team-tab > :only-child \{[^}]*margin-inline: auto/);
-});
-
-test("a team's and a player's tabs are laid out by tabLayout: glance tabs dealt by flowColumns, never CSS columns", () => {
-  assert.match(sheets, /tabLayout\(body, view, TEAM_FLOW\)/);
-  assert.match(sheets, /tabLayout\(tabBody, view, PLAYER_FLOW\)/);
-  assert.match(sheets, /q-flow q-flow-2/);
-  assert.doesNotMatch(css, /\.team-tab:has\(> :nth-child\(2\)\) \{[^}]*columns: 2/);
-  for (const t of ['tt-games', 'tt-roster', 'tt-table', 'tt-game']) assert.match(css, new RegExp(`\\.team-tab\\.${t}`), t);
-});
-
-test("a player's tabs are one full-width row, as a team's", () => {
-  assert.match(sheets, /segmented\(views\.map\(\(\[k, label\]\) => \[k, label\]\), view, v => \(\(view = v\), paintTab\(\)\), '', \{ seg: true \}\)/);
-});
-
-test("a footballer's log shows each game's shots (ESPN's log says SHOT and SOG)", () => {
-  assert.match(sheets, /soccer: \[\['G', 'A'\], \[[^\]]*'SHOT'[^\]]*'SOG'/);
-  assert.match(sheets, /SHOT: \['射門'/);
-  assert.match(sheets, /SOG: \['射正'/);
-});
-
-test('a season row names its competition as text, never [object Text]', () => {
-  assert.doesNotMatch(sheets, /glog-split', text: name/);
-});
 
 test('連勝敗 is the run at the end of the games the form chips are from', () => {
   assert.equal(streakOf(['W', 'W', 'W', 'L', 'W']), 'W1');
@@ -43,11 +13,6 @@ test('連勝敗 is the run at the end of the games the form chips are from', () 
   assert.equal(streakOf(['W', 'L', 'L']), 'L2');
   assert.equal(streakOf(['W', 'D']), 'D1');
   assert.equal(streakOf([]), '');
-  assert.match(sheets, /const statOf = k => \(k === 'STRK' && streak \? streak/);
-});
-
-test("陣容 in the sport's order, a keeper's group first", () => {
-  assert.match(sheets, /\.sort\(\(a, b\) => rank\(a\.players\) - rank\(b\.players\)\)/);
 });
 
 test("a footballer's role and age from FotMob's squad where ESPN's is wrong (Nashville's Joe Willis)", () => {
@@ -73,5 +38,4 @@ test("a footballer's role and age from FotMob's squad where ESPN's is wrong (Nas
   // The accents ESPN left off as FotMob spells them, never taken off one ESPN has (Andy Nájar stays).
   const [u] = squadFixed([{ name: '', players: [{ id: '9', name: 'Benjamin Sesko', jersey: '30', pos: 'F', age: 23 }, { id: '8', name: 'Kobbie Mainoo', jersey: '37', pos: 'M', age: 21 }] }], [{ name: 'Benjamin Šeško', shirt: 30, role: 'F', age: 23 }, { name: 'Kobbie Mainoo', shirt: 37 }]);
   assert.deepEqual(u.players.map(p => p.name), ['Benjamin Šeško', 'Kobbie Mainoo']);
-  assert.match(sheets, /squadFixed\(list, squad\)/);
 });

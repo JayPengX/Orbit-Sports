@@ -43,6 +43,21 @@ export function pickFinals(events, sent = {}, now = Date.now()) {
 // Where a game's notice opens (its tap, kit sw.js): the game's own page,
 // #game=<league>/<id>/<day> (the day it's on, the phone's: read if the app
 // opens without it). The kit puts it after the app's address.
+// When a start notice goes: at the start; an F1 session's 5 minutes before
+// its official start, whatever its titles' estimate (Jay 11-21: qualifying's
+// came at :56, its titles 4 minutes before; "at 55").
+const F1_NOTICE_MIN = 5;
+export const noticeAt = e => (e.league === 'f1' && e.official ? Date.parse(e.official) - F1_NOTICE_MIN * 60_000 : Date.parse(e.start));
+
+// One start notice a game or session: a pick (pick:) that a followed team's or
+// race weekend's start (start:) also says is dropped, whichever loop put it on
+// first. (Jay 11-22: the 拉斯維加斯站 race came twice, the race weekend's and
+// 今日推薦's, the picks put on before the followed sessions were.)
+export const oneStart = items => {
+  const starts = new Set(items.filter(x => x.kind === 'start').map(x => x.tag.slice('start:'.length)));
+  return items.filter(x => !(x.kind === 'pick' && starts.has(x.tag.slice('pick:'.length))));
+};
+
 export const gameHash = (e, day = '') => `game=${encodeURIComponent(e.league)}/${encodeURIComponent(e.id)}${/^\d{4}-\d{2}-\d{2}$/.test(day) ? `/${day}` : ''}`;
 export function readGameHash(hash) {
   const m = /^#?game=([^/&]+)\/([^/&]+)(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(String(hash || ''));

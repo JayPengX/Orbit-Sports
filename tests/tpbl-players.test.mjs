@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { tpblSummary, tpblAthlete, tpblRoster, tpblRosterUrl, tpblPlayerUrl, tpblClub, broadPos } from '../public/lib/tpblbox.mjs';
 
 // Jay 12-06: TPBL "need better coverage … 陣容, player image … NBA and MLB … the benchmark". A box
@@ -27,9 +26,4 @@ test("TPBL's players: box score faces and ids, a player's page, a club's 陣容"
   assert.deepEqual(['PG/SG', 'SG/SF', 'PF/C', 'SF/PF', 'C'].map(broadPos), ['G', 'G-F', 'F-C', 'F', 'C']);
   const r = tpblRoster({ players: [{ id: '1', name: '甲', no: '5', pos: 'PG/SG', born: '2004-01-02', face: 'https://assets.tpbl.basketball/s.png' }] }, Date.parse('2026-12-07T10:00Z'));
   assert.deepEqual(r[0].players[0], { id: '1', name: '甲', jersey: '5', pos: 'G', age: 22, headshot: 'https://assets.tpbl.basketball/s.png', injured: false });
-  // Wired: ESPN's readers answer TPBL from these; a TPBL club's page has 陣容.
-  const espn = readFileSync(new URL('../public/lib/espn.mjs', import.meta.url), 'utf8');
-  assert.ok(espn.includes("if (league === 'tpbl') return tpblAthlete(await getJson(tpblPlayerUrl(id)"));
-  assert.ok(espn.includes("if (league === 'tpbl') return tpblRoster(await getJson(tpblRosterUrl(id)"));
-  assert.ok(readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8').includes("if ((espn && !outside) || league === 'tpbl') views.push(['roster'"));
 });

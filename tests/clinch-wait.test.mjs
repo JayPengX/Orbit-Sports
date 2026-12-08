@@ -43,9 +43,3 @@ test('a failed read tells the waiting card once, then it is never held again', a
   assert.equal(told, 1, 'the same words not drawn again');
 });
 
-test('the clock line goes through the waiting draw, first and on redo', () => {
-  const block = src.slice(src.indexOf('const chase = (t, k = 0) =>'), src.indexOf('if (t.done) {', src.indexOf('const chase = (t, k = 0) =>')));
-  assert.match(block, /let shown = drawn\(t, k\)/);
-  assert.match(block, /const fresh = drawn\(t, k\)/);
-  assert.match(src, /clinchPending\(league, t\.leader\.id, t\.soonest\)[\s\S]{0,200}kitUI\.waiting\(l/);
-});

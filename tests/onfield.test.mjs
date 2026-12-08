@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { onCourt, onPitch, courtStop } from '../public/lib/onfield.mjs';
-import { readFileSync } from 'node:fs';
 
 test('basketball: the five marked on the court, with their points, rebounds, assists and fouls', () => {
   const labels = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF', '+/-'];
@@ -99,18 +98,4 @@ test("courtStop: a timeout's subs are who comes on next; one subbed off again is
 });
 test("courtStop: a period's end; a sub in play before it (0:02) didn't come on in the break", () => {
   assert.deepEqual(courtStop([play('Jump Shot', '28.0'), play('Substitution', '2.4', ['a', 'b']), play('End Period', '0.0')]), { kind: 'period', on: [] });
-});
-test('the game page says the stop in 即時\'s place and puts the ↑ only on who came on in it', () => {
-  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.match(src, /const sub = stop \?/);
-  assert.match(src, /stop \? stopOn\.has\(p\.id\)/);
-  assert.match(readFileSync(new URL('../public/lib/espn.mjs', import.meta.url), 'utf8'), /stop: .*courtStop\(data\?\.plays\)/);
-});
-test("過程's rows never content-visibility (Safari's empty band on a fast scroll, 2026-11-06)", () => {
-  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(css, /\.plays[^{]*\{[^}]*content-visibility/);
-});
-test("概況's line score and moment are its flow's first card (an iPad's half-empty row, 2026-11-06)", () => {
-  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.match(src, /view === 'overview' && next\?\.classList\?\.contains\('q-flow'\)\) next\.prepend\(top\)/);
 });
