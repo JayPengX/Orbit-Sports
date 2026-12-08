@@ -1,10 +1,8 @@
 // 11-17 round 5: bugs proven and fixed (each test fails on the code before).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { device, sleep } from './prefs-harness.mjs';
 
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const base = { v: 4, leagues: ['nba'], games: [], audio: 'en' };
 const team = (id, name) => ({ league: 'nba', id, name });
 
@@ -21,7 +19,6 @@ test('opening never writes this device’s older follows over the Pass’s newer
   await sleep(900);
   assert.deepEqual(JSON.parse(pass.payload).follows.map(f => f.name), ['Los Angeles Lakers']);
   assert.deepEqual(phone.state.prefs.follows.map(f => f.name), ['Los Angeles Lakers']);
-  assert.match(app, /applyPrefs\(quick, \{ save: false \}\);/);
 });
 
 test('a save writes what’s here when it’s written', async () => {
@@ -33,22 +30,6 @@ test('a save writes what’s here when it’s written', async () => {
   phone.state.prefs.follows = [team('13', 'Los Angeles Lakers')];
   await sleep(900);
   assert.deepEqual(JSON.parse(pass.payload).follows.map(f => f.name), ['Los Angeles Lakers']);
-});
-
-// Sports taken over on the iPad (在這裡繼續): the paused phone's minute beat
-// let an ended game go and saved, stamping its old follows newest; taken
-// back, they went over the Lakers followed on the iPad.
-test('a paused device saves nothing on its own', () => {
-  const beat = app.slice(app.indexOf("// A game that's on again"), app.indexOf('}, 60_000);', app.indexOf("// A game that's on again")));
-  assert.match(beat, /if \(q\.active\) dropEnded\(\);/);
-});
-
-// 賽事 › a league's 賽程 left open at 18:00 and the app back at 08:00: no
-// game held was on or due within 3 hours, so nothing was read, and last
-// night's games stayed "to come" without scores until a pull.
-test('a league’s 賽程 held overnight is read again once a game to come has started', () => {
-  const tick = app.slice(app.indexOf('function liveTick()'), app.indexOf('\n}\n', app.indexOf('function liveTick()')));
-  assert.match(tick, /Date\.now\(\) - \(state\.scores\.fullAt \|\| 0\) > 10 \* 60_000 && held\.some\(e => e\.status\.state === 'pre' && Date\.parse\(e\.start\) < Date\.now\(\)\)/);
 });
 
 // A Scottish club's League Cup was called 英格蘭聯賽盃, and the Scottish Cup

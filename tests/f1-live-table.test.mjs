@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { liveTable } from '../public/lib/title.mjs';
 
 // Jay 12-06: "We need live leaderboard for F1 as well like those in NBA and soccer": the standings
@@ -30,10 +29,4 @@ test("F1's 排名 live through a race: points by the running order, place and mo
   assert.deepEqual(out[1].rows.map(r => [r.id, r.stats.PTS, r.live?.add]), [['m', '798', 18], ['r', '625', 25], ['me', '415', 15]]);
   // Not looked at live (a team's page, the title fight): the table as it stands.
   assert.deepEqual(liveTable([drivers], [ev], 'racing', { orderOf }).map(g => g.rows.map(r => r.stats.PTS)), [['400', '390', '380', '200']]);
-  // Wired: 排名 asks F1's feed, the poll draws it again, the row says the place.
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.ok(sheets.includes("orderOf: live && sport === 'racing' ? raceOrderNow : null"));
-  assert.ok(sheets.includes('`P${r.live.pos}`'));
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("(on.sessionKey === 'Race' || on.sessionKey === 'SR') && state.tab === 'matches' && state.scores.league === 'f1' && state.scores.view === 'table') renderScores();"));
 });

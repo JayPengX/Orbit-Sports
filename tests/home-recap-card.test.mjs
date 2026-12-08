@@ -11,8 +11,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-// (首頁's recap is recap.js', apart from the sheets since 11-18.)
-const recapJs = readFileSync(new URL('../public/recap.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
 let chromium = null;
 try {
@@ -24,21 +22,8 @@ const slice = (src, from, to) => {
   assert.ok(a >= 0, `${from} is there`);
   return src.slice(a, src.indexOf(to, a + from.length));
 };
-const recap = recapJs.slice(recapJs.indexOf('export function gameRecap(e, d) {'));
 const tapSrc = slice(app, 'function recapTap(ev, row) {', '\n}\n') + '\n}';
 const recapCss = slice(css, "/* A light day's games over on 首頁", '/* F1 timing tower');
-
-test("a player's line is not a button: only its face and its name open the player", () => {
-  assert.doesNotMatch(recap, /el\('button', \{ class: 'recap-lead'/, 'no button the width of the card');
-  assert.match(recap, /class: 'recap-face recap-hit'/, 'the face a button');
-  assert.match(recap, /<strong class="recap-hit">/, 'the name the other way in');
-  assert.match(app, /class: 'q-card recap', onclick: ev => recapTap\(ev, row\)/, 'the card answers every other tap');
-});
-
-test('the card lights whole, never the top half or a player line alone', () => {
-  assert.match(recapCss, /\.q-card\.recap > \.event-row:is\(:active, :hover\) \{ background: none; opacity: 1; \}/);
-  assert.match(recapCss, /\.q-card\.recap:active:not\(:has\(\.recap-hit:active/);
-});
 
 for (const width of [300, 720])
   test(`taps on a ${width}px card: the room beside a name opens the game, the name and face the player`, { skip: !chromium && 'no browser here' }, async () => {

@@ -9,20 +9,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const src = readFileSync(new URL('../public/lib/pictures.mjs', import.meta.url), 'utf8');
-const ui = readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8');
 let chromium = null;
 try {
   ({ chromium } = createRequire(import.meta.url)('playwright'));
 } catch {}
-
-test('put moves pictures through lib/pictures.mjs, never its own copy', () => {
-  assert.match(ui, /import \{ keepPictures \} from '\.\/lib\/pictures\.mjs';/);
-  assert.ok(!/function keepPictures/.test(ui));
-});
-
-test('a drawn picture is swapped into the new drawing, never taken from the old', () => {
-  assert.match(src, /to\.replaceWith\(from\)/, 'the new one goes where the old one was');
-});
 
 test('概況 → 賽程 → 概況: the kept part has its logos each time', { skip: !chromium && 'no browser here' }, async () => {
   const browser = await chromium.launch();

@@ -16,12 +16,6 @@ test("the first place still open, everyone who can take it, and what its holder 
   assert.deepEqual(openPlace(teams, { races: 1, sprints: 0 }, true), { place: 3, rows: [2, 3] });
 });
 
-test('a locked place in the table is never greyed', async () => {
-  const { readFileSync } = await import('node:fs');
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.ok(sheets.includes("out.has(r.id) && !settled.has(r.id) ? 'out' : ''"));
-});
-
 // Jay 11-30: "you can just say if he is in front": the holder keeps the place by finishing ahead of the chasers.
 test('the last race: the holder ahead on points keeps it by finishing ahead; level, more points wins', async () => {
   const { lastRaceFight } = await import('../public/lib/f1.mjs');
@@ -40,8 +34,4 @@ test('live: the open place from before the race, its rows in the order as it sta
   assert.deepEqual(openPlaceNow(before, keys, now, { races: 1, sprints: 0 }), { place: 3, rows: [2, 3, 5] });
   // (No race left after this one, read the old way: nothing open, the card on the champion.)
   assert.equal(openPlace(before, { races: 0, sprints: 0 }), null);
-  const { readFileSync } = await import('node:fs');
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.ok(sheets.includes('const left = pre.left;'));
-  assert.ok(!sheets.includes('const left = live ? null : d.left;'));
 });

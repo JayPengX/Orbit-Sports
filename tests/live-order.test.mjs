@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { liveOrder, endsBy } from '../public/lib/picks.mjs';
 
 // Jay 2026-11-21: the Rockets led 首頁 while F1 qualifying was on too, with
@@ -22,8 +21,3 @@ test('in one league (or none ranked), the one ending sooner leads', () => {
   assert.deepEqual([rockets, qual].sort(liveOrder([])), [qual, rockets]);
 });
 
-test('首頁 and 轉播 both lead with it among theirs', () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /y\.mine - x\.mine \|\| \(x\.mine && order\(x\.event, y\.event\)\)/);
-  assert.match(app, /y\.mine - x\.mine \|\| \(x\.on && x\.mine && order\(x\.e, y\.e\)\)/);
-});

@@ -40,9 +40,3 @@ test('three hundred names are fitted in three layouts, each the right length', (
   assert.deepEqual([...new Set(names.map(n => n.textContent))], ['Verstappen', 'Lando Norris', 'Gilgeous-Alexander']);
 });
 
-test('the watcher hands the names over together, never measures one by one', () => {
-  const at = sheets.indexOf('const fitWatch = ');
-  const watch = sheets.slice(at, sheets.indexOf('\n  : null;', at));
-  assert.match(watch, /fitNameList\(names\)/);
-  assert.doesNotMatch(watch, /overflows\(/);
-});

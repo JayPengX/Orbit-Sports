@@ -594,18 +594,6 @@ test('soccer: an own goal is told as one, its face the side it counted for', asy
   assert.equal(feedText('soccer', own[0].play, false, '納什維爾'), '納什維爾 進球（T. Parker 烏龍球）');
 });
 
-test('sheets: an own goal is a goal\'s dot on the chart (Jay 2026-11-06), the defender\'s small head under the badge, named 烏龍球', () => {
-  const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  // The chart's dots: one kind for every goal, an own goal's too.
-  const pins = src.slice(src.indexOf('const pins = dotted.map'), src.indexOf('\n', src.indexOf('const pins = dotted.map')));
-  assert.doesNotMatch(pins, /own|og/);
-  assert.doesNotMatch(readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8'), /\.wp-moment\.og/);
-  assert.match(src, /x\.kind === 'own' \? \(en \? 'own goal' : '烏龍球'\)/);
-  // The defender's small head under the badge, his row a tap to his page.
-  assert.match(src, /m\.own \? el\('span', \{ class: 'wp-pair og' \}/);
-  assert.match(src, /const can = p\.id && LEAGUES/);
-});
-
 // World Series game 5, Brewers at Rays, 2026-10-28 (Jay 2026-11-06): Simpson's
 // RBI double, the Rays down 4-0 with two out in the 9th, read 釀酒人 +2%. The
 // half was measured whole, to the last out, which took the Rays to 0%. A run

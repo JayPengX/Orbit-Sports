@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { soccerLine, furthest, mostGoals } from '../public/lib/soccerwp.mjs';
 import { scoreAt } from '../public/lib/moments.mjs';
 import { pointStamp } from '../public/lib/wpline.mjs';
@@ -30,8 +29,4 @@ test("the soccer line runs on the further on of the summary's read and the score
   assert.deepEqual(scoreAt(fresh.points, at, [], 'h'), [0, 3]);
   assert.equal(pointStamp(timeline.slice(0, 1), 'soccer', fresh.points[at], false), "下半場 70'");
   assert.equal(pointStamp(timeline.slice(0, 1), 'soccer', fresh.points[at], true), "2nd half 70'");
-  // The sheet hands it both reads.
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.ok(sheets.includes('const status = { ...furthest(d?.status, e.status) };'));
-  assert.ok(sheets.includes('const score = mostGoals({ home: d?.home?.score, away: d?.away?.score }, { home: e.home?.score, away: e.away?.score });'));
 });

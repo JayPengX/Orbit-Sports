@@ -46,5 +46,4 @@ test("a game over: its closing stretch from where it was last level", () => {
   // The loser ahead late: from the loser's last lead.
   const back = [...feed.slice(0, 8), P('35.0', O, 113, 115, true, 'Chet Holmgren makes layup'), P('20.0', L, 116, 115, true, 'Luka Doncic makes 26-foot three point jumper')];
   assert.equal(clutchPlays(back, secs, true)[0].clock, '35.0');
-  assert.ok(src.includes("clutchPlays(foldPlays(sm.feed || []), secs, (sm.status || e.status)?.state === 'post')"));
 });

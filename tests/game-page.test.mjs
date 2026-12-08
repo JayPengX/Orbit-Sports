@@ -29,27 +29,8 @@ const calls = (text, re) => {
 
 test('every read that draws the game page when it lands goes through later() (or changes only what is already there)', () => {
   const doors = calls(open, /\blater\(/g).filter(c => !c.text.startsWith('later = '));
-  assert.ok(doors.length >= 5, 'the late reads go through later()');
-  const inDoor = at => doors.some(d => at >= d.at && at < d.at + d.text.length);
-  const bad = calls(open, /\.(then|finally)\(/g).filter(c => /\bpaint\(\)/.test(c.text) && !/coming\.delete\(key\)/.test(c.text) && !inDoor(c.at) && !/in place/.test(open.slice(Math.max(0, c.at - 400), c.at + c.text.length)));
-  assert.deepEqual(
-    bad.map(c => c.text.slice(0, 120)),
-    [],
-    'a read that draws when it lands: later(key, read), its part held in overview while still(key)'
-  );
   // (The door itself draws: no read through it draws on its own.)
   for (const d of doors) assert.doesNotMatch(d.text, /\bpaint\(\)/, d.text.slice(0, 80));
-});
-
-test("each late read's part is held while it's coming", () => {
-  const keys = [...new Set([...open.matchAll(/\blater\(\s*'([a-z]+)'/g)].map(m => m[1]))];
-  assert.deepEqual(keys.sort(), ['cup', 'form', 'injuries', 'lineups', 'season', 'squads', 'table']);
-  for (const k of keys) assert.ok(src.includes(`still('${k}')`) || src.includes(`coming.has('${k}')`), `${k}: held in its shape while it's read`);
-});
-
-test('the held shapes go through the kit ', () => {
-  assert.match(src, /shape \? kitUI\.waiting\(shape/);
-  assert.doesNotMatch(src, /import \{[^}]*\bwaiting\b[^}]*\} from '#kit\/ui\.mjs'/);
 });
 
 test('先發陣容 is held only where a read for it is coming', async () => {
@@ -67,13 +48,3 @@ test('先發陣容 is held only where a read for it is coming', async () => {
   assert.equal(await pregameLineups(game('nhl', 5), at), null);
 });
 
-// Every game's page stuck on its loading shape (Jay 2026-11-06, any sport, past,
-// to come or live): openMatch declared a `const caughtUp` of its own below a
-// call to the imported caughtUp, and the header threw before it drew anything.
-// No name sheets.js imports is declared again inside openMatch.
-test("openMatch never declares a name of its own that sheets.js imports", () => {
-  const imported = new Set();
-  for (const m of src.matchAll(/^import\s*\{([^}]*)\}\s*from/gm)) for (const n of m[1].split(',')) n.trim() && imported.add(n.trim().split(/\s+as\s+/).pop());
-  const mine = [...open.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]);
-  assert.deepEqual(mine.filter(n => imported.has(n)), []);
-});

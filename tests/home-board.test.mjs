@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const ui = readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8');
-const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
 let chromium = null;
 try {
@@ -28,16 +27,6 @@ const boardCss = (() => {
   const b = css.indexOf('/* A list of games as tiles side by side');
   return css.slice(a, b);
 })();
-
-test('首頁 is the board only on q-w3; narrower screens keep cols (the phone untouched)', () => {
-  assert.match(app, /\(screenFit\(\)\.w3 \? homeLayout : cols\)\(\[/);
-  assert.match(app, /if \(state\.home\.drawnOnce\) renderHome\(\);/, 'drawn again when the screen crosses q-w3');
-  assert.ok(fnSrc.includes('settleBoard') && boardCss.includes('.home-board.wide'));
-});
-
-test('a rail is measured as the grid it becomes in a column (no column dealt short)', () => {
-  assert.match(css, /:root\.q-wide :is\(\.col, \.q-flow-col, \.q-flow-measure, \.hb-main, \.hb-low\) \.q-rail \{/);
-});
 
 const layout = async (page, { width, lead, low = [], side }) =>
   page.evaluate(

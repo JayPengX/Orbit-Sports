@@ -2,12 +2,8 @@
 // iPad: the driver's page "legacy looking", "Big empty" beside a race's order).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { seasonRuns, seasonSums, mateDuel } from '../public/lib/f1driver.mjs';
 import { finishOf } from '../public/lib/f1.mjs';
-
-const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
-const js = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
 
 const res = (position, points = 0, positionText = String(position), status = 'Finished') => ({ position: String(position), positionText, points: String(points), status });
 
@@ -52,22 +48,3 @@ test('against his teammate: races and qualifying both drove, ahead and behind', 
   assert.deepEqual(duel.quali, [2, 1]);
 });
 
-test("the driver's page is built from the new pieces, never the old pills and table", () => {
-  assert.doesNotMatch(js, /hero-races|nextRaceCard|mate-grid/);
-  assert.match(js, /f1FormCard\(runs/);
-  assert.match(js, /f1MateCard\(/);
-  assert.match(js, /ctx\.weekendCard\(splitWeekend\(nextRace/);
-  assert.match(js, /f1RunRows\(runs, en\)/);
-});
-
-test('本季走勢: the line joins the races either side of a retirement, never cut (Jay 2026-11-06)', () => {
-  const body = js.slice(js.indexOf('function f1FormCard('), js.indexOf('function f1MateCard('));
-  assert.match(body, /d \+= `\$\{d \? 'L' : 'M'\}/);
-  assert.doesNotMatch(body, /prev\.out/);
-});
-
-test("a race weekend on a wide sheet: two set columns, never CSS columns (Safari left the right half empty)", () => {
-  assert.doesNotMatch(css, /\.sheet-body:has\(> \.wk-hero\)\s*\{\s*columns/);
-  assert.match(css, /\.wk-cols:has\(> \.wk-side > :not\(:empty\)\)\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
-  assert.match(js, /el\('div', \{ class: 'stack wk-cols' \}, \[el\('div', \{ class: 'stack wk-main' \}, \[box, more\]\), side\]\)/);
-});

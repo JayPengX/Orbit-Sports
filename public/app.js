@@ -16,7 +16,7 @@ import { boundsOf, unionBounds, within, clampDay, playsWithin } from './lib/boun
 import * as kitUI from '#kit/ui.mjs';
 // (A namespace: a phone on an older kit has no finalWords, its notice then the old words.)
 import * as kitEspn from '#kit/sports-espn.mjs';
-import { transition, pickFinals, gameHash, readGameHash, quieted } from './lib/notice.mjs';
+import { transition, pickFinals, gameHash, readGameHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
 import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, squadLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
@@ -1118,11 +1118,6 @@ async function loadFollowedTeams() {
 // Followed teams' coming games, for notices while the app is closed: the
 // start, and the final score (the Worker asks ESPN each 2 minutes from the
 // soonest the game can end, and tells it the moment it's over).
-// When a start notice goes: at the start; an F1 session's 5 minutes before
-// its official start, whatever its titles' estimate (Jay 11-21: qualifying's
-// came at :56, its titles 4 minutes before; "at 55").
-const F1_NOTICE_MIN = 5;
-const noticeAt = e => (e.league === 'f1' && e.official ? Date.parse(e.official) - F1_NOTICE_MIN * 60_000 : Date.parse(e.start));
 // Finals this app showed as a banner itself (open at the time): not sent again as a phone notice.
 const bannered = new Set();
 function syncPush() {
@@ -1189,14 +1184,6 @@ function syncPush() {
   }
   schedulePush(q, quieted(oneStart(items), { loud: state.prefs.loud === true, hours: quietHours() }));
 }
-// One start notice a game or session: a pick (pick:) that a followed team's or
-// race weekend's start (start:) also says is dropped, whichever loop put it on
-// first. (Jay 11-22: the 拉斯維加斯站 race came twice, the race weekend's and
-// 今日推薦's, the picks put on before the followed sessions were.)
-const oneStart = items => {
-  const starts = new Set(items.filter(x => x.kind === 'start').map(x => x.tag.slice('start:'.length)));
-  return items.filter(x => !(x.kind === 'pick' && starts.has(x.tag.slice('pick:'.length))));
-};
 // A game's or a sprint's or race's final, for the Worker to send the moment
 // it's over (it fills in the score or the podium, and who won: {result}); a
 // pick's says so (今日推薦賽果, its own switch). Asked from the soonest it can
@@ -5203,7 +5190,7 @@ function showTab(tab) {
     // Back on it: the page as it was, changed in place only where a game
     // moved (drawn anew, its games came again a few at a time and an iPad's
     // columns dealt them again: Jay 2026-11-06, "switching back to 賽程 has
-    // shuffle"; tests/tab-return.test.mjs).
+    // shuffle").
     state.scores.byDay ? quietScores() : loadScores();
   }
   if (tab === 'live') renderLive();

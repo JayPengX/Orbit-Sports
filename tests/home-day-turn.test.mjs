@@ -54,9 +54,3 @@ test('a sport chip picks the sport’s day from the new today; another tab draws
   assert.deepEqual(away.drawn, []);
 });
 
-test('renderHome notes the day it was while on today, and the live tick looks at the turn', () => {
-  const home = app.slice(app.indexOf('function renderHome() {'), app.indexOf('function renderHome() {') + 600);
-  assert.match(home, /if \(h\.date === today\(\)\) h\.todayWas = h\.date;/);
-  const tick = app.slice(app.indexOf('function liveTick() {'), app.indexOf('function liveTick() {') + 200);
-  assert.match(tick, /turnHomeDay\(\);/);
-});

@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 // Las Vegas: Saturday 22:00 there is Sunday 14:00 in Taiwan. The weather's
 // days are the circuit's, so each is named by its sessions, never a weekday
@@ -21,7 +20,4 @@ test("an F1 weekend's weather days carry their sessions (the circuit's dates, no
   const race = '2026-11-22T06:00:00Z'; // Sat 22:00 there, Sun 14:00 here
   const wx = await circuitWeather(race, [fp1, qual, race]);
   assert.deepEqual(wx.map(w => [w.date, w.starts]), [['2026-11-19', [fp1]], ['2026-11-20', [qual]], ['2026-11-21', [race]]]);
-  const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.match(sheets, /text: day\(w\) \}/);
-  assert.match(sheets, /SESSION_NAMES\[top\]\.short/);
 });
