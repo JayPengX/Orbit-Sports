@@ -43,7 +43,7 @@ import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from
 import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShown, nextNeeds, standingsRace } from './lib/title.mjs';
 import { FORMATS, PICTURE_COLOR } from './lib/playoffs.mjs';
 import { teamKey, leagueKey } from './lib/foryou.mjs';
-import { sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
+import { stillThen, sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
 
 const L = () => ctx.locale;
 const T = (k, v) => ctx.t(k, v);
@@ -529,8 +529,9 @@ export async function openMatch(e) {
   // (The sheet itself is what scrolls, the kit's dialog, not its body: the body's was always 0, nothing
   // was ever put back; Jay 12-01, a live game still went back to the top.)
   // (Jay 12-03: still moving every few seconds, only once scrolled a bit: the drawing came while the
-  // page was moving and put it back where it had been. Now a redraw waits till the page is still, and
-  // what's at the top of the screen is held where it was, ui.js holdPlace; a view picked starts at its top.)
+  // page was moving and put it back where it had been. Now a redraw waits till the page is still (ui.js
+  // stillThen); what's at the top of the screen is held by the kit's keeper alone (Jay 12-08: a second
+  // keeper here pulled Safari's sheet back up near a tab's end); a view picked starts at its top.)
   // (A tab, 球隊/球員 or 排名's switch picked or swiped to is drawn at once, `now`: only a live
   // redraw waits for the page to be still. Jay 12-08, "not smooth and flicker and lag": a pick waited
   // out its own tap, 0.4-0.7 s, and a swipe slid the old tab in before the new one popped over it.)
@@ -542,10 +543,9 @@ export async function openMatch(e) {
       if (view !== was || y < 40) return;
       // (The part read was drawn anew, not changed: its place by the number, as before.)
       if (s.dialog.scrollTop < y - 40) s.dialog.scrollTop = y;
-      s.place?.pick();
     };
-    if (s.place && !now) s.place.stillThen(draw);
-    else draw();
+    if (now) draw();
+    else stillThen(draw);
   };
   const paintNow = () => {
     if (data?.kits && Object.keys(data.kits).length) gameKits.set(`${e.league}|${e.id}`, data.kits);
@@ -3899,16 +3899,13 @@ export function openFieldEvent(e) {
     } finally {
       busy = false;
     }
-    // (While the page is still, its place kept: ui.js holdPlace; Jay 12-03, F1's moved under the finger.)
-    const redraw = () => {
+    // (While the page is still: ui.js stillThen; Jay 12-03, F1's moved under the finger.)
+    stillThen(() => {
       const top = s.dialog.scrollTop;
       s.body.replaceChildren();
       fillField(s, e);
       s.dialog.scrollTop = top;
-      s.place?.pick();
-    };
-    if (s.place) s.place.stillThen(redraw);
-    else redraw();
+    });
   });
   s.dialog.addEventListener('close', () => timer());
 }

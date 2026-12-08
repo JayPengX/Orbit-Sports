@@ -989,59 +989,14 @@ export function sessionTag(e) {
 
 // ---- Sheets and sections ----------------------------------------------------------------
 
-// A sheet that keeps its place while what's in it changes (a live game's
-// parts redrawn, F1's board, a picture loading): Safari has no scroll
-// anchoring, so what's at the top of the screen moved under the reader
-// (Jay 12-03: "it keeps moving my scroll every few seconds"). Here the
-// thing at the screen's top third is held where it was: each change above
-// it is made up for in the same frame, before it's drawn. A redraw while the
-// reader is moving the page waits till it's still (stillThen).
-export function holdPlace(scroller) {
-  let anchor = null;
-  let at = 0;
-  let fixing = false;
-  let movedAt = 0;
-  let touching = false;
-  const pick = () => {
-    if (scroller.scrollTop < 40) return void (anchor = null);
-    const r = scroller.getBoundingClientRect();
-    let n = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(200, r.height / 3));
-    // (A block of some size, not a word in it: a word is redrawn with its line.)
-    while (n && n.parentElement && n.parentElement !== scroller && scroller.contains(n.parentElement) && n.getBoundingClientRect().height < 48) n = n.parentElement;
-    anchor = n && n !== scroller && scroller.contains(n) ? n : null;
-    at = anchor ? anchor.getBoundingClientRect().top : 0;
-  };
-  let tappedAt = 0;
-  const fix = () => {
-    if (fixing || touching) return;
-    // (What a tap of theirs opened or closed, 看全文: left as it moves, never scrolled away from them.)
-    if (Date.now() - tappedAt < 800) return pick();
-    if (!anchor?.isConnected) return pick();
-    const d = anchor.getBoundingClientRect().top - at;
-    if (Math.abs(d) >= 1) {
-      fixing = true;
-      scroller.scrollTop += d;
-      fixing = false;
-    }
-    at = anchor.getBoundingClientRect().top;
-  };
-  scroller.addEventListener('scroll', () => ((movedAt = Date.now()), fixing || pick()), { passive: true });
-  scroller.addEventListener('touchstart', () => (touching = true), { passive: true });
-  scroller.addEventListener('click', () => (tappedAt = Date.now()), { capture: true, passive: true });
-  scroller.addEventListener('touchend', () => ((touching = false), (movedAt = Date.now()), pick()), { passive: true });
-  const mo = new MutationObserver(fix);
-  mo.observe(scroller, { childList: true, subtree: true, characterData: true });
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fix) : null;
-  ro?.observe(scroller.firstElementChild || scroller);
-  const stop = () => (mo.disconnect(), ro?.disconnect());
-  scroller.addEventListener('close', stop, { once: true });
-  // A redraw: now if the page is still, else once it is (a finger on it, or its glide).
-  const stillThen = draw => {
-    const wait = () => (touching || Date.now() - movedAt < 400 ? setTimeout(wait, 300) : draw());
-    wait();
-  };
-  return { stillThen, pick };
-}
+// A live redraw waits while the page moves (a finger on it, its glide, the scroll bar held: the kit's
+// scrollBusy). Where the page stays is the kit's keeper's alone (hold-place.mjs): a second keeper here
+// took Safari's own move of a sheet for the reader's place and pulled it back up, 217 px at a time
+// near a tab's end (Jay 12-08, a live game: "it still jumping my scroll").
+export const stillThen = draw => {
+  const wait = () => (kitUI.scrollBusy() ? setTimeout(wait, 300) : draw());
+  wait();
+};
 export function sheet(title, { accent, league, full } = {}) {
   // The kit's sheet (a game's, a team's, a player's: large from the start, as iOS's, not rising to a spinner's and jumping up later).
   const body = el('div', { class: 'sheet-body' });
@@ -1050,9 +1005,7 @@ export function sheet(title, { accent, league, full } = {}) {
   const s = kitUI.sheet({ title: head, body: [body], cls: `fx-sheet${league ? ' q-full q-sheet-wide' : full ? ' q-full' : ''}`, detent: league || full ? 'large' : '', label: title, closeLabel: ctx.t('close') });
   if (league) s.head?.querySelector('h2')?.classList.add('sheet-lg');
   if (accent) s.el.style.setProperty('--q-accent', accent);
-  // (Its place held while what's in it changes: holdPlace.)
-  const place = typeof MutationObserver === 'function' ? holdPlace(s.el) : null;
-  return { dialog: s.el, body, close: s.close, head: s.head, place };
+  return { dialog: s.el, body, close: s.close, head: s.head };
 }
 // A choice of a few: the kit's segmented control, its thumb sliding to the
 // pick; of more (or `chips`), the kit's chips row that scrolls. (`seg`: one
