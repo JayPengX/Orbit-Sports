@@ -40,7 +40,7 @@ export const FUTURES = {
 };
 export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&events_status=active&limit_per_type=6`;
 
-// Only those with a chance worth saying (2% and up), at most `most`; never
+// Only those with a chance worth saying (2% and up), at most `most`, an even count; never
 // Polymarket's empty places ("Team A", "Player B", "Other"), a market closed,
 // or one no one has traded. A race already over (its first at 98% and up)
 // says nothing: the table says it.
@@ -55,7 +55,7 @@ const priceOf = m => {
   })();
   return Number(p[0]);
 };
-export function pickFuture(data, re, { most = 5, least = 2 } = {}) {
+export function pickFuture(data, re, { most = 6, least = 2 } = {}) {
   const ev = (data?.events || []).filter(e => re.test(String(e.title || '').trim()) && !e.closed).sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')))[0];
   if (!ev) return null;
   const all = (ev.markets || [])
@@ -64,6 +64,9 @@ export function pickFuture(data, re, { most = 5, least = 2 } = {}) {
     .filter(x => Number.isFinite(x.pct))
     .sort((a, b) => b.pct - a.pct);
   if (!all.length || all[0].pct >= 98) return null;
-  const list = all.filter(x => x.pct >= least).slice(0, most);
-  return list.length ? list : null;
+  let n = Math.min(most, all.filter(x => x.pct >= least).length);
+  // (Two to a row, so an even count, Jay 12-08: five left a hole. The next one in when it has a
+  // chance at all, else one fewer.)
+  if (n > 1 && n % 2) n = n < most && all[n]?.pct >= 1 ? n + 1 : n - 1;
+  return n ? all.slice(0, n) : null;
 }

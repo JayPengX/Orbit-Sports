@@ -6587,7 +6587,7 @@ const bestMatch = (name, list, namesOf) => {
 export function titleOddsCard(list, rows, league, { held = false, final = false } = {}) {
   const en = L() === 'en';
   const head = el('div', { class: 'card-h row' }, [el('span', { text: final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率' })]);
-  if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [head, el('div', { class: 'fo-strip' }, Array.from({ length: 4 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
+  if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [head, el('div', { class: 'fo-strip' }, Array.from({ length: 6 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
   const top = list[0]?.pct;
   return el('div', { class: 'q-card pad fx-card fo-card fo-title' }, [
     head,
