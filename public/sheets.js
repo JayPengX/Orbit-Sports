@@ -210,7 +210,7 @@ export async function openMatch(e) {
   // (Held at most 6 s from opening: a read that hangs never leaves the page without its tabs.)
   let holdTabs = true;
   setTimeout(() => ((holdTabs = false), paint()), 6_000);
-  swipeTabs(s.body, () => ({ list: tabKeys, now: view, go: k => ((view = k), paint()) }));
+  swipeTabs(s.body, () => ({ list: tabKeys, now: view, go: k => ((view = k), paint(true)) }));
   let statsPart = 'team';
   let standPart = '';
   let data = null;
@@ -531,7 +531,10 @@ export async function openMatch(e) {
   // (Jay 12-03: still moving every few seconds, only once scrolled a bit: the drawing came while the
   // page was moving and put it back where it had been. Now a redraw waits till the page is still, and
   // what's at the top of the screen is held where it was, ui.js holdPlace; a view picked starts at its top.)
-  const paint = () => {
+  // (A tab, 球隊/球員 or 排名's switch picked or swiped to is drawn at once, `now`: only a live
+  // redraw waits for the page to be still. Jay 12-08, "not smooth and flicker and lag": a pick waited
+  // out its own tap, 0.4-0.7 s, and a swipe slid the old tab in before the new one popped over it.)
+  const paint = (now = false) => {
     const draw = () => {
       const y = s.dialog.scrollTop;
       const was = view;
@@ -541,7 +544,7 @@ export async function openMatch(e) {
       if (s.dialog.scrollTop < y - 40) s.dialog.scrollTop = y;
       s.place?.pick();
     };
-    if (s.place) s.place.stillThen(draw);
+    if (s.place && !now) s.place.stillThen(draw);
     else draw();
   };
   const paintNow = () => {
@@ -585,7 +588,7 @@ export async function openMatch(e) {
     if (stands.length) tabs.push(['table', T('table')]);
     if (!stands.some(([k]) => k === standPart)) standPart = stands[0]?.[0] || 'table';
     if (view === 'table' && !stands.length) view = 'overview';
-    put(subBox, view === 'stats' && teamNums && playerNums ? segmented([['team', en ? 'Teams' : '球隊'], ['players', en ? 'Players' : '球員']], statsPart, v => ((statsPart = v), paint()), 'match-part') : view === 'table' && stands.length > 1 ? segmented(stands, standPart, v => ((standPart = v), paint()), 'match-part') : null);
+    put(subBox, view === 'stats' && teamNums && playerNums ? segmented([['team', en ? 'Teams' : '球隊'], ['players', en ? 'Players' : '球員']], statsPart, v => ((statsPart = v), paint(true)), 'match-part') : view === 'table' && stands.length > 1 ? segmented(stands, standPart, v => ((standPart = v), paint(true)), 'match-part') : null);
     // The same row of tabs before, during and after (two of them or six).
     // (One tab so far, with 數據 or 排名's read still coming: the row's place held, not the page pushed down when it comes.)
     // (Nor a row of two with 數據 and 陣容 still coming in each side's
@@ -594,7 +597,7 @@ export async function openMatch(e) {
     const has = k => tabs.some(([x]) => x === k);
     const held = holdTabs && ((coming.has('squads') && !(has('stats') && has('lineups'))) || (coming.has('table') && !has('table')));
     tabKeys = tabs.length > 1 && !held ? tabs.map(([k]) => k) : [];
-    put(sections, held ? tabsWaiting() : tabs.length > 1 ? segmented(tabs, view, v => ((view = v), paint()), '', { seg: true }) : null);
+    put(sections, held ? tabsWaiting() : tabs.length > 1 ? segmented(tabs, view, v => ((view = v), paint(true)), '', { seg: true }) : null);
     top.hidden = view !== 'overview';
     const over = (data?.status || e.status).state === 'post';
     // (A game over a day and more ago: ESPN's injuries are today's, not that

@@ -10,6 +10,7 @@ test('every Sports sheet holds its place; the live redraws wait for a still page
   assert.match(ui, /export function holdPlace\(scroller\)/);
   assert.match(ui, /const place = typeof MutationObserver === 'function' \? holdPlace\(s\.el\) : null;/);
   const sheets = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-  assert.match(sheets, /if \(s\.place\) s\.place\.stillThen\(draw\);/);
+  // (A tab picked is drawn at once, `now`: tests/sheet-tab-instant.test.mjs; a live redraw still waits.)
+  assert.match(sheets, /if \(s\.place && !now\) s\.place\.stillThen\(draw\);/);
   assert.match(sheets, /if \(s\.place\) s\.place\.stillThen\(redraw\);/);
 });
