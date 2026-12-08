@@ -3302,7 +3302,7 @@ button.fo-team:active { opacity: 0.6; }
 .fo-pct { font-size: 16px; font-weight: 600; color: var(--q-label-2); white-space: nowrap; }
 .fo-pct.fav { color: var(--q-text); }
 .fo-pct > small { font-size: 0.72em; margin-left: 1px; opacity: 0.8; }
-.fo-skel-logo { width: 28px; height: 28px; border-radius: 50%; }
+.fo-skel-logo { width: 22px; height: 22px; border-radius: 50%; }
 .fo-skel-name { width: 45%; }
 .fo-skel-pct { width: 36px; }
 .fo-person .fo-pct { display: block; font-size: 14px; }
