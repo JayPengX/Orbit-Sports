@@ -86,6 +86,27 @@ export function seasonState(days, day) {
   for (const d of days) if (d >= day && (!next || d < next)) next = d;
   return !next ? 'over' : next <= near ? 'on' : 'break';
 }
+// Between seasons on `day` (Jay 12-09: MLB's 總冠軍機率 in December is next season's, "tag it as
+// next season before next season actually started"): inside the long gap between two seasons'
+// games (over two months: no mid-season break is that long, MLS's 2026 World Cup pause 52 days),
+// after the last game with no next one listed, or before the first one listed.
+// (No next one listed while its season's last possible day is still to come: a play-off round not
+// listed yet, never between seasons; seasonWithin.)
+// → false, or { opens } (the first game day listed after it, null when none is).
+export const OFF_GAP = 60;
+export function offSeason(days, day, bounds = null) {
+  if (!days) return false;
+  let prev = null;
+  let next = null;
+  for (const d of days) {
+    if (d <= day && (!prev || d > prev)) prev = d;
+    if (d > day && (!next || d < next)) next = d;
+  }
+  if (!prev && !next) return false;
+  if (!next && bounds && day <= bounds.to) return false;
+  const gap = prev && next ? (Date.parse(`${next}T00:00:00Z`) - Date.parse(`${prev}T00:00:00Z`)) / 86_400_000 : Infinity;
+  return gap > OFF_GAP ? { opens: next } : false;
+}
 // Every list of leagues (賽事's rail, 全部's groups, 首頁's leagues and sport
 // chips; Jay 2026-10-28, 中華職棒 still first the day its season ended):
 // those in season first, then those on a break, those whose season is over

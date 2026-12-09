@@ -6,39 +6,51 @@
 // boot odds in 數據 tab").
 //
 // Each is found by Polymarket's search (the proxy's trim: polymarket-futures)
-// and its title, the season's year in it left open: "EPL: 2027 Champion",
-// "NBA: 2026-27 MVP", "English Premier League: Top Goalscorer 2026-27".
-//   FUTURES[league] -> { title: [q, re], awards: [[key, zh, en, q, re]] }
+// and its title, read year after year (Jay 12-09: "make sure those market look up keep working
+// year after year"): any season's year, wherever it is written and however ("EPL: 2027
+// Champion", "NBA: 2026-27 MVP", "MLB World Series Champion 2027", a "2027/28" or "2027 –
+// 28"), the words around it as Polymarket has written them over the seasons (`like`). Of the
+// seasons open at once (next season's opens before this one ends), the one ending first.
+//   FUTURES[league] -> { title: [q, m], awards: [[key, zh, en, q, m]] }  (m: like(…), m.test(title))
 //   futuresUrl(q) -> the search's address
 //   pickFuture(data, re) -> [{ name, pct }] the few with a chance, likeliest first, or null
 
 export const GAMMA_SEARCH = 'https://gamma-api.polymarket.com/public-search';
 export const FUTURES_TRIM = 'polymarket-futures';
-const boot = (q, re) => ['boot', '金靴', 'Top scorer', q, re];
+// A title's words with its season taken out: lower case, no year or punctuation.
+const YEAR = /\b(?:19|20)\d{2}(?:\s*[-–/]\s*(?:19|20)?\d{2})?\b/g;
+const HAS_YEAR = /\b(?:19|20)\d{2}\b/;
+export const bare = t => String(t || '').toLowerCase().replace(YEAR, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+// Matches a market for a season: a year in it, and its other words one of these.
+export const like = (...names) => {
+  const ok = new Set(names.map(bare));
+  return { test: t => HAS_YEAR.test(String(t || '')) && ok.has(bare(t)) };
+};
+const boot = (q, ...names) => ['boot', '金靴', 'Top scorer', q, like(...names)];
 // `final`: its title is won in the play-offs (總冠軍), not by the table's top (奪冠: a league's first
 // place is another thing there, MLS's Supporters' Shield; Jay 12-07).
 export const FUTURES = {
-  epl: { title: ['EPL Champion', /^EPL: \d{4} Champion$/], awards: [boot('Premier League Top Goalscorer', /^English Premier League: Top Goalscorer \d{4}-\d{2}$/)] },
-  laliga: { title: ['LaLiga Champion', /^LALIGA: \d{4} Champion$/i], awards: [boot('LaLiga Top Goalscorer', /^LaLiga: Top Goalscorer \d{4}-\d{2}$/i)] },
-  seriea: { title: ['Serie A Champion', /^Serie A: \d{4} Champion$/], awards: [boot('Serie A Top Goalscorer', /^Serie A: Top Goalscorer \d{4}-\d{2}$/)] },
-  bundesliga: { title: ['Bundesliga Champion', /^Bundesliga: \d{4} Champion$/], awards: [boot('Bundesliga Top Goalscorer', /^Bundesliga: Top Goalscorer \d{4}-\d{2}$/)] },
-  ligue1: { title: ['Ligue 1 Champion', /^Ligue 1: \d{4} Champion$/], awards: [boot('Ligue 1 Top Goalscorer', /^Ligue 1: Top Goalscorer \d{4}-\d{2}$/)] },
-  ucl: { title: ['Champions League Champion', /^UEFA Champions League: \d{4} Champion$/], awards: [boot('Champions League Top Scorer', /^UEFA Champions League: Top Scorer \d{4}-\d{2}$/)] },
-  uel: { title: ['Europa League Champion', /^UEFA Europa League: \d{4} Champion$/], awards: [] },
-  uecl: { title: ['Conference League Champion', /^UEFA Conference League: \d{4} Champion$/], awards: [] },
-  mls: { title: ['MLS Cup Winner', /^MLS Cup Winner \d{4}$/], final: true, awards: [] },
+  epl: { title: ['EPL Champion', like('EPL Champion', 'Premier League Champion', 'English Premier League Champion', 'EPL Winner', 'Premier League Winner')], awards: [boot('Premier League Top Goalscorer', 'English Premier League Top Goalscorer', 'Premier League Top Goalscorer', 'EPL Top Goalscorer', 'Premier League Golden Boot')] },
+  laliga: { title: ['LaLiga Champion', like('LaLiga Champion', 'La Liga Champion', 'LaLiga Winner', 'La Liga Winner')], awards: [boot('LaLiga Top Goalscorer', 'LaLiga Top Goalscorer', 'La Liga Top Goalscorer', 'LaLiga Pichichi')] },
+  seriea: { title: ['Serie A Champion', like('Serie A Champion', 'Serie A Winner')], awards: [boot('Serie A Top Goalscorer', 'Serie A Top Goalscorer', 'Serie A Capocannoniere')] },
+  bundesliga: { title: ['Bundesliga Champion', like('Bundesliga Champion', 'Bundesliga Winner')], awards: [boot('Bundesliga Top Goalscorer', 'Bundesliga Top Goalscorer')] },
+  ligue1: { title: ['Ligue 1 Champion', like('Ligue 1 Champion', 'Ligue 1 Winner')], awards: [boot('Ligue 1 Top Goalscorer', 'Ligue 1 Top Goalscorer')] },
+  ucl: { title: ['Champions League Champion', like('UEFA Champions League Champion', 'Champions League Champion', 'UEFA Champions League Winner', 'Champions League Winner')], awards: [boot('Champions League Top Scorer', 'UEFA Champions League Top Scorer', 'UEFA Champions League Top Goalscorer', 'Champions League Top Scorer')] },
+  uel: { title: ['Europa League Champion', like('UEFA Europa League Champion', 'Europa League Champion', 'UEFA Europa League Winner', 'Europa League Winner')], awards: [] },
+  uecl: { title: ['Conference League Champion', like('UEFA Conference League Champion', 'Conference League Champion', 'UEFA Europa Conference League Champion', 'UEFA Conference League Winner', 'Conference League Winner')], awards: [] },
+  mls: { title: ['MLS Cup Winner', like('MLS Cup Winner', 'MLS Cup Champion', 'MLS Champion')], final: true, awards: [] },
   nba: {
-    title: ['NBA Champion', /^NBA: \d{4} Champion$/],
+    title: ['NBA Champion', like('NBA Champion', 'NBA Finals Champion', 'NBA Finals Winner', 'NBA Winner')],
     final: true,
     awards: [
-      ['mvp', 'MVP', 'MVP', 'NBA MVP', /^NBA: \d{4}-\d{2} MVP$/],
-      ['roy', '新人王', 'Rookie of the Year', 'NBA Rookie of the Year', /^NBA: \d{4}-\d{2} Rookie of the Year$/]
+      ['mvp', 'MVP', 'MVP', 'NBA MVP', like('NBA MVP', 'NBA MVP Winner', 'NBA Most Valuable Player')],
+      ['roy', '新人王', 'Rookie of the Year', 'NBA Rookie of the Year', like('NBA Rookie of the Year', 'NBA Rookie of the Year Winner', 'NBA ROY')]
     ]
   },
-  mlb: { title: ['World Series Champion', /^MLB World Series Champion \d{4}$/], final: true, awards: [] },
-  nfl: { title: ['Pro Football Champion', /^Pro Football: \d{4} Champion$/], final: true, awards: [['mvp', 'MVP', 'MVP', 'Pro Football MVP', /^Pro Football: \d{4} MVP Winner$/]] }
+  mlb: { title: ['World Series Champion', like('MLB World Series Champion', 'World Series Champion', 'MLB World Series Winner', 'World Series Winner', 'MLB Champion')], final: true, awards: [] },
+  nfl: { title: ['Pro Football Champion', like('Pro Football Champion', 'Super Bowl Champion', 'NFL Champion', 'Super Bowl Winner')], final: true, awards: [['mvp', 'MVP', 'MVP', 'Pro Football MVP', like('Pro Football MVP Winner', 'Pro Football MVP', 'NFL MVP', 'NFL MVP Winner')]] }
 };
-export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&events_status=active&limit_per_type=6`;
+export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&events_status=active&limit_per_type=20`;
 
 // Only those with a chance worth saying (2% and up), at most `most`, an even count; never
 // Polymarket's empty places ("Team A", "Player B", "Other"), a market closed,
@@ -55,8 +67,13 @@ const priceOf = m => {
   })();
   return Number(p[0]);
 };
-export function pickFuture(data, re, { most = 6, least = 2 } = {}) {
-  const ev = (data?.events || []).filter(e => re.test(String(e.title || '').trim()) && !e.closed).sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')))[0];
+// (Two seasons open at once, this one's and next's, as MLB's 2027 opened before the 2026 World Series
+// was played: the one ending first, this season's; next season's once this one's is settled. One whose
+// end has passed a week ago and still not closed is waiting to be settled, never shown.)
+const WEEK = 7 * 86_400_000;
+export function pickFuture(data, re, { most = 6, least = 2, now = Date.now() } = {}) {
+  const ends = e => Date.parse(e.endDate || '') || Infinity;
+  const ev = (data?.events || []).filter(e => re.test(String(e.title || '').trim()) && !e.closed && ends(e) > now - WEEK).sort((a, b) => ends(a) - ends(b))[0];
   if (!ev) return null;
   const all = (ev.markets || [])
     .filter(m => m.groupItemTitle && !PLACEHOLDER.test(m.groupItemTitle.trim()) && !m.closed && m.active !== false && Number(m.volumeNum ?? m.volume ?? 1) > 0)
