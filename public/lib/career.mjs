@@ -3,20 +3,19 @@
 // into the league (draft, debut, years in it) and what he has won.
 // - NBA and MLB: ESPN's seasons (athletes/<id>/stats, the proxy's
 //   espn-career trim), each with its team.
-// - Football: FotMob's career (found by his name and club, checked by his
-//   birthday): clubs with dates, loans, national side, seasons, trophies.
+// - Football: ESPN's season log (athletes/<id>/statisticslog, read by the
+//   phone): each club a run of seasons, his senior national side (FotMob's
+//   career refuses since 12-07: never around its lock).
 // - F1: Jolpica's teams for him and the years with each.
 import { getJson, COMMON, standings } from './espn.mjs';
 import { LEAGUES } from './leagues.mjs';
 import { jolpicaDriverId } from './f1.mjs';
-import { fold } from './text.mjs';
 import { teamNameZh } from '#kit/names.mjs';
 import * as kitLogos from '#kit/logos.mjs';
 
 const DAY = 86_400_000;
 const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
-const FOTMOB = 'https://www.fotmob.com/api/data';
-const fotmobLogo = id => (id != null ? `https://images.fotmob.com/image_resources/logo/teamlogo/${id}.png` : '');
+const CORE_SOCCER = 'https://sports.core.api.espn.com/v2/sports/soccer';
 
 // "2017: Rd 1, Pk 13 (DEN)" → { year, round, pick, abbr }, or null (undrafted, or not said).
 export function draftOf(text) {
@@ -111,84 +110,65 @@ async function espnCareer(league, id, a) {
   return { ...(career || {}), draftTeam: draft };
 }
 
-// FotMob's player for ESPN's: the same name (folded; a given name may be
-// cut to its initial) at the same club, else the only one by that name;
-// his birthday must match ESPN's (a day either way: time zones).
-const nameKey = n => fold(n).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
-export function samePerson(espnName, fotmobName) {
-  const a = nameKey(espnName);
-  const b = nameKey(fotmobName);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const [as, bs] = [a.split(' '), b.split(' ')];
-  return as.at(-1) === bs.at(-1) && as[0][0] === bs[0][0];
-}
-const clubKey = n => nameKey(n).replace(/\b(fc|afc|cf|sc|ac|club|de|the)\b/g, '').replace(/\s+/g, ' ').trim();
-export function pickFotmob(list, a) {
-  const named = (list || []).filter(x => samePerson(a.name, x.name));
-  const ids = [...new Set(named.map(x => String(x.id)))];
-  if (ids.length <= 1) return ids[0] || null;
-  const club = clubKey(a.team);
-  const at = named.filter(x => club && (clubKey(x.teamName) === club || clubKey(x.teamName).includes(club) || club.includes(clubKey(x.teamName))));
-  return new Set(at.map(x => String(x.id))).size === 1 ? String(at[0].id) : null;
-}
-export const sameDay = (x, y) => Boolean(x && y) && Math.abs(Date.parse(String(x).slice(0, 10)) - Date.parse(String(y).slice(0, 10))) <= DAY;
-
 // A senior national side (England, not England U21 or its Olympic team).
 const SENIOR_SIDE = n => !/\bU-?\d{2}\b|olympic|\bB$/i.test(n || '');
-// FotMob's (trimmed) career in the page's shape.
-export function parseFotmobCareer(p) {
-  if (!p?.clubs) return null;
-  const stint = x => ({ team: { id: '', fotmob: String(x.teamId ?? ''), name: x.team, logo: fotmobLogo(x.teamId) }, from: Number(x.from.slice(0, 4)) || null, to: x.active || !x.to ? null : Number(x.to.slice(0, 4)) || null, loan: x.loan, games: x.apps, goals: x.goals, assists: x.assists });
-  // (A few weeks back at his club between loans, not one game played: no row.)
-  // (A loan the club then bought him from, side by side: one spell, said so.)
-  const teams = p.clubs
-    .filter(x => x.apps || x.active)
-    .map(stint)
-    .reduce((out, x) => {
-      const later = out.at(-1);
-      if (later && x.loan && !later.loan && later.team.fotmob === x.team.fotmob) Object.assign(later, { from: x.from, bought: true, games: (later.games || 0) + (x.games || 0), goals: (later.goals || 0) + (x.goals || 0), assists: (later.assists || 0) + (x.assists || 0) });
-      else out.push(x);
-      return out;
-    }, []);
-  const national = p.national.filter(x => SENIOR_SIDE(x.team) && x.apps).map(stint).slice(0, 1);
-  const seasons = p.seasons
-    .filter(x => x.apps)
-    .map(x => ({
-      season: x.season.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1-$2'),
-      year: Number(x.season.slice(-4)) || 0,
-      team: { id: '', fotmob: String(x.teamId ?? ''), name: x.team, logo: fotmobLogo(x.teamId) },
-      loan: x.loan,
-      games: x.apps,
-      cells: [
-        { label: 'APP', long: 'Appearances', value: String(x.apps ?? '') },
-        { label: 'G', long: 'Goals', value: String(x.goals ?? 0) },
-        { label: 'A', long: 'Assists', value: String(x.assists ?? 0) },
-        { label: 'RAT', long: 'Rating', value: x.rating ? x.rating.toFixed(2) : '–' }
-      ]
-    }));
-  // Each competition he won (a friendly's tournament, FotMob's id -1, left out), most first.
-  const won = new Map();
-  for (const t of p.trophies || []) {
-    if (!(t.leagueId > 0) || !t.won.length) continue;
-    const w = won.get(t.league) || { name: t.league, seasons: [], teams: [] };
-    w.seasons.push(...t.won);
-    // (The club he won it with, or his country.)
-    if (t.team && !w.teams.includes(t.team)) w.teams.push(t.team);
-    won.set(t.league, w);
+// Leagues played in one calendar year (Norway's 2017), not across two (2019-20 the Bundesliga's "2019").
+const CALENDAR = /^(nor|swe|fin|isl|irl|usa|can|bra|arg|chi|col|uru|par|per|ecu|bol|ven|jpn|kor|chn)\./;
+// The season a league is in now: a split one starts in July.
+const seasonNow = (slug, now) => (CALENDAR.test(slug) ? now.getFullYear() : now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1);
+// ESPN's season log in the page's shape: { teams (clubs, newest first), national (his senior side), seasons: [], labels: [] }.
+// log: statisticslog's entries; teams: { id: { name, logo, national } }. A friendly's team is no spell.
+export function parseEspnSoccerCareer(log, teams, now = new Date()) {
+  const seen = [];
+  for (const e of log?.entries || []) {
+    const [, slug, yr] = /leagues\/([^/]+)\/seasons\/(\d{4})/.exec(e?.season?.$ref || '') || [];
+    if (!slug || /friendly|challenge/.test(slug)) continue;
+    for (const x of e.statistics || []) {
+      const id = /teams\/(\d+)/.exec(x?.team?.$ref || '')?.[1];
+      if (x?.type === 'team' && id && teams[id]) seen.push({ year: Number(yr), slug, id });
+    }
   }
-  const awards = [...won.values()].map(w => ({ ...w, seasons: [...new Set(w.seasons)].sort().reverse(), count: w.seasons.length > 1 ? `${w.seasons.length}x` : '' })).sort((x, y) => y.seasons.length - x.seasons.length);
-  return { teams, national, seasons, awards, labels: ['APP', 'G', 'A', 'RAT'] };
+  const first = new Map();
+  for (const r of seen) if (!first.has(r.id) || r.year < first.get(r.id)) first.set(r.id, r.year);
+  // A club's own league (not a cup or Europe's): whether its seasons are years or two halves.
+  const home = id => seen.find(r => r.id === id && /^[a-z]{3}\.\d$/.test(r.slug))?.slug || seen.find(r => r.id === id)?.slug || '';
+  const team = id => ({ id: '', espn: id, name: teams[id].name, logo: teams[id].logo });
+  const rows = [...new Map(seen.filter(r => !teams[r.id].national).map(r => [`${r.year}:${r.id}`, r])).values()].sort((x, y) => x.year - y.year || first.get(x.id) - first.get(y.id));
+  // (The same club's seasons one run, a season missing from the log or not; another club between, two.)
+  const runs = [];
+  for (const r of rows) {
+    const last = runs.at(-1);
+    if (last?.id === r.id) Object.assign(last, { to: r.year, seasons: r.year - last.from + 1 });
+    else runs.push({ id: r.id, from: r.year, to: r.year, seasons: 1 });
+  }
+  const clubs = runs.reverse().map(x => {
+    const slug = home(x.id);
+    return { team: team(x.id), from: x.from, to: x.to >= seasonNow(slug, now) ? null : x.to + (CALENDAR.test(slug) ? 0 : 1), seasons: x.seasons, games: 0 };
+  });
+  // (Only one spell open: the newest.)
+  clubs.forEach((x, i) => i && x.to == null && (x.to = clubs[i - 1].from));
+  const sides = [...new Set(seen.filter(r => teams[r.id].national && SENIOR_SIDE(teams[r.id].name)).map(r => r.id))];
+  const national = sides.slice(0, 1).map(id => {
+    const years = seen.filter(r => r.id === id).map(r => r.year);
+    const to = Math.max(...years);
+    return { team: team(id), from: Math.min(...years), to: to >= now.getFullYear() - 1 ? null : to, games: 0 };
+  });
+  return clubs.length || national.length ? { teams: clubs, national, seasons: [], labels: [] } : null;
 }
 
-async function fotmobCareer(a) {
-  if (!a.name) return null;
-  const list = await getJson(`${FOTMOB}/search/suggest?term=${encodeURIComponent(a.name)}`, { ttl: 7 * DAY });
-  const id = pickFotmob(list, a);
-  if (!id) return null;
-  const p = await getJson(`${FOTMOB}/playerData?id=${id}`, { ttl: 12 * 3_600_000 });
-  if (a.dob && !sameDay(p?.born, a.dob)) return null;
-  return parseFotmobCareer(p);
+async function espnSoccerCareer(id) {
+  const opts = { ttl: 12 * 3_600_000 };
+  const log = await getJson(`${CORE_SOCCER}/athletes/${encodeURIComponent(id)}/statisticslog?lang=en&region=us`, opts);
+  // Each team once (its newest season's record): name, badge, a country or a club.
+  const refs = new Map();
+  for (const e of log?.entries || []) for (const x of e.statistics || []) {
+    const tid = /teams\/(\d+)/.exec(x?.team?.$ref || '')?.[1];
+    if (tid && x.type === 'team' && !/friendly|challenge/.test(x.team.$ref)) refs.set(tid, x.team.$ref.replace(/^http:/, 'https:'));
+  }
+  const teams = Object.fromEntries(
+    (await Promise.all([...refs].map(([tid, ref]) => getJson(ref, { ttl: 7 * DAY }).then(t => [tid, { name: t?.displayName || '', logo: t?.logos?.[0]?.href || '', national: Boolean(t?.isNational) }], () => null)))).filter(t => t && t[1].name)
+  );
+  return parseEspnSoccerCareer(log, teams);
 }
 
 // A driver's teams (Jolpica: each team he drove for, the seasons with it).
@@ -208,7 +188,7 @@ async function f1Career(a) {
 export async function playerCareer(league, id, a) {
   const sport = LEAGUES[league]?.sport;
   if (sport === 'racing') return league === 'f1' ? f1Career(a) : null;
-  if (sport === 'soccer') return fotmobCareer(a);
+  if (sport === 'soccer') return espnSoccerCareer(id);
   if (sport === 'basketball' || sport === 'baseball') return LEAGUES[league].espn ? espnCareer(league, id, a) : null;
   return null;
 }

@@ -33,46 +33,24 @@ test("MLB's seasons are their own years; a pitcher's are said to be", async () =
   assert.equal(parseEspnCareer({ categories: [] }, 'baseball'), null);
 });
 
-test('FotMob: the one player by that name, else the one at his club; a cut given name still him', async () => {
-  const { pickFotmob, samePerson, sameDay } = await import('../public/lib/career.mjs');
-  const saka = { id: '961995', name: 'Bukayo Saka', teamId: 9825, teamName: 'Arsenal' };
-  assert.equal(pickFotmob([saka, saka, { id: '1', name: 'Tatsuhiro Sakamoto', teamName: 'Coventry City' }], { name: 'Bukayo Saka', team: 'Arsenal' }), '961995');
-  const two = [{ id: '1', name: 'Danilo', teamName: 'Flamengo' }, { id: '2', name: 'Danilo', teamName: 'Nottingham Forest' }];
-  assert.equal(pickFotmob(two, { name: 'Danilo', team: 'Nottingham Forest FC' }), '2');
-  assert.equal(pickFotmob(two, { name: 'Danilo', team: 'Juventus' }), null);
-  assert.equal(samePerson('Vinícius Júnior', 'Vinicius Junior'), true);
-  assert.equal(samePerson('M. Ødegaard', 'Martin Ødegaard'), true);
-  assert.equal(samePerson('Martin Odegaard', 'Martin Braithwaite'), false);
-  assert.equal(sameDay('2001-09-05T00:00:00.000Z', '2001-09-05T07:00Z'), true);
-  assert.equal(sameDay('2001-09-05T00:00:00.000Z', '2001-09-08T07:00Z'), false);
-});
-
-test("FotMob's career: clubs he played for (a weeks-long return between loans left out), his country's senior side, seasons, trophies won in real competitions", async () => {
-  const { parseFotmobCareer } = await import('../public/lib/career.mjs');
-  const stint = (teamId, team, from, to, apps, loan = false) => ({ teamId, team, from, to, active: !to, loan, apps, goals: 1, assists: 0 });
-  const c = parseFotmobCareer({
-    clubs: [stint(8586, 'Tottenham Hotspur', '2026-01-14T00:00:00', '', 25), stint(9826, 'Crystal Palace', '2021-07-30T00:00:00', '2022-06-30T00:00:00', 39, true), stint(8455, 'Chelsea', '2021-07-01T00:00:00', '2021-07-30T00:00:00', null)],
-    national: [stint(8491, 'England', '2021-11-14T00:00:00', '', 22), stint(5846, 'England U21', '2019-10-07T00:00:00', '2023-03-17T00:00:00', 15)],
-    seasons: [{ season: '2021/2022', teamId: 9826, team: 'Crystal Palace', loan: true, apps: 39, goals: 8, assists: 5, rating: 7.25 }, { season: '2019/2020', teamId: 8455, team: 'Chelsea', apps: null }],
-    trophies: [{ leagueId: 73, league: 'Europa League', won: ['2018/2019'] }, { leagueId: -1, league: 'Florida Cup', won: ['2023'] }, { leagueId: 47, league: 'Premier League', won: [] }]
-  });
-  assert.deepEqual(c.teams.map(t => [t.team.name, t.from, t.to, t.loan]), [['Tottenham Hotspur', 2026, null, false], ['Crystal Palace', 2021, 2022, true]]);
-  assert.deepEqual(c.national.map(t => t.team.name), ['England']);
-  assert.deepEqual(c.seasons.map(r => [r.season, r.cells.map(x => x.value)]), [['2021-22', ['39', '8', '5', '7.25']]]);
-  assert.deepEqual(c.awards, [{ name: 'Europa League', seasons: ['2018/2019'], teams: [], count: '' }]);
+// Jay 2026-12-09 (Haaland's 生涯球隊 grey and never filled: FotMob refuses, 401): ESPN's season log.
+test("a footballer's career from ESPN's season log: each club a run, split seasons ending the next year, the newest open, his senior side; friendlies and youth sides left out", async () => {
+  const { parseEspnSoccerCareer } = await import('../public/lib/career.mjs');
+  const e = (yr, slug, ...ids) => ({ season: { $ref: `http://x/leagues/${slug}/seasons/${yr}?lang=en` }, statistics: [{ type: 'total' }, ...ids.map(id => ({ type: 'team', team: { $ref: `http://x/leagues/${slug}/seasons/${yr}/teams/${id}` } }))] });
+  const log = { entries: [e(2017, 'nor.1', 2715), e(2018, 'aut.1', 2790), e(2018, 'nor.1', 2715), e(2018, 'uefa.euro.u19', 19232), e(2019, 'aut.1', 2790), e(2019, 'ger.1', 124), e(2019, 'club.friendly', 2790), e(2020, 'ger.1', 124), e(2021, 'ger.1', 124), e(2021, 'fifa.worldq.uefa', 464), e(2022, 'eng.1', 382), e(2023, 'jpn.world_challenge', 382), e(2026, 'eng.1', 382), e(2026, 'uefa.nations', 464)] };
+  const t = (name, national = false) => ({ name, logo: `https://a.espncdn.com/${name}.png`, national });
+  const teams = { 2715: t('Molde'), 2790: t('Red Bull Salzburg'), 124: t('Borussia Dortmund'), 382: t('Manchester City'), 464: t('Norway', true), 19232: t('Norway U19', true) };
+  const c = parseEspnSoccerCareer(log, teams, new Date(2026, 11, 9));
+  assert.deepEqual(c.teams.map(x => [x.team.name, x.from, x.to, x.seasons]), [['Manchester City', 2022, null, 5], ['Borussia Dortmund', 2019, 2022, 3], ['Red Bull Salzburg', 2018, 2020, 2], ['Molde', 2017, 2018, 2]]);
+  assert.equal(c.teams[0].team.logo, 'https://a.espncdn.com/Manchester City.png');
+  assert.deepEqual(c.national.map(x => [x.team.name, x.from, x.to]), [['Norway', 2021, null]]);
+  assert.equal(parseEspnSoccerCareer({ entries: [] }, {}), null, 'nothing found: no card');
 });
 
 test('a team run: the same team in seasons next to each other, the newest first', async () => {
   const { stintsOf } = await import('../public/lib/career.mjs');
   const r = (year, id) => ({ year, team: { id } });
   assert.deepEqual(stintsOf([r(2007, 'mclaren'), r(2008, 'mclaren'), r(2013, 'mercedes'), r(2014, 'mercedes'), r(2025, 'ferrari')]).map(s => [s.team.id, s.from, s.to, s.seasons]), [['ferrari', 2025, 2025, 1], ['mercedes', 2013, 2014, 2], ['mclaren', 2007, 2008, 2]]);
-});
-
-test('a loan the club then bought him from is one spell (Cunha at Wolves)', async () => {
-  const { parseFotmobCareer } = await import('../public/lib/career.mjs');
-  const s = (team, from, to, apps, loan) => ({ teamId: 8602, team, from, to, active: false, loan, apps, goals: 1, assists: 0 });
-  const c = parseFotmobCareer({ clubs: [s('Wolverhampton Wanderers', '2023-07-01T00:00:00', '2025-06-30T00:00:00', 72, false), s('Wolverhampton Wanderers', '2023-01-01T00:00:00', '2023-06-30T00:00:00', 20, true)], national: [], seasons: [], trophies: [] });
-  assert.deepEqual(c.teams.map(t => [t.from, t.to, t.games, t.goals, Boolean(t.bought), t.loan]), [[2023, 2025, 92, 2, true, false]]);
 });
 
 // Jay 2026-11-04 (Durant's 生涯球隊: "SuperSonics", a tiny OKC mark, 2007–2016 as one).

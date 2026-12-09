@@ -6977,7 +6977,7 @@ function careerTeams(c, a, league, sport, en) {
     const sub = [
       national ? W('國家隊', 'National team') : '',
       x.loan ? W('租借', 'Loan') : x.bought ? W('租借後買斷', 'Loan, then bought') : '',
-      !soccer && x.seasons ? W(`${x.seasons} 季`, `${x.seasons} season${x.seasons > 1 ? 's' : ''}`) : '',
+      (!soccer || !x.games) && x.seasons ? W(`${x.seasons} 季`, `${x.seasons} season${x.seasons > 1 ? 's' : ''}`) : '',
       x.games ? W(`${x.games} 場`, `${x.games} games`) : '',
       soccer && x.goals ? W(`${x.goals} 球`, `${x.goals} goals`) : ''
     ].filter(Boolean);
@@ -7832,7 +7832,7 @@ export async function openPlayer(league, id, fallback = {}) {
     let lastCard = racing ? null : lastOf(log);
     if (!racing) overview.unshift(...[nextBox, lastCard].filter(Boolean));
     // His career, read once: 資料's and 數據's cards below, his country's games here.
-    const careerRead = (tries = 0) => playerCareer(league, id, a).catch(e => (tries < 2 && s.dialog.isConnected ? new Promise(r => setTimeout(r, 65_000)).then(() => (s.dialog.isConnected ? careerRead(tries + 1) : null)) : Promise.reject(e)));
+    const careerRead = (tries = 0) => playerCareer(league, id, a).catch(e => (tries < 2 && s.dialog.isConnected && (e?.status === 429 || !(e?.status >= 400)) ? new Promise(r => setTimeout(r, e?.status === 429 ? 65_000 : 8_000)).then(() => (s.dialog.isConnected ? careerRead(tries + 1) : null)) : Promise.reject(e)));
     let careerP = null;
     const careerOnce = () => (careerP ??= careerRead());
     // 下一場: his club's next game, and his country's before it (a capped
@@ -7931,7 +7931,8 @@ export async function openPlayer(league, id, fallback = {}) {
     };
     // His career, read behind the page (資料 and 數據 aren't what it opens
     // on): 資料's teams and honours, 數據's seasons, the draft's team.
-    // (A read turned away, Jolpica's too-many: asked again a minute on, twice, while the page is open.)
+    // (Jolpica's too-many, 429: asked again a minute on, twice, while the page is open; any other
+    // refusal, a 401 or a 404, is final at once: the held card goes, never a minute of grey, Jay 12-09.)
     careerOnce()
       .then(c => {
         if (!s.dialog.isConnected) return;
