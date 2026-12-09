@@ -1366,7 +1366,7 @@ export function parseSummary(data, league) {
     .map((p, i, all) => (p.n ? p : ((p.n = i ? all[i - 1].n : all.find(q => q.n)?.n), i && all[i - 1].half && (p.half = all[i - 1].half), p)));
   // A game to come: each side's chance, the sportsbook's moneylines (its
   // margin taken out: fairChances), else ESPN's own prediction: { home, draw?, source }.
-  // The book first: it's the market's price, what Longshot sells and what
+  // The book first: it's the market's price and what
   // a search shows; ESPN's model (BPI) can disagree on the favourite (Jay
   // 2026-10-26: 76人 59% here, the Pistons favoured everywhere else).
   const predictor = data?.predictor;
