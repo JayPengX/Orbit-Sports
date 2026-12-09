@@ -25,7 +25,7 @@ import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
 import { findLeagues, parseSearch, placeTeams, placePlayers } from './lib/search.mjs';
 import { setWatchPack, prefetchHighlights, watchMonthWanted, watchMonthPath, loadWatchMonth } from './lib/highlights.mjs';
-import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, byStakesMine, bySeason, seasonState, seasonWithin, railOrder } from './lib/leagues.mjs';
+import { LEAGUES, SPORTS, leagueName, leaguesOf, hasStandings, hasTeams, byStakes, byStakesMine, bySeason, seasonState, seasonWithin, railOrder, offSeason } from './lib/leagues.mjs';
 import { familyOfSport } from '#kit/catalog.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
@@ -5039,7 +5039,8 @@ function leadersOf(league) {
   // 獎項機率 (MVP, 新人王, 金靴: Polymarket's) above the players, its shape held while read.
   const f = part === 'players' && FUTURES[league]?.awards.length ? futuresOf(league) : null;
   const known = leaders.get(league);
-  const awards = f === undefined ? S.awardOddsCard([], null, league, { held: true }) : f?.awards.length ? S.awardOddsCard(f.awards, known && typeof known === 'object' ? known : null, league) : null;
+  const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
+  const awards = f === undefined ? S.awardOddsCard([], null, league, { held: true, off }) : f?.awards.length ? S.awardOddsCard(f.awards, known && typeof known === 'object' ? known : null, league, { off }) : null;
   // (Each its own part of the page: a swipe slides the list, never the switch.)
   return [pick, awards, part === 'teams' ? teamsOf(league, teams) : playersOf(league)].filter(Boolean);
 }
@@ -5163,7 +5164,9 @@ function tableOf(league) {
   const { picture, divisions } = seedPicture(now, league, locale);
   // 奪冠機率 (Polymarket's) over the table: the few with a chance, its shape held while read.
   const f = futuresOf(league);
-  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final }) : null;
+  // (Between seasons the market is next season's, said so: Jay 12-09.)
+  const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
+  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off }) : null;
   return el('div', {}, [
     odds,
     S.standingsTables([...picture, ...divisions], league, { races: [...picture.map(() => null), ...races], many: sport !== 'racing' && now.length > 1 }),

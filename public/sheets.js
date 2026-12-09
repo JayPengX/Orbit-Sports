@@ -6584,9 +6584,12 @@ const bestMatch = (name, list, namesOf) => {
 // (Two to a row, no source named, a card's room apart from the table under it: it stood a row a
 // team as tall as half the screen, stuck to the table, Jay 12-07. 總冠軍 where the title is the
 // play-offs': MLS's first place is another prize.)
-export function titleOddsCard(list, rows, league, { held = false, final = false } = {}) {
+// (`off`: between seasons, leagues.mjs offSeason: the market is next season's, said in the head, Jay
+// 12-09. Never a start date: a list's first game is spring training's, not opening day's.)
+export const nextSeasonTag = (off, en) => (off ? el('small', { class: 'fo-next', text: en ? 'Next season' : '下季' }) : null);
+export function titleOddsCard(list, rows, league, { held = false, final = false, off = false } = {}) {
   const en = L() === 'en';
-  const head = el('div', { class: 'card-h row' }, [el('span', { text: final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率' })]);
+  const head = el('div', { class: 'card-h row' }, [el('span', { text: final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率' }), nextSeasonTag(off, en)]);
   if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [head, el('div', { class: 'fo-strip' }, Array.from({ length: 6 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
   const top = list[0]?.pct;
   return el('div', { class: 'q-card pad fx-card fo-card fo-title' }, [
@@ -6601,13 +6604,13 @@ export function titleOddsCard(list, rows, league, { held = false, final = false 
 // 數據's 獎項機率: each award (MVP, 新人王, 金靴) its likeliest three, a
 // column each as 本季數據領先's; a player the league's lists know has his
 // face and opens him (by his name: Polymarket's are English, as ESPN's are).
-export function awardOddsCard(awards, known, league, { held = false } = {}) {
+export function awardOddsCard(awards, known, league, { held = false, off = false } = {}) {
   const en = L() === 'en';
   // (One award, football's 金靴: named in the head, its three a row each, the chance beside the name;
   // under it the card was half empty, Jay 12-07.)
   const one = awards.length === 1 ? awards[0] : null;
-  const head = el('div', { class: 'card-h row' }, [el('span', { text: one ? (en ? `${one.en} odds` : `${one.zh}機率`) : en ? 'Award odds' : '獎項機率' })]);
-  if (held) return el('div', { class: 'q-card pad fx-card fo-card', 'aria-hidden': 'true' }, [el('div', { class: 'card-h row' }, [el('span', { text: en ? 'Award odds' : '獎項機率' })]), el('div', { class: 'q-skel-lines fo-held' }, Array.from({ length: 3 }, () => el('span', { class: 'q-skel' })))]);
+  const head = el('div', { class: 'card-h row' }, [el('span', { text: one ? (en ? `${one.en} odds` : `${one.zh}機率`) : en ? 'Award odds' : '獎項機率' }), nextSeasonTag(off, en)]);
+  if (held) return el('div', { class: 'q-card pad fx-card fo-card', 'aria-hidden': 'true' }, [el('div', { class: 'card-h row' }, [el('span', { text: en ? 'Award odds' : '獎項機率' }), nextSeasonTag(off, en)]), el('div', { class: 'q-skel-lines fo-held' }, Array.from({ length: 3 }, () => el('span', { class: 'q-skel' })))]);
   const people = (known?.stats || []).flatMap(s => s.list);
   const cols = leaderCols(
     awards.map(a =>

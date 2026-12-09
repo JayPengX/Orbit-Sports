@@ -28,13 +28,41 @@ test('an even count, six at most: the next one in when it has a chance at all, e
   assert.equal(pickFuture(ev([0.9, 0.05]), FUTURES.epl.title[1]).length, 2);
 });
 
-test('each league’s titles as Polymarket writes them, the season left open', () => {
-  assert.match('NBA: 2026-27 MVP', FUTURES.nba.awards[0][4]);
-  assert.match('NBA: 2026-27 Rookie of the Year', FUTURES.nba.awards[1][4]);
-  assert.match('English Premier League: Top Goalscorer 2026-27', FUTURES.epl.awards[0][4]);
-  assert.match('LALIGA: 2027 Champion', FUTURES.laliga.title[1]);
-  assert.match('UEFA Champions League: 2027 Champion', FUTURES.ucl.title[1]);
-  assert.doesNotMatch('Basketball Champions League: 2027 Champion', FUTURES.ucl.title[1]);
-  assert.match('Pro Football: 2027 Champion', FUTURES.nfl.title[1]);
+// Jay 12-09: "make sure those market look up keep working year after year".
+test('each league’s titles as Polymarket writes them, any season, however the year is written', () => {
+  const hit = (m, t) => assert.ok(m.test(t), t);
+  const miss = (m, t) => assert.ok(!m.test(t), t);
+  hit(FUTURES.nba.awards[0][4], 'NBA: 2026-27 MVP');
+  hit(FUTURES.nba.awards[0][4], 'NBA: 2031-32 MVP');
+  miss(FUTURES.nba.awards[0][4], 'NBA: 2026 NBA Cup MVP');
+  hit(FUTURES.nba.awards[1][4], 'NBA: 2026-27 Rookie of the Year');
+  hit(FUTURES.epl.awards[0][4], 'English Premier League: Top Goalscorer 2026-27');
+  hit(FUTURES.epl.title[1], 'EPL: 2027 Champion');
+  hit(FUTURES.epl.title[1], 'Premier League 2028/29 Champion');
+  miss(FUTURES.epl.title[1], 'EPL: Team to qualify for the 2027-28 UEFA Champions League');
+  hit(FUTURES.laliga.title[1], 'LALIGA: 2027 Champion');
+  hit(FUTURES.ucl.title[1], 'UEFA Champions League: 2027 Champion');
+  miss(FUTURES.ucl.title[1], 'Basketball Champions League: 2027 Champion');
+  hit(FUTURES.mlb.title[1], 'MLB World Series Champion 2027');
+  hit(FUTURES.mlb.title[1], 'MLB: 2030 World Series Champion');
+  hit(FUTURES.nfl.title[1], 'Pro Football: 2027 Champion');
+  miss(FUTURES.nfl.title[1], 'Pro Football: 2027 Champion Winning Conference');
+  miss(FUTURES.nfl.title[1], 'Pro Football: NFC East Champion');
+  hit(FUTURES.mls.title[1], 'MLS Cup Winner 2026');
+  // (A title with no season in it is never a season's market.)
+  miss(FUTURES.mlb.title[1], 'MLB World Series Champion');
 });
 
+// MLB's 2027 market opened before the 2026 World Series was played.
+test('two seasons open at once: the one ending first; one past its end a week and unsettled, never', () => {
+  const now = Date.parse('2026-10-20T00:00:00Z');
+  const ev = (title, endDate, p) => ({ title, endDate, markets: [m('Dodgers', p), m('Brewers', 0.1)] });
+  const both = { events: [ev('MLB World Series Champion 2027', '2027-11-01T03:59:00Z', 0.18), ev('MLB World Series Champion 2026', '2026-11-02T03:59:00Z', 0.55)] };
+  assert.equal(pickFuture(both, FUTURES.mlb.title[1], { now })[0].pct, 55);
+  // (The 2026 one settled and closed: next season's.)
+  both.events[1].closed = true;
+  assert.equal(pickFuture(both, FUTURES.mlb.title[1], { now })[0].pct, 18);
+  // (Its end long past, still open: waiting to be settled, passed over.)
+  both.events[1].closed = false;
+  assert.equal(pickFuture(both, FUTURES.mlb.title[1], { now: Date.parse('2026-11-20T00:00:00Z') })[0].pct, 18);
+});

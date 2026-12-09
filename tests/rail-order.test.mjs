@@ -79,3 +79,21 @@ test('the leagues followed stay together in front; a league short of its last da
   assert.equal(seasonWithin('over', { from: '2026-03-28', to: '2026-11-08' }, '2026-12-08'), 'over', '中華職棒 past its last day: over');
   assert.equal(seasonWithin('over', null, '2026-12-08'), 'over');
 });
+
+// Jay 12-09: MLB's 總冠軍機率 in December, "tag it as next season before next season actually started".
+test('between seasons: inside a gap over two months, after the last game with none listed, before the first', async () => {
+  const { offSeason } = await import('../public/lib/leagues.mjs');
+  const mlb = new Set(['2026-09-28', '2026-10-30', '2026-11-01', '2027-02-20', '2027-03-26', '2027-03-28']);
+  assert.deepEqual(offSeason(mlb, '2026-12-09'), { opens: '2027-02-20' });
+  assert.deepEqual(offSeason(mlb, '2026-11-05'), { opens: '2027-02-20' }, 'the World Series just over, next season listed');
+  assert.equal(offSeason(mlb, '2027-03-27'), false);
+  // (A winter break or a World Cup pause is still the season: 25 days, 52 days.)
+  assert.equal(offSeason(new Set(['2026-12-20', '2027-01-14']), '2027-01-01'), false);
+  assert.equal(offSeason(new Set(['2026-05-25', '2026-07-16']), '2026-06-20'), false);
+  // (Over, next not listed; a play-off round not listed yet while the season can still run, never.)
+  assert.deepEqual(offSeason(new Set(['2026-11-01']), '2026-12-09'), { opens: null });
+  assert.equal(offSeason(new Set(['2026-11-30']), '2026-12-03', { from: '2026-02-20', to: '2026-12-10' }), false);
+  // (Before the first game listed; nothing read, nothing said.)
+  assert.deepEqual(offSeason(new Set(['2027-02-20']), '2026-12-09'), { opens: '2027-02-20' });
+  assert.equal(offSeason(null, '2026-12-09'), false);
+});
