@@ -178,15 +178,6 @@ img { max-width: 100%; }
 .event-status.in.starting::before { display: none; }
 .event-status.post small { display: block; color: var(--q-label-3, var(--q-muted)); font-size: 11px; }
 .event-sides { display: grid; gap: 6px; min-width: 0; }
-/* The time (完賽, 19:30) level with the two sides, not with the whole row's
-   middle: a series line and the tags under them pushed it a line low (Jay
-   12-10, iPad). The sides' lines join the row's own grid, the time beside
-   the first two. (A watch button's row keeps its time at the top; a filled
-   pick is one line.) */
-:not(.watch-row.in-meta) > .event-row:not(.filled, .wide) { row-gap: 6px; align-content: center; }
-:not(.watch-row.in-meta) > .event-row:not(.filled, .wide) > .event-sides { display: contents; }
-:not(.watch-row.in-meta) > .event-row:not(.filled, .wide) > .event-sides > * { grid-column: 2; }
-:not(.watch-row.in-meta) > .event-row:not(.filled, .wide) > .event-meta { grid-column: 1; grid-row: 1 / span 2; }
 .side { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--q-label); }
 .event-row:has(.side.win) .side:not(.win) { color: var(--q-label-2); }
 .side.win .side-name { font-weight: 600; }
