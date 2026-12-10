@@ -134,7 +134,7 @@ img { max-width: 100%; }
    a series' or tie's games (one pairing), a card of picks only. There the 推薦 pill alone says it. */
 .event-row.picked { background: var(--q-fill-4); }
 .list:not(:has(.event-row:not(.picked))) .event-row.picked,
-:is(.pick-list, .live-now, .mine-list, .tv-day, .tie-games) .event-row.picked { background: none; }
+:is(.pick-list, .live-now, .mine-list, .tv-day, .tie-games) .event-row.picked { background: var(--row-bg, none); }
 /* Their own game (轉播): the pill solid in the text's colour (Jay 2026-11-21: "make sure that one is obvious enough"). */
 .row-mark.mine { background: var(--q-label, var(--q-text)); color: var(--q-bg, var(--q-surface)); }
 :is(.tv-day, #panel-matches) .row-mark.fill { background: var(--q-fill-2); box-shadow: none; color: var(--q-label, var(--q-text)); font-weight: 600; }
@@ -2699,7 +2699,8 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 .home-board .hb-main > .q-section.hb-short > .q-card:last-child { flex: 0 0 auto; }
 /* A list of games as tiles side by side (賽事's day, a race series' weekends). */
 :root.q-wide .q-card.list.game-grid { overflow: visible; border-radius: 0; background: none; }
-:root.q-wide .game-grid > :is(.event-row, .watch-row, .fg-row) { border-radius: 22px; background: var(--q-surface); overflow: hidden; }
+/* (A card's own grey, --row-bg: a day of picks only drops a pick's tint, never the card, Jay 12-10.) */
+:root.q-wide .game-grid > :is(.event-row, .watch-row, .fg-row) { --row-bg: var(--q-surface); border-radius: 22px; background: var(--row-bg); overflow: hidden; }
 :root.q-wide .game-grid > * + *::before { display: none; }
 /* Cards side by side, two a row (three on a computer and an iPad on its
    side), read across in the day's order, each row's cards one height (Jay
