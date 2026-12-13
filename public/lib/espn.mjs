@@ -2273,6 +2273,13 @@ export function seasonBreak(games, league) {
   const name = (String(next.seasonName).match(/\d{4}(?:[-/]\d{2,4})?/) || [String(next.seasonYear)])[0].replace('/', '-');
   return { at: games.indexOf(next), name };
 }
+// A team's games to come a page at a time (Jay 12-13: an NBA side's list stopped at 1/9, its 15th
+// game, where a Premier League club's ran to March): the first `shown`, and how many the next tap
+// adds (0: none left). Never a cut with nothing after it.
+export const AHEAD_STEP = 15;
+export function aheadPage(games, shown = AHEAD_STEP, step = AHEAD_STEP) {
+  return { rows: games.slice(0, shown), more: Math.max(0, Math.min(step, games.length - shown)) };
+}
 // A team's season: its results and the games to come. A soccer club's across
 // all its competitions: ESPN gives the results, and the fixtures on their own.
 export async function teamSchedule(league, id) {
