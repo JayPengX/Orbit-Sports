@@ -2632,19 +2632,17 @@ export function cupBadges(league) {
     );
   return badgesRead.get(league);
 }
-// A club's own league in Chinese, one Orbit Sports doesn't follow (ESPN's slug → zh).
+// A club's own league in Chinese, one Orbit Sports doesn't follow and ESPN has a table for (its slug → zh).
 const HOME_ZH = {
-  'esp.2': '西乙', 'por.1': '葡超', 'ned.1': '荷甲', 'bel.1': '比甲', 'tur.1': '土超', 'gre.1': '希超', 'aut.1': '奧甲', 'sui.1': '瑞士超',
-  'pol.1': '波蘭超', 'cze.1': '捷甲', 'cro.1': '克羅埃西亞甲', 'srb.1': '塞爾維亞超', 'den.1': '丹超', 'nor.1': '挪超', 'swe.1': '瑞典超', 'rou.1': '羅甲', 'hun.1': '匈甲',
-  'cyp.1': '賽普勒斯甲', 'isr.1': '以超', 'ukr.1': '烏超', 'bul.1': '保甲', 'svn.1': '斯洛維尼亞甲', 'svk.1': '斯洛伐克甲', 'aze.1': '亞塞拜然超', 'kaz.1': '哈薩克超',
-  'eng.2': '英冠', 'eng.3': '英甲', 'eng.4': '英乙', 'eng.5': '英格蘭全國聯賽', 'eng.6': '全國聯賽南北區', 'ger.2': '德乙', 'ita.2': '義乙', 'fra.2': '法乙'
+  'esp.2': '西乙', 'por.1': '葡超', 'ned.1': '荷甲', 'bel.1': '比甲', 'tur.1': '土超', 'gre.1': '希超', 'aut.1': '奧甲', 'den.1': '丹超', 'nor.1': '挪超', 'swe.1': '瑞典超',
+  'cyp.1': '賽普勒斯甲', 'isr.1': '以超', 'eng.2': '英冠', 'eng.3': '英甲', 'eng.4': '英乙', 'eng.5': '英格蘭全國聯賽', 'ger.2': '德乙', 'ita.2': '義乙', 'fra.2': '法乙'
 };
 // A club opened from a cup whose own league isn't one of ours (Braga's Liga
 // Portugal, Oxford City's National League North): that league from ESPN (the
 // club's defaultLeague: its table, the club's games in it). `home`: homeLeague's.
 // { league: { id, name, logo, dark }, place, group (its table, as a league's
 // standings), games (the club's there, as a schedule's) }; null when ESPN has
-// no table for it this season (Switzerland's, Poland's, Croatia's: 2026-12).
+// no table for it this season.
 export async function clubAbroad(league, side, home, lang = detectLocale(), now = Date.now()) {
   if (!LEAGUES[league]?.cup || LEAGUES[league].sport !== 'soccer' || !home?.slug || home.key) return null;
   const [data, sched] = await Promise.all([getJson(`${STANDINGS}/soccer/${home.slug}/standings`, { ttl: 10 * 60_000 }), teamSchedule(league, side.id).catch(() => [])]);
