@@ -47,6 +47,13 @@ export const SHORTEST = { soccer: 105, baseball: 110, basketball: 110 };
 const BIG_GAME = /final|semi|play-?off|postseason|wild ?card|series|championship|derby|決賽|季後/i;
 // A final, a play-off, a postseason or series game: worth staying up for.
 export const bigGame = e => ['post', 'final', 'playin'].includes(e?.stage?.key) || BIG_GAME.test(`${e?.note || ''} ${e?.name || ''}`);
+// The final itself (a cup's, a league's championship series), not a semi or a conference's.
+const FINAL = /(^|[^-\w])finals?\b|決賽|冠軍戰|總冠軍|world series|台灣大賽/i;
+const NOT_FINAL = /semi|quarter|conf|準決賽|分區|[四八]強/i;
+export const finalGame = e => {
+  const text = `${e?.note || ''} ${e?.name || ''}`;
+  return e?.stage?.key === 'final' || (FINAL.test(text) && !NOT_FINAL.test(text));
+};
 
 // A side's strength, 0 (last) to 1 (first), from the league's tables.
 // tables: { [league]: { [teamId]: { pos, n } } }
@@ -141,6 +148,9 @@ export function scoreMatch(e, { leagues = [], follows = [], games = [], tables =
   // The table: quality, closeness, a meeting at the top.
   const a = strength(tables, e.league, e.away);
   const h = strength(tables, e.league, e.home);
+  // (A final or a play-off game is what it is: its places in the table aren't why (Jay 12-14: a
+  // championship final tagged 前段班對決).)
+  const big = bigGame(e);
   if (a != null && h != null) {
     const w = tableWeight(tables[e.league][e.away.id], tables[e.league][e.home.id]);
     score += w * (0.35 * ((a + h) / 2) + 0.15 * (1 - Math.abs(a - h)));
@@ -148,12 +158,12 @@ export function scoreMatch(e, { leagues = [], follows = [], games = [], tables =
     const rh = tables[e.league][e.home.id].pos;
     if (ra <= 4 && rh <= 4) {
       score += 0.25 * w;
-      if (w >= 0.5) reasons.push('topClash');
-    } else if (Math.abs(a - h) < 0.12 && w >= 0.5) reasons.push('close');
+      if (w >= 0.5 && !big) reasons.push('topClash');
+    } else if (Math.abs(a - h) < 0.12 && w >= 0.5 && !big) reasons.push('close');
   }
   // A season's last games: what each side still plays for (raceOf).
   let idle = 0;
-  if (!bigGame(e) && COUNTS(e)) {
+  if (!big && COUNTS(e)) {
     const rows = [tables?.[e.league]?.[e.away?.id], tables?.[e.league]?.[e.home?.id]].filter(r => r?.stake != null);
     idle = rows.filter(r => r.idle).length;
     score += 0.2 * rows.reduce((s, r) => s + r.stake, 0) - 0.15 * idle;
@@ -170,7 +180,7 @@ export function scoreMatch(e, { leagues = [], follows = [], games = [], tables =
     // its best, not that it's a contest: half.)
     const open = Math.min(1, Math.max(0, (sure - e.fav) / (sure - even))) * (idle ? 0.5 : 1);
     score += 0.3 * open;
-    if (open >= 0.75 && !reasons.includes('close') && !reasons.includes('topClash')) reasons.push('close');
+    if (open >= 0.75 && !big && !reasons.includes('close') && !reasons.includes('topClash')) reasons.push('close');
   }
   // The broadcaster's pick of the games then (its main channel, its commentators).
   // Only a near tie's decider (the owner, 2026-10-16: 愛爾達1台 isn't
@@ -180,9 +190,11 @@ export function scoreMatch(e, { leagues = [], follows = [], games = [], tables =
     score += 0.1;
     reasons.push('featured');
   }
-  if (bigGame(e)) {
+  if (big) {
     score += 0.3;
-    if (!reasons.includes('stakes')) reasons.push('stakes');
+    // (First of the reasons after the person's own: what the row is tagged.)
+    const at = reasons.findIndex(r => !['team', 'leagueGame', 'priority', 'league'].includes(r));
+    reasons.splice(at < 0 ? reasons.length : at, 0, finalGame(e) ? 'final' : 'stakes');
   }
   // Fame.
   if (TOP_LEAGUES.includes(e.league)) score += 0.12;
