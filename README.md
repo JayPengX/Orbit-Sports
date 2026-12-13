@@ -71,7 +71,7 @@ Scores, schedules and stats for the leagues you can watch in Taiwan, with a plan
 | App | Plain JavaScript (ES modules), HTML and CSS; no framework, no build step, no dependencies |
 | Platform | Installable web app (Add to Home Screen) with a service worker; phones from 320 to 440 px |
 | Shared | The look, the Orbit Pass sign-in, notices and data reads come from the kit in [Orbit-Core](https://github.com/JayPengX/Orbit-Core) |
-| Data | ESPN, MLB's API, CPBL, F1 timing, Jolpica, FotMob and ELTA, all through the Orbit proxy on Cloudflare Workers; seasons and finished games kept in Cloudflare R2 |
+| Data | ESPN, MLB's API, CPBL, F1 timing, Jolpica and ELTA, all through the Orbit proxy on Cloudflare Workers; seasons, finished games and every footballer's season kept in Cloudflare R2 |
 | Hosting | Cloudflare (static files), at orbit.jaypengx.com |
 | Tests | `node --test` (about 50 test files on the logic: tables, picks, playoffs, F1, live state) |
 
@@ -81,7 +81,7 @@ Scores, schedules and stats for the leagues you can watch in Taiwan, with a plan
 phone ── public/ (this repo, on Cloudflare) + the kit (Orbit-Core's, on Cloudflare)
   │  kit proxyJson: memory → the phone's cache → R2 packs → the proxy's edge cache → upstream
   ▼
-api.jaypengx.com (Cloudflare Worker) ── ESPN · MLB · CPBL · F1 timing · FotMob · ELTA · …
+api.jaypengx.com (Cloudflare Worker) ── ESPN · MLB · CPBL · F1 timing · ELTA · …
 ```
 
 - **One rule, one function.** A game's state (`sessionStatus`, `overByRule`) and the live table (`lib/title.mjs liveTable`) are each one function that every screen reads, so the home card, the TV guide and the standings never disagree.
