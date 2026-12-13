@@ -59,3 +59,14 @@ test("a session to come lists who's entered, numbered only once it's an order (r
   assert.equal(fieldIsOrder(s('Qual', 'post')), true);
 });
 
+// The new season's first race run, ESPN still serving last year's table: that table is last season's
+// final one, no title race worked out on its points; once the new table comes, it's this season's.
+test("a table a season behind the races is last season's", async () => {
+  const { tableBehind } = await import('../public/lib/f1.mjs');
+  const run = [...y2026(['post', 'post']), { ...y2027[0], sessions: [{ abbr: 'Race', start: '2027-03-14T13:00:00Z', status: { state: 'post' } }] }, y2027[1]];
+  const left = racesToRun(run, Date.parse('2027-03-14T16:00:00Z'));
+  assert.equal(tableBehind(2026, left), true);
+  assert.equal(tableBehind(2027, left), false);
+  assert.equal(tableBehind(2026, racesToRun([...y2026(['post', 'post']), ...y2027], Date.parse('2026-12-13T00:00:00Z'))), false, 'the season over, its own table');
+  assert.equal(tableBehind(null, left), false, 'a table without its year: as it is');
+});

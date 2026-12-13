@@ -395,6 +395,9 @@ export function fieldIsOrder(ss, sessions = []) {
   const q = ss.abbr === 'Race' ? ['Qual'] : ss.abbr === 'SR' ? ['SS', 'SQ'] : null;
   return Boolean(q && sessions.some(x => q.includes(x.abbr) && x.status?.state === 'post' && x.field?.length));
 }
+// Is the table a season behind the races (ESPN still serving last year's the night the new season's
+// first race is run)? Then it's last season's final one: no title race worked on it (Jay 12-13).
+export const tableBehind = (tableYear, left) => Boolean(left?.season && Number(tableYear) > 0 && Number(tableYear) < left.season);
 // A race weekend's season: its race's year (F1's seasons are calendar years).
 export const weekendSeason = e => new Date(Date.parse(e?.sessions?.find(x => x.abbr === 'Race')?.start || e?.start || e?.date || 0)).getUTCFullYear();
 // The races and sprints still to run in the season the table is of (the title race's `left`), and
