@@ -152,3 +152,26 @@ test("the final's game drawn while its conference finals are on, on the schedule
   assert.deepEqual([fin.next.home, fin.next.away].map(x => x.tbd), [true, true]);
 });
 
+
+// Jay 12-13: the MLS Cup final as ESPN lists it (both sides TBD) opened on 待定 and two blank shields,
+// a 🏠 on one: its sides are the bracket's, the two who could take each place, a club once through.
+test("ESPN's final with TBD sides opens on the two who could take each place", async () => {
+  const { playoffModel, optionsFor } = await import('../public/lib/playoffs.mjs');
+  const team = id => ({ id, name: id, abbr: id, short: id });
+  const game = (id, h, a, key, start, state = 'pre', hs = '', as = '') => ({ id, kind: 'match', league: 'mls', start, status: { state }, home: { ...team(h), score: hs, winner: state === 'post' && hs > as }, away: { ...team(a), score: as, winner: state === 'post' && as > hs }, round: { key } });
+  const east = ['NSH', 'MIA', 'NE', 'CHI', 'CLT', 'PHI', 'CLB', 'X8', 'CIN', 'E10'].map(id => ({ id, name: id }));
+  const west = ['VAN', 'DAL', 'SJ', 'STL', 'LAFC', 'HOU', 'POR', 'Y8', 'RSL', 'W10'].map(id => ({ id, name: id }));
+  const tbd = (id, ha) => ({ id, name: 'TBD', abbr: 'TBD', short: 'TBD', homeAway: ha, score: '' });
+  const fin = { id: 'fin', kind: 'match', league: 'mls', start: '2026-12-19T01:00Z', status: { state: 'pre' }, home: tbd('-1', 'home'), away: tbd('-2', 'away'), round: { key: 'final' }, series: { games: 1, wins: {} } };
+  const model = cf1 => playoffModel({ league: 'mls', mode: 'live', events: [cf1, game('cf2', 'VAN', 'STL', 'conf-finals', '2026-12-13T02:00Z'), fin], groups: [{ rows: east }, { rows: west }], now: Date.parse('2026-12-13T00:13:00Z') });
+  // Both conference finals on: each place its two, no home mark.
+  const open = optionsFor(model(game('cf1', 'NE', 'CLT', 'conf-finals', '2026-12-12T23:30Z', 'in', '1', '0')), fin);
+  assert.deepEqual([open.home, open.away].map(x => x.short), ['NE/CLT', 'VAN/STL']);
+  assert.equal(open.neutral, true);
+  // The East's won: New England in its place, the West's still its two.
+  const half = optionsFor(model(game('cf1', 'NE', 'CLT', 'conf-finals', '2026-12-12T23:30Z', 'post', '2', '0')), fin);
+  assert.deepEqual([half.home, half.away].map(x => [x.id, Boolean(x.tbd)]), [['NE', false], ['tbd1', true]]);
+  // A game the bracket knows nothing of: as it was.
+  const other = { ...fin, round: { key: 'final' }, home: { id: 'A', name: 'A' } };
+  assert.equal(optionsFor({ rounds: [] }, other), other);
+});
