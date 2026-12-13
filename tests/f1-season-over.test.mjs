@@ -32,3 +32,30 @@ test("a season on: its own weekends left, next season's not", () => {
   assert.equal(racesToRun(run, Date.parse('2027-03-20T00:00:00Z')).races, 1);
   assert.equal(racesToRun(run, Date.parse('2027-03-20T00:00:00Z')).season, 2027);
 });
+
+// Jay 12-13: next season's opener (巴林站, 2027) showed 冠軍之爭 "Kimi Antonelli 奪冠", 2026's table.
+// A weekend of another season than the table's has no fight; the new season's first sprint run makes
+// the table its own (its Saturday, not Sunday's race).
+test("next season's weekend is another season; its first sprint begins it", async () => {
+  const { weekendSeason } = await import('../public/lib/f1.mjs');
+  const over = racesToRun([...y2026(['post', 'post']), ...y2027], Date.parse('2026-12-13T00:22:00Z'));
+  assert.notEqual(weekendSeason(y2027[0]), over.season, "the opener isn't the table's season");
+  assert.equal(weekendSeason(y2026(['post', 'post'])[1]), over.season, "the season's last weekend is");
+  const sprintRun = [...y2026(['post', 'post']), { ...weekend('Bahrain Grand Prix', '2027-03-13', 'pre', true), sessions: [{ abbr: 'SR', start: '2027-03-13T10:00:00Z', status: { state: 'post' } }, { abbr: 'Race', start: '2027-03-14T15:00:00Z', status: { state: 'pre' } }] }, y2027[1]];
+  const begun = racesToRun(sprintRun, Date.parse('2027-03-13T12:00:00Z'));
+  assert.equal(begun.season, 2027);
+  assert.equal(begun.races, 2);
+});
+
+// Jay 12-13: next season's 一練, months off, listed its entrants 1 Russell … 22 Bottas as if placed.
+test("a session to come lists who's entered, numbered only once it's an order (run, or a grid)", async () => {
+  const { fieldIsOrder } = await import('../public/lib/f1.mjs');
+  const s = (abbr, state, field = []) => ({ abbr, status: { state }, field });
+  assert.equal(fieldIsOrder(s('FP1', 'pre')), false);
+  assert.equal(fieldIsOrder(s('Race', 'pre'), [s('Qual', 'pre')]), false, 'no grid before qualifying');
+  assert.equal(fieldIsOrder(s('Race', 'pre'), [s('Qual', 'post', [{ id: '1' }])]), true, 'the grid once qualifying is run');
+  assert.equal(fieldIsOrder(s('SR', 'pre'), [s('SQ', 'post', [{ id: '1' }])]), true);
+  assert.equal(fieldIsOrder(s('FP1', 'in')), true);
+  assert.equal(fieldIsOrder(s('Qual', 'post')), true);
+});
+

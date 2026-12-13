@@ -959,6 +959,7 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .tw-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .tw-list .tw-chip { font-size: 12.5px; padding: 4px 10px; }
 .table-note { margin: 10px 4px 0; }
+.entry-note { margin: 2px 4px 8px; }
 /* ---- Tables: full names where they fit, the short ones where they don't ---- */
 .standings .name-cell { width: 100%; min-width: 7.5em; }
 .standings .team-link { display: flex; align-items: center; gap: 6px; max-width: none; overflow: visible; }
