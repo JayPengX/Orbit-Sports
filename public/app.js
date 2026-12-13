@@ -18,9 +18,8 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, squadLeaders, leaderList, cupBadges, leagueTeamStats, fotmobTeamList, SESSION_NAMES } from './lib/espn.mjs';
-import { hasLeaders, fotmobClubRows } from './lib/leaders.mjs';
-import { sideWords } from '#kit/sports-highlights.mjs';
+import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, teamSchedule, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, SESSION_NAMES } from './lib/espn.mjs';
+import { hasLeaders } from './lib/leaders.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
 import { findLeagues, parseSearch, placeTeams, placePlayers } from './lib/search.mjs';
@@ -3213,7 +3212,7 @@ function loadBracket(league) {
 // again then, not left as it was for up to 10 minutes after a clincher.
 const poState = new Map();
 // A cup's games read (the FA Cup's non-league clubs ESPN has no badge for):
-// its clubs' FotMob badges, the shields drawn so far swapped for them.
+// its clubs' badges from Core's football file, the shields drawn so far swapped for them.
 function noteCupBadges(events) {
   for (const k of new Set((events || []).map(e => e.league))) if (LEAGUES[k]?.cup) cupBadges(k).then(got => got && refreshBadges());
 }
@@ -5007,7 +5006,6 @@ const FAILED = Symbol('failed');
 // its teams by their own numbers (球隊, lib/teamstats.mjs), one switch.
 const teamNums = new Map();
 const teamPick = new Map();
-const teamLists = new Map();
 // A league with a 數據 view: ESPN's, and TPBL's from its own site (Jay 12-06).
 const leagueStats = league => hasLeaders(LEAGUES[league]?.sport, LEAGUES[league]?.espn) || league === 'tpbl';
 // A league's season-long markets (lib/futures.mjs): undefined while read, null where none.
@@ -5050,28 +5048,15 @@ function leadersOf(league) {
 function teamsOf(league, d) {
   if (d.racing) return S.teamStatsView(d, league, { pick: teamPick.get(league), onPick: k => (teamPick.set(league, k), renderScores()), wide: true });
   warmTable(league);
-  const all = (tables.get(league) || []).flatMap(g => g.rows || []);
-  const rows = new Map(all.map(r => [String(r.id), r]));
-  const clubs = d.teams?.length ? fotmobClubRows(d.teams, all, r => sideWords({ name: r.en || r.name, en: r.en, short: r.short })) : new Map();
+  const rows = new Map((tables.get(league) || []).flatMap(g => g.rows || []).map(r => [String(r.id), r]));
   const st = d.stats.find(x => x.key === teamPick.get(league)) || d.stats[0];
-  // A football stat's whole list: read when its chip is chosen.
-  if (st.url && !teamLists.has(st.url)) {
-    teamLists.set(st.url, null);
-    fotmobTeamList(st.url, st.key)
-      .then(list => teamLists.set(st.url, list))
-      // (Failed: its top three stay, said read (not a place held for rows that won't come).)
-      .catch(() => teamLists.set(st.url, []))
-      .then(() => state.tab === 'matches' && state.scores.league === league && renderScores());
-  }
-  // (A team's name and logo as the table has them: 勇士, not Golden State Warriors.)
+  // (A team's name and logo as the table has them: 勇士, not Golden State Warriors; a club the
+  // table hasn't, the FA Cup's, in the same words as its players' lists: 約克城.)
   const teamOf = x => {
-    const r = x.id ? rows.get(String(x.id)) : clubs.get(String(x.fotmob ?? ''));
-    if (r) return { id: String(r.id), name: r.name, short: r.short, logo: r.logo || x.logo };
-    // (Not matched yet, the table still coming: FotMob's short name, Brighton not Brighton & Hove Albion.)
-    const club = x.fotmob ? d.teams?.find(t => String(t.id) === x.fotmob) : null;
-    return club ? { id: '', name: club.shortName || club.name, short: club.shortName || club.name, logo: x.logo } : null;
+    const r = x.id ? rows.get(String(x.id)) : null;
+    return r ? { id: String(r.id), name: r.name, short: r.short, logo: r.logo || x.logo } : x.id ? localSide(league, { id: String(x.id), name: x.name, short: x.short, logo: x.logo }) : null;
   };
-  return S.teamStatsView(d, league, { teamOf, pick: st.key, full: st.url ? teamLists.get(st.url) : null, onPick: k => (teamPick.set(league, k), renderScores()), wide: true });
+  return S.teamStatsView(d, league, { teamOf, pick: st.key, onPick: k => (teamPick.set(league, k), renderScores()), wide: true });
 }
 function playersOf(league) {
   const key = `leaders:${league}`;
@@ -5082,15 +5067,7 @@ function playersOf(league) {
     // screen: forgetting it at once had the redraw read it again, a spinner
     // flickering for ever on F1's, 2026-10-27.)
     leagueLeaders(league)
-      .then(d => {
-        leaders.set(league, d);
-        retries.done(key);
-        // (Football's without FotMob, ESPN's two lists: the squads' others added once read.)
-        if (d && LEAGUES[league].sport === 'soccer' && !d.teams?.length)
-          squadLeaders(league)
-            .then(more => more.length && leaders.get(league) === d && (leaders.set(league, { ...d, stats: [...d.stats, ...more] }), shown() && renderScores()))
-            .catch(() => {});
-      })
+      .then(d => (leaders.set(league, d), retries.done(key)))
       .catch(() => (leaders.set(league, FAILED), retryLater(key, true, () => (leaders.delete(league), shown() && renderScores()), shown)))
       .then(() => shown() && renderScores());
   }
@@ -5099,25 +5076,12 @@ function playersOf(league) {
   if (d === undefined) return spinner();
   if (!d) return empty(L({ zh: '本季還沒有數據。', en: 'No numbers yet this season.' }));
   warmTable(league);
-  const all = (tables.get(league) || []).flatMap(g => g.rows || []);
-  const rows = new Map(all.map(r => [String(r.id), r]));
-  // (A FotMob player's club by its name: the two write the clubs alike.)
-  const byName = name => all.find(r => [r.name, r.en, r.short].some(n => n && fold(n) === fold(name))) || null;
-  // FotMob's clubs matched to the table's rows once (Brighton and Hove Albion is Brighton & Hove Albion).
-  const clubs = d.teams?.length ? fotmobClubRows(d.teams, all, r => sideWords({ name: r.en || r.name, en: r.en, short: r.short })) : new Map();
+  const rows = new Map((tables.get(league) || []).flatMap(g => g.rows || []).map(r => [String(r.id), r]));
   const st = d.stats.find(x => x.key === leaderPick.get(league)) || d.stats[0];
-  // A football stat's top ten: read when its chip is chosen.
-  if (st.url && !leaderLists.has(st.url)) {
-    leaderLists.set(st.url, null);
-    leaderList(st.url, st.key)
-      .then(list => leaderLists.set(st.url, list))
-      // (Failed: its top three stay, not read again at once by the redraw, and no rows held for it.)
-      .catch(() => leaderLists.set(st.url, []))
-      .then(() => state.tab === 'matches' && state.scores.league === league && renderScores());
-  }
-  return S.leagueLeadersView(d, league, { teamOf: (id, x) => rows.get(String(id)) || clubs.get(String(x?.fotmobTeam ?? '')) || (x?.teamName ? byName(x.teamName) : null), pick: st.key, full: st.url ? leaderLists.get(st.url) : null, onPick: k => (leaderPick.set(league, k), renderScores()), wide: true });
+  // (A club the table hasn't (a cup's knockout, the FA Cup's): the file's own name and badge.)
+  const teamOf = (id, x) => rows.get(String(id)) || (x?.teamName ? localSide(league, { id: String(id || ''), name: x.teamName, short: x.teamName, logo: x.teamLogo || '' }) : null);
+  return S.leagueLeadersView(d, league, { teamOf, pick: st.key, onPick: k => (leaderPick.set(league, k), renderScores()), wide: true });
 }
-const leaderLists = new Map();
 function tableOf(league) {
   warmTable(league);
   const groups = tables.get(league);

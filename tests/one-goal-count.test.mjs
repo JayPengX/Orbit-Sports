@@ -8,10 +8,10 @@ test("a league season row a game behind takes the league leaders' newer goals; o
     { name: '2026 Community Shield', cells: [{ label: 'G', value: '0' }] },
     { name: '2026-27 English Premier League', cells: [{ label: 'G', value: '9' }, { label: 'A', value: '0' }] }
   ];
-  const ranks = [{ stat: { key: 'goals' }, value: '10' }, { stat: { key: 'goal_assist' }, value: '0' }];
+  const ranks = [{ stat: { key: 'totalGoals' }, value: '10' }, { stat: { key: 'goalAssists' }, value: '0' }];
   assert.equal(freshSeasonRow(rows, ranks, 'Premier League'), true);
   assert.equal(rows[1].cells[0].value, '10');
   assert.equal(rows[0].cells[0].value, '0');
   // Never lowered.
-  assert.equal(freshSeasonRow(rows, [{ stat: { key: 'goals' }, value: '8' }], 'Premier League'), false);
+  assert.equal(freshSeasonRow(rows, [{ stat: { key: 'totalGoals' }, value: '8' }], 'Premier League'), false);
 });

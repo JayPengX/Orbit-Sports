@@ -2274,13 +2274,6 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
 .lb-name small { color: var(--q-muted); font-size: 12px; }
 .lb-name .team-tag { display: inline-flex; align-items: center; gap: 4px; }
 .lb-value { color: var(--q-text); font-size: 16px; font-weight: 600; }
-/* A row held while the whole list comes (sheets.js lbHeld): the size of the row coming, so the list fills in place. */
-.lb-skel .lb-rank { width: 12px; justify-self: center; }
-.lb-skel .skel-pic { width: 22px; height: 22px; }
-.lb-skel .lb-name { gap: 6px; padding: 4px 0; }
-.lb-skel .lb-name .skel:first-child { height: 12px; }
-.lb-skel .lb-name .skel + .skel { height: 10px; }
-.lb-skel-v { width: 28px; }
 /* A CPBL game's box score unread (sheets.js): said under the overview. */
 .box-unread {
   margin: 12px 4px 0;
@@ -2771,7 +2764,6 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 .lb-wide .lb-value { min-width: 3.2em; font-family: var(--nv-display, inherit); font-size: 20px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 @container (min-width: 520px) {
   .lb-wide .bars > .lb-row { grid-template-columns: 2em auto minmax(0, 15em) minmax(0, 1fr) auto; }
-  .lb-wide .bars > .lb-skel { grid-template-columns: 2em auto minmax(0, 1fr) auto; }
   .lb-wide .lbr-bar { display: block; height: 6px; border-radius: 3px; background: var(--q-fill-4); overflow: hidden; }
   .lb-wide .lbr-bar i { display: block; height: 100%; border-radius: inherit; background: var(--q-label-3, var(--q-muted)); }
 }

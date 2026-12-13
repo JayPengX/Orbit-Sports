@@ -7,11 +7,12 @@
 //     here, a rate only among those who qualify as the league counts it (an
 //     NBA shooter's makes, a batter's plate appearances, a pitcher's innings);
 //     a team's the same list, its own players;
-//   - football: FotMob's (below); ESPN's top scorers and assists (site v2
-//     statistics, its clubs named) when FotMob can't be read.
+//   - football: Core's file of every player's season (below); ESPN's top
+//     scorers and assists (site v2 statistics, its clubs named) without it.
 import { espnHeadshot } from '#kit/photo-urls.mjs';
 import { f1Constructor } from '#kit/logos.mjs';
 import { fold } from './text.mjs';
+import { footballSeason } from './teamstats.mjs';
 
 // Each stat: [its key, ESPN's table, ESPN's name, zh, en, how it's written, who qualifies, lower is better].
 //   how: 'pg' per game (one place; 場均 said), 'pct' a percentage, 'n' a count,
@@ -74,7 +75,7 @@ export const ATHLETE_STATS = {
     ['pwar', 'pitching', 'WARBR', '投手 WAR', 'WAR (pitching)', 'one']
   ]
 };
-// Football's from ESPN (FotMob can't be read): [key, zh, en].
+// Football's from ESPN (Core's file can't be read): [key, zh, en].
 const ESPN_SOCCER = [
   ['goalsLeaders', '進球', 'Goals'],
   ['assistsLeaders', '助攻', 'Assists']
@@ -256,8 +257,8 @@ export function boxSeasonPage(summaries, season) {
 export const parseTeamAthletes = (pages, sport, league, team) => rank(pages, sport, league, { top: 15, team });
 
 // Where one player stands in a league's lists: [{ stat, rank, value, of }],
-// best place first (level on the number, level in the place). A footballer
-// from FotMob (no ESPN id) by his name.
+// best place first (level on the number, level in the place). One without
+// an id (an F1 driver ESPN's table hasn't) by name.
 export function playerRanks(data, id, name = '') {
   const out = [];
   for (const st of data?.stats || []) {
@@ -295,8 +296,8 @@ export function teamFromLeague(league, teamId) {
   return stats.length ? { season: league.season, stats } : null;
 }
 // How many rows 本季數據領先 holds while it's read: as many as its league's last card showed (`seen`:
-// a card drawn, noted), else the card's most, eight, every sport (FotMob gives a football side eight
-// too: a held card of two grew by a screen and pushed the page down, Jay 12-13).
+// a card drawn, noted), else the card's most, eight, every sport (a football side has eight too: a
+// held card of two grew by a screen and pushed the page down, Jay 12-13).
 export const LEAD_ROWS = 8;
 const leadSeen = new Map();
 export function leadRows(league, seen) {
@@ -304,13 +305,12 @@ export function leadRows(league, seen) {
   return leadSeen.get(league) ?? LEAD_ROWS;
 }
 // A football team's from its own squad's season numbers (ESPN's roster for
-// the competition, the proxy's trim: espn-roster), when FotMob won't answer:
+// the competition, the proxy's trim: espn-roster), when Core's file can't be read:
 // every one of its scorers, where the league's lists above hold only the
 // league's top few (Arsenal had no scorer in the Champions League's, so its
 // 本季數據領先 showed 助攻 alone; Jay 2026-12-07). Same shape as teamFromLeague.
 const ROSTER_SOCCER = { goalsLeaders: 'totalGoals', assistsLeaders: 'goalAssists' };
-// The squads' other numbers, ranked across a league's squads when FotMob can't be read (Jay 12-07:
-// LaLiga's 數據 down to 進球 and 助攻, where FotMob's had a long list): [ESPN's name, zh, en].
+// A squad's other numbers: [ESPN's name, zh, en].
 export const ROSTER_MORE = [
   ['totalShots', '射門', 'Shots'],
   ['shotsOnTarget', '射正', 'Shots on target'],
@@ -342,15 +342,7 @@ export function teamFromRoster(data) {
   }).filter(Boolean);
   return stats.length ? { season: seasonOf(data), stats } : null;
 }
-// A league's lists from every club's squad (ESPN's rosters for the competition): the ones its own
-// lists don't have (ROSTER_MORE), each its top LEAGUE_TOP.
-export function leagueFromRosters(squads) {
-  return ROSTER_MORE.map(([key, zh, en]) => {
-    const list = rankSquads(squads.filter(Boolean), key, LEAGUE_TOP);
-    return list.length ? { key, zh, en, list } : null;
-  }).filter(Boolean);
-}
-// One stat whichever source named it (FotMob's goals, ESPN's goalsLeaders),
+// One stat whichever source named it (the file's totalGoals, ESPN's goalsLeaders),
 // so two teams read from the two still line up row by row.
 export const statKind = key => FRESH[key] || key;
 
@@ -466,146 +458,109 @@ export function parseF1Leaders(pages, poles, drivers = []) {
   return out;
 }
 
-// ---- Football: FotMob's forty stats, as the leagues' own sites show them ----------------
+// ---- Football: every player's season, Core's file (builders/football.js) -------------
 //
-// ESPN has two (goals, assists); FotMob's league page lists each stat's top
-// three and where its whole list is (data.fotmob.com, one file a stat), its
-// team page each stat's top three of the club's own. Both through the proxy,
-// trimmed (fotmob-page, fotmob-stat). ESPN's two lists are what's left when
-// FotMob can't be read.
-export const FOTMOB_LEAGUE = { epl: 47, laliga: 87, bundesliga: 54, seriea: 55, ligue1: 53, mls: 130, ucl: 42, uel: 73, uecl: 10216, facup: 132, scotland: 64, nationsleague: 9806 };
-export const fotmobLeagueUrl = league => (FOTMOB_LEAGUE[league] ? `https://www.fotmob.com/api/data/leagues?id=${FOTMOB_LEAGUE[league]}` : null);
-export const fotmobTeamUrl = id => `https://www.fotmob.com/api/data/teams?id=${encodeURIComponent(id)}`;
-// A club's own league that Orbit Sports doesn't follow (one opened from a
-// European cup or the FA Cup: Lech Poznań's Ekstraklasa), FotMob's id →
-// [zh, en]; one not listed: FotMob's own name, translated.
-export const FOTMOB_HOME = {
-  87: ['西甲', 'LaLiga'], 140: ['西乙', 'LaLiga 2'], 61: ['葡超', 'Liga Portugal'], 57: ['荷甲', 'Eredivisie'], 40: ['比甲', 'Belgian Pro League'], 71: ['土超', 'Süper Lig'], 135: ['希超', 'Greek Super League'], 38: ['奧甲', 'Austrian Bundesliga'], 69: ['瑞士超', 'Swiss Super League'],
-  196: ['波蘭超', 'Ekstraklasa'], 122: ['捷甲', 'Czech First League'], 252: ['克羅埃西亞甲', 'HNL'], 182: ['塞爾維亞超', 'Serbian SuperLiga'], 46: ['丹超', 'Danish Superliga'], 59: ['挪超', 'Eliteserien'], 67: ['瑞典超', 'Allsvenskan'], 189: ['羅甲', 'Liga I'], 212: ['匈甲', 'NB I'],
-  136: ['賽普勒斯甲', 'Cypriot First Division'], 127: ['以超', "Ligat ha'Al"], 441: ['烏超', 'Ukrainian Premier League'], 270: ['保甲', 'Bulgarian First League'], 173: ['斯洛維尼亞甲', 'PrvaLiga'], 176: ['斯洛伐克甲', 'Slovak First League'], 262: ['亞塞拜然超', 'Azerbaijan Premier League'], 225: ['哈薩克超', 'Kazakhstan Premier League'],
-  48: ['英冠', 'Championship'], 108: ['英甲', 'League One'], 109: ['英乙', 'League Two'], 117: ['英格蘭全國聯賽', 'National League'], 8944: ['全國聯賽南北區', 'National League North & South'], 146: ['德乙', '2. Bundesliga'], 86: ['義乙', 'Serie B'], 110: ['法乙', 'Ligue 2']
-};
-export const fotmobLeagueLogo = (id, dark = false) => `https://images.fotmob.com/image_resources/logo/leaguelogo/${dark ? 'dark/' : ''}${id}.png`;
-export const fotmobTeamLogo = id => `https://images.fotmob.com/image_resources/logo/teamlogo/${id}.png`;
-export const fotmobFace = id => `https://images.fotmob.com/image_resources/playerimages/${id}.png`;
-// The stats shown, in order: [FotMob's name, zh, en, on a team's page too].
-// (Per 90 minutes where FotMob counts it so: said under the stat's name.)
+// ESPN's own lists have two stats (goals, assists); its core API has each
+// player's whole season, which Core reads twice a day for every player in a
+// league (sports/<league>/stats.json): { cols, players: [[id, team, name, pos,
+// ...cols]], clubs: { id: [name, short, abbr, logo] } }. Every stat ranked
+// here, a team's its own players' whole lists. ESPN's two lists are what's
+// left when the file can't be read.
+export const footballFile = league => `sports/${league}/stats.json`;
+// The stats shown, in order: [the file's name, zh, en, on a team's page too].
 export const SOCCER_STATS = [
-  ['goals', '進球', 'Goals', true],
-  ['goal_assist', '助攻', 'Assists', true],
-  ['rating', '評分', 'Rating', true],
-  ['expected_goals', '預期進球', 'xG', true],
-  ['expected_assists', '預期助攻', 'xA'],
-  ['total_scoring_att', '射門', 'Shots', true],
-  ['ontarget_scoring_att', '射正', 'Shots on target'],
-  ['big_chance_created', '製造絕佳機會', 'Big chances created'],
-  ['total_att_assist', '創造機會', 'Chances created', true],
-  ['accurate_pass', '傳球成功', 'Accurate passes', true],
-  ['accurate_long_balls', '長傳成功', 'Accurate long balls'],
-  ['won_contest', '過人成功', 'Dribbles', true],
-  ['total_tackle', '搶斷', 'Tackles', true],
-  ['interception', '攔截', 'Interceptions', true],
-  ['effective_clearance', '解圍', 'Clearances'],
-  ['ball_recovery', '奪回球權', 'Recoveries'],
-  ['clean_sheet', '零封', 'Clean sheets', true],
+  ['totalGoals', '進球', 'Goals', true],
+  ['goalAssists', '助攻', 'Assists', true],
+  ['totalShots', '射門', 'Shots', true],
+  ['shotsOnTarget', '射正', 'Shots on target', true],
+  ['bigChanceCreated', '製造絕佳機會', 'Big chances created'],
+  ['shotAssists', '創造機會', 'Chances created', true],
+  ['accuratePasses', '傳球成功', 'Accurate passes', true],
+  ['accurateLongBalls', '長傳成功', 'Accurate long balls'],
+  ['touchesInOppBox', '禁區內觸球', 'Touches in the box'],
+  ['totalTackles', '搶斷', 'Tackles', true],
+  ['interceptions', '攔截', 'Interceptions', true],
+  ['effectiveClearance', '解圍', 'Clearances'],
+  ['recoveries', '奪回球權', 'Recoveries'],
+  ['cleanSheet', '零封', 'Clean sheets', true],
   ['saves', '撲救', 'Saves', true],
-  ['_save_percentage', '撲救率', 'Save %'],
-  ['_goals_prevented', '阻止失球', 'Goals prevented'],
-  ['mins_played', '出場時間', 'Minutes'],
-  ['yellow_card', '黃牌', 'Yellow cards'],
-  ['red_card', '紅牌', 'Red cards']
+  ['_savePct', '撲救率', 'Save %'],
+  ['minutes', '出場時間', 'Minutes'],
+  ['foulsSuffered', '被犯規', 'Fouled'],
+  ['foulsCommitted', '犯規', 'Fouls'],
+  ['offsides', '越位', 'Offsides'],
+  ['yellowCards', '黃牌', 'Yellow cards'],
+  ['redCards', '紅牌', 'Red cards']
 ];
-const fotmobValue = (v, name, fractions) => {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return String(v ?? '');
-  const d = name === 'rating' ? 2 : Number.isInteger(n) ? 0 : Math.max(1, Math.min(2, fractions || 1));
-  return `${n.toFixed(d)}${/percentage/.test(name) ? '%' : ''}`;
-};
-// FotMob's per-90 stats (its header says so).
-const per90 = header => /per 90/i.test(header || '');
-const fotmobPerson = (x, name, fractions) => ({ id: '', fotmob: String(x.id ?? ''), name: shortName(x.name), full: x.name || '', headshot: x.id ? fotmobFace(x.id) : null, team: '', teamName: x.teamName || '', fotmobTeam: String(x.teamId ?? ''), value: fotmobValue(x.value, name, fractions), games: x.games ?? null });
-// FotMob's page as the proxy trims it (fotmob-page), from the page whole too.
-function fotmobTrimmed(data) {
-  if (!data || Array.isArray(data.stats)) return data;
-  const st = data.stats || {};
-  const list = Array.isArray(st.players) ? st.players : Object.values(st.players || {});
-  const tables = (data.table || []).flatMap(t => [t?.data?.table, ...(t?.data?.tables || []).map(x => x?.table)]).filter(Boolean);
-  const teams = new Map();
-  for (const t of tables) for (const r of t.all || []) if (r?.id != null) teams.set(r.id, { id: r.id, name: r.name, shortName: r.shortName });
-  return {
-    season: data.details?.selectedSeason || '',
-    teamId: st.teamId,
-    stats: list.map(x => ({ header: x.header, name: x.participant?.stat?.name || '', fractions: x.participant?.stat?.fractions ?? 0, url: x.fetchAllUrl || '', top: x.topThree || [] })),
-    teams: [...teams.values()]
-  };
+// (A keeper's own: an outfield player's clean sheet isn't his; save % among
+// keepers who've played two games in five of the most anyone has.)
+const KEEPERS = new Set(['cleanSheet', 'saves', '_savePct']);
+// The file's players: [{ id, name, full, pos, team, teamName, teamLogo, games, n: { col: value } }].
+export function footballPlayers(pack) {
+  const cols = pack?.cols || [];
+  const clubs = pack?.clubs || {};
+  return (pack?.players || []).map(([id, team, name, pos, ...vals]) => {
+    const c = clubs[team] || [];
+    return { id: String(id), name: shortName(name), full: name || '', pos: pos || '', team: String(team ?? ''), teamName: c[1] || c[0] || '', teamLogo: c[3] || '', n: Object.fromEntries(cols.map((k, i) => [k, Number(vals[i]) || 0])) };
+  }).filter(p => p.id && p.full);
 }
-// A league's or team's page: { season, teams, teamId, stats: [{ key, zh, en, per90, url, list }] }, or null.
-export function parseFotmobPage(raw, { team = false } = {}) {
-  const data = fotmobTrimmed(raw);
-  if (!data?.stats?.length) return null;
-  const by = new Map(data.stats.map(s => [s.name, s]));
-  const stats = SOCCER_STATS.filter(([, , , onTeam]) => !team || onTeam)
+// A league's lists from its file (`team`: one club's players, each stat its
+// whole list): { season, stats: [{ key, zh, en, list: [{ id, name, full,
+// headshot, team, teamName, teamLogo, value, games }] }] }, or null.
+export function parseFootball(pack, { team = null } = {}) {
+  const all = footballPlayers(pack);
+  if (!all.length) return null;
+  const most = Math.max(...all.map(p => p.n.appearances || 0));
+  const enough = Math.max(1, Math.ceil(most * 0.4));
+  const mine = team == null ? all : all.filter(p => p.team === String(team));
+  if (!mine.length) return null;
+  const valueOf = (p, key) => {
+    if (key !== '_savePct') return p.n[key];
+    const faced = p.n.saves + p.n.goalsConceded;
+    return p.n.appearances >= enough && faced > 0 ? (p.n.saves / faced) * 100 : null;
+  };
+  const stats = SOCCER_STATS.filter(([, , , onTeam]) => team == null || onTeam)
     .map(([key, zh, en]) => {
-      const s = by.get(key);
-      const list = (s?.top || []).filter(x => x?.name && x.value != null).map(x => fotmobPerson(x, key, s.fractions));
-      return list.length ? { key, zh, en, per90: per90(s.header), url: s.url, list } : null;
+      const list = mine
+        .filter(p => !KEEPERS.has(key) || p.pos === 'G')
+        .map(p => ({ p, v: valueOf(p, key) }))
+        .filter(x => x.v != null && x.v > 0)
+        // (Level on the number: fewer games first, as ESPN's own lists.)
+        .sort((x, y) => y.v - x.v || x.p.n.appearances - y.p.n.appearances)
+        .slice(0, team == null ? LEAGUE_TOP : Infinity)
+        .map(({ p, v }) => ({ id: p.id, name: p.name, full: p.full, headshot: espnHeadshot(pack.league, p.id), team: p.team, teamName: p.teamName, teamLogo: p.teamLogo, value: key === '_savePct' ? `${v.toFixed(1)}%` : statText('n', v), games: p.n.appearances }));
+      return list.length ? { key, zh, en, list } : null;
     })
     .filter(Boolean);
-  const season = String(data.season || '').replace(/^(\d{4})\/(\d{2})(\d{2})$/, '$1-$3');
-  return stats.length ? { season: season ? { name: season } : null, teams: data.teams || [], teamId: data.teamId ?? null, stats } : null;
+  return stats.length ? { season: footballSeason(pack), stats } : null;
 }
-// One stat's whole list: a league's top hundred; `all`, everyone in it (a
-// team's page picks its own players out of the league's list: its top
-// hundred held 3 of Nashville's 14 scorers, Jay 2026-11-06).
-export function parseFotmobStat(raw, key, { all = false } = {}) {
-  const t = raw?.TopLists?.[0];
-  const data = t ? { decimals: t.StatDecimals, list: (t.StatList || []).map(x => ({ id: x.ParticiantId ?? x.ParticipantId, name: x.ParticipantName, teamId: x.TeamId, teamName: x.TeamName, value: x.StatValue, games: x.MatchesPlayed })) } : raw;
-  const list = (data?.list || []).filter(x => x?.name);
-  return (all ? list : list.slice(0, LEAGUE_TOP)).map(x => fotmobPerson(x, key, data.decimals));
-}
-// FotMob's club for an ESPN one (`words`: the kit's ways of naming a side):
-// the same name, else the one its names say most of.
-// (Brighton & Hove Albion is FotMob's Brighton and Hove Albion; marks and dots dropped.)
-const clubKey = s => fold(String(s || '').replace(/&/g, ' and ')).replace(/[^a-z0-9]+/g, ' ').trim();
-// A cup's clubs' badges, FotMob's, by name: for a club ESPN has no badge for
-// (the FA Cup's non-league sides, Oxford City), drawn where its picture
-// fails (ui.js logo). Filled from the cup's FotMob page (espn.mjs cupBadges).
-// (The two write a club's name apart: ESPN's "AFC Hornchurch", "Salisbury
-// FC", "Worcester City" are FotMob's "Hornchurch", "Salisbury", "Worcester":
-// FC and AFC go, and a City or Town at the end when the name isn't there whole.)
+
+// A cup's clubs' badges by name, for a club ESPN has no badge for (the FA
+// Cup's non-league sides, Oxford City): TheSportsDB's, found by Core's
+// football build (the file's badges), drawn where its picture fails (ui.js
+// logo). Filled from the cup's file (espn.mjs cupBadges). (FC and AFC go,
+// and a City or Town at the end when the name isn't there whole.)
 const clubBadges = new Map();
-const badgeKey = n => clubKey(n).replace(/\b(a?fc)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const badgeKey = n => fold(String(n || '').replace(/&/g, ' and ')).replace(/[^a-z0-9]+/g, ' ').replace(/\b(a?fc)\b/g, ' ').replace(/\s+/g, ' ').trim();
 export const badgeOf = name => {
   const k = badgeKey(name);
   return clubBadges.get(k) || clubBadges.get(k.replace(/ (city|town)$/, '')) || null;
 };
-export function noteBadges(teams = []) {
-  for (const t of teams) for (const n of [t.name, t.shortName]) if (n && t.id != null && !clubBadges.has(badgeKey(n))) clubBadges.set(badgeKey(n), fotmobTeamLogo(t.id));
-}
-export function fotmobTeamOf(teams, side, words = []) {
-  const names = [side?.en, side?.name, side?.short].filter(Boolean).map(clubKey);
-  const exact = teams.find(t => [t.name, t.shortName].map(clubKey).some(n => names.includes(n)));
-  if (exact) return exact;
-  const score = t => words.filter(w => w && !/[㐀-鿿]/.test(w) && [t.name, t.shortName].map(clubKey).some(n => n.includes(w))).length;
-  const best = teams.map(t => ({ t, n: score(t) })).sort((a, b) => b.n - a.n);
-  return best[0]?.n > 0 && best[0].n > (best[1]?.n || 0) ? best[0].t : null;
-}
-// The league table's row for each of FotMob's clubs (its id → the row), so a
-// leader's club is named and badged as everywhere else in the app.
-export function fotmobClubRows(teams = [], rows = [], wordsOf = () => []) {
-  const out = new Map();
-  for (const r of rows) {
-    const t = fotmobTeamOf(teams, { name: r.en || r.name, en: r.en, short: r.short }, wordsOf(r));
-    if (t && !out.has(String(t.id))) out.set(String(t.id), r);
+// `pack`: a football file; true when it had some.
+export function noteBadges(pack) {
+  let got = false;
+  for (const [id, url] of Object.entries(pack?.badges || {})) {
+    for (const n of (pack.clubs?.[id] || []).slice(0, 2)) if (n && url && !clubBadges.has(badgeKey(n))) clubBadges.set(badgeKey(n), url);
+    got ||= Boolean(url);
   }
-  return out;
+  return got;
 }
 
 // A footballer's season row in a league (ESPN's, its competitions apart) a game behind that league's
-// leaders (FotMob's, fresher): its goals and assists the leaders' where theirs are more (Jay 11-29:
+// leaders (Core's file, fresher): its goals and assists the leaders' where theirs are more (Jay 11-29:
 // Haaland 10 in 數據, 9 on his 26-27 英超). `rows` ESPN's season rows ({ name, cells: [{ label, value }] }),
 // `ranks` playerRanks', `league` its English name. → true when a figure moved.
-const FRESH = { goals: 'G', goalsLeaders: 'G', goal_assist: 'A', assistsLeaders: 'A' };
+const FRESH = { totalGoals: 'G', goalsLeaders: 'G', goalAssists: 'A', assistsLeaders: 'A' };
 export function freshSeasonRow(rows, ranks, league) {
   const row = (rows || []).find(r => fold(r.name).includes(fold(league)));
   if (!row) return false;

@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, meetingsOf, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
+import { freshGame, meetingsOf, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -2063,7 +2063,7 @@ function seasonLeadCard(lead, e) {
   if (!lead) return null;
   const sport = LEAGUES[e.league]?.sport;
   const en = L() === 'en';
-  // (Each stat the two share, whichever source each came from: FotMob's goals is ESPN's goalsLeaders.)
+  // (Each stat the two share, whichever source each came from: the file's totalGoals is ESPN's goalsLeaders.)
   const twin = st => lead.h.stats.find(x => statKind(x.key) === statKind(st.key));
   const both = lead.a.stats.filter(twin).slice(0, 8);
   if (!both.length) return null;
@@ -6229,11 +6229,11 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
   try {
     // A club opened from a cup whose own league ESPN doesn't give us (Lech
     // Poznań: ESPN files it under the Europa League and has no Ekstraklasa;
-    // Real Madrid's LaLiga isn't followed): that league from FotMob (Jay,
+    // Braga's Liga Portugal isn't followed): that league from ESPN (Jay,
     // 2026-10-22: every club's page shows its own league).
     const infoP = espn ? team(league, id) : null;
     const homeP = espn ? homeLeague(league, id).catch(() => null) : null;
-    const abroadP = espn ? Promise.all([infoP, homeP]).then(([i, h]) => (LEAGUES[league]?.cup && !(h?.key && h.key !== league && LEAGUES[h.key] && !LEAGUES[h.key].cup) ? clubAbroad(league, i) : null)).catch(() => null) : null;
+    const abroadP = espn ? Promise.all([infoP, homeP]).then(([i, h]) => (LEAGUES[league]?.cup && !(h?.key && h.key !== league && LEAGUES[h.key] && !LEAGUES[h.key].cup) ? clubAbroad(league, i, h) : null)).catch(() => null) : null;
     const [info, all, groups, hurt = null, home, abroad = null] = espn
       ? await Promise.all([infoP, teamSchedule(league, id).catch(() => []), hasStandings(league) ? freshStandings(league).catch(() => null) : null, leagueInjuries(league).catch(() => null), homeP, abroadP])
       : await ownTeam(league, id, fallback);
@@ -6242,7 +6242,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     // Opened from a European cup: the club's own league too (義甲 第 3 名 ·
     // 4勝2和1敗), a tap to its page there (Jay, 2026-10-21); the record
     // beside the cup's place the cup's own.
-    const domestic = LEAGUES[league]?.cup && home?.key && home.key !== league && LEAGUES[home.key] && !LEAGUES[home.key].cup ? home.key : abroad?.key || null;
+    const domestic = LEAGUES[league]?.cup && home?.key && home.key !== league && LEAGUES[home.key] && !LEAGUES[home.key].cup ? home.key : null;
     const domBox = domestic ? el('button', { class: 'team-domestic', type: 'button', hidden: true, onclick: () => openTeam(domestic, id, fallback) }) : null;
     if (domestic)
       freshStandings(domestic)
@@ -6257,9 +6257,9 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
         .catch(() => {});
     // Only the competitions Orbit Sports has: a friendly or another country's
     // cup has nothing of its own here (its table, its names, its page). And
-    // a club's own league from FotMob (its games no page of their own).
+    // a club's own league from ESPN (its games no page of their own).
     const every = [...all.filter(x => !x.other && LEAGUES[x.league]), ...(away?.games || [])].sort((a, b) => a.start.localeCompare(b.start));
-    // Its competitions (ours, and a club's own league from FotMob), the one shown first among them.
+    // Its competitions (ours, and a club's own league), the one shown first among them.
     const compOf = x => (x.abroad ? 'abroad' : x.league);
     const compKeys = [...new Set(every.map(compOf))];
     if (!compKeys.includes(league) && !away) compKeys.unshift(league);
@@ -6267,8 +6267,6 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     const now = Date.now();
     const played = sched.filter(x => x.status.state === 'post' && !x.status.void);
     const upcoming = sched.filter(x => x.status.state !== 'post' && !x.status.void && Date.parse(x.start) > now - 4 * 3_600_000);
-    // (A club ESPN has no badge for: FotMob's, from its own league's page.)
-    if (!info.logo && away?.badge) info.logo = away.badge;
     const side = { id: info.id, name: info.name, en: info.en, logo: info.logo };
     const followBtn = followButton(() => ctx.isFollowed(league, id), () => ctx.toggleFollow(league, side));
     const place = placeOf(groups, id);
@@ -6305,7 +6303,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
         ])
       : null;
     const next = upcoming[0];
-    // Its own league's place (FotMob's): 波蘭超 第 2 名 · 8勝1和1敗, a tap to that table.
+    // Its own league's place: 葡超 第 2 名 · 8勝1和1敗, a tap to that table.
     const ord = n => `${n}${['th', 'st', 'nd', 'rd'][n % 10 < 4 && Math.floor(n / 10) !== 1 ? n % 10 : 0]}`;
     const awayBox = away?.place
       ? (() => {
@@ -6367,7 +6365,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       }
     })();
     if (leaders)
-      teamLeaders(league, id, { name: info.en || info.name, en: info.en, short: info.enShort })
+      teamLeaders(league, id)
         .then(d => {
           leadersData = d;
           try {
@@ -6377,33 +6375,19 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
         .catch(() => (leadersData = null))
         .then(() => (fresh(), (view === 'overview' || view === 'stats') && paint()));
     if (ranksOn)
-      teamStatRanks(league, id, { name: info.en || info.name, en: info.en, short: info.enShort })
+      teamStatRanks(league, id)
         .then(d => (ranksData = d))
         .catch(() => (ranksData = null))
         .then(() => (fresh(), (view === 'overview' || view === 'stats') && paint()));
     // The cards still being read, held in their shape (kit waiting): nothing under them moves when they land.
     const leadersHeld = () => holdShape(teamLeadersCard({ stats: Array.from({ length: leadN }, (_, i) => ({ key: `k${i}`, zh: '進球', en: 'Goals', list: [{ stand: true, name: 'A. Player', full: 'A. Player', value: '0' }] })) }, league));
     const ranksHeld = (all = false) => holdShape(card(all ? W('球隊數據', 'Team stats') : W('聯盟排名', 'League ranks'), el('div', {}, [el('div', { class: `q-rows-full q-rows-keep stat-grid${all ? ' dense' : ''}` }, Array.from({ length: all ? 16 : 6 }, () => tile('評分', '0.0', '第 1 名'))), all ? null : goBar(W('全部球隊數據', 'All team stats'), () => {})]), { sub: '共 30 隊' }));
-    // 隊內排行: its chips redraw this list alone (the page stays where it is), each stat's whole list read when chosen.
+    // 隊內排行: its chips redraw this list alone (the page stays where it is).
     const lbBox = el('div', { class: 'lb-team' });
-    const teamLists = new Map();
     const paintLb = () => {
       const d = { ...leadersData, stats: leadersData.stats.filter(st => st.list.length > 1) };
       const st = d.stats.find(x => x.key === teamPick) || d.stats[0];
-      if (st.url && !teamLists.has(st.url)) {
-        teamLists.set(st.url, null);
-        leaderList(st.url, st.key, { all: true })
-          // (FotMob's whole list is the league's, everyone in it: this team's players in it.)
-          .then(list => {
-            const own = new Set(st.list.map(x => x.fotmobTeam).filter(Boolean));
-            const mine = (list || []).filter(x => (own.size ? own.has(x.fotmobTeam) : st.list.some(y => y.teamName && y.teamName === x.teamName)));
-            teamLists.set(st.url, mine.length >= st.list.length ? mine : st.list);
-          })
-          // (Failed: what the page had, no rows held for it.)
-          .catch(() => teamLists.set(st.url, st.list))
-          .then(() => lbBox.isConnected && (teamPick || d.stats[0].key) === st.key && paintLb());
-      }
-      put(lbBox, el('p', { class: 'mini-h lb-head', text: W('隊內排行', 'Within the team') }), leagueLeadersView(d, league, { oneTeam: true, pick: st.key, full: st.url ? teamLists.get(st.url) : st.list, onPick: k => ((teamPick = k), paintLb()) }));
+      put(lbBox, el('p', { class: 'mini-h lb-head', text: W('隊內排行', 'Within the team') }), leagueLeadersView(d, league, { oneTeam: true, pick: st.key, onPick: k => ((teamPick = k), paintLb()) }));
       return lbBox;
     };
     // A game in a list as every list draws it: the result's row (its date, the other side, the score), a tap opens it.
@@ -6514,8 +6498,8 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       if (view === 'roster') {
         if (!rosterList) {
           put(body, spinner());
-          Promise.all([roster(league, id, info.home), squadFacts(league, { name: info.en || info.name, en: info.en, short: info.enShort }).catch(() => null)])
-            .then(([list, squad]) => ((rosterList = squadFixed(list, squad)), view === 'roster' && paint()))
+          roster(league, id, info.home)
+            .then(list => ((rosterList = list), view === 'roster' && paint()))
             .catch(() => put(body, empty(T('failed'))));
           return;
         }
@@ -6556,7 +6540,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       }
       if (view === 'table') {
         const g = (groups || []).find(x => x.rows.some(r => r.id === String(id)));
-        // Its own league's table first (FotMob's: its rows open nothing), then the cup's.
+        // Its own league's table first (its rows open nothing), then the cup's.
         const home = away?.place ? standingsTables([{ ...away.group, name: away.league.name }], league, { mark: [String(id)], compact: true, open: false }) : null;
         put(body, home || g ? el('div', { class: 'stack' }, [home, g ? standingsTables([home ? { ...g, name: g.name || leagueName(league, L()) } : g], league, { mark: [String(id)], compact: true }) : null]) : empty(T('noStandings')));
       }
@@ -6591,10 +6575,10 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
 // (one flow: the same faces, the same taps). A league's (`teamOf`: a team
 // by id, from its table): one stat at a time (its chips), the top ten, each
 // with his team.
-const leaderLabel = (st, sport, en) => (st.perGame ? (en ? `${st.en} per game` : `場均${st.zh}`) : st.per90 ? (en ? `${st.en} /90` : `${st.zh}/90分`) : en ? st.en : st.zh);
+const leaderLabel = (st, sport, en) => (st.perGame ? (en ? `${st.en} per game` : `場均${st.zh}`) : en ? st.en : st.zh);
 const leadersSeason = (data, sport, en) => (data?.season?.name ? `${data.season.name}${sport === 'soccer' || sport === 'racing' ? '' : en ? ' regular season' : ' 例行賽'}` : '');
-// A footballer from FotMob has no ESPN id: found by his name in ESPN's
-// search (the one in this league, else the first footballer), then opened.
+// One without an ESPN id: found by name in ESPN's search (the one in this
+// league, else the first footballer), then opened.
 const openLeader = async (league, x) => {
   if (x.id) return ctx.openPlayer(league, x.id, { name: x.full || x.name, logo: x.headshot });
   const found = await proxyJson(`https://site.api.espn.com/apis/search/v2?query=${encodeURIComponent(x.full || x.name)}&limit=12`, { ttl: 24 * 3_600_000 })
@@ -6683,12 +6667,11 @@ export function teamLeadersCard(data, league) {
 }
 // (The first 25, then 25 more a tap, to the hundred.)
 const LB_STEP = 25;
-export function leagueLeadersView(data, league, { teamOf = () => null, pick = null, onPick = () => {}, full = null, wide = false, oneTeam = false } = {}) {
+export function leagueLeadersView(data, league, { teamOf = () => null, pick = null, onPick = () => {}, wide = false, oneTeam = false } = {}) {
   const sport = LEAGUES[league]?.sport;
   const en = L() === 'en';
   const chosen = data.stats.find(x => x.key === pick) || data.stats[0];
-  // (A football stat's whole list once read; its page's top three until then.)
-  const st = full?.length ? { ...chosen, list: full } : chosen;
+  const st = chosen;
   const side = wide && splitWide(data.stats);
   const chips = data.stats.length > 1 && !side ? segmented(data.stats.map(x => [x.key, en ? x.en : x.zh]), st.key, onPick, 'scroll stage-filter') : null;
   // (Level on the number, level in the list: four on 3 assists are all 2nd.)
@@ -6706,10 +6689,7 @@ export function leagueLeadersView(data, league, { teamOf = () => null, pick = nu
       el('b', { class: 'lb-value num', text: x.value })
     ]);
   };
-  // (A football stat's whole list still coming: its top three, and the rest
-  // of the first ten held as shimmering rows the size of the ones coming, so
-  // they fill in place, never three rows and then a flash of the rest.)
-  const box = el('div', { class: `lb-list${bars ? ' bars' : ''}` }, [...list.slice(0, LB_STEP).map(row), ...lbHeld(chosen, full, list.length)]);
+  const box = el('div', { class: `lb-list${bars ? ' bars' : ''}` }, list.slice(0, LB_STEP).map(row));
   let shown = Math.min(LB_STEP, list.length);
   const more = moreToggle({
     less: null,
@@ -6786,11 +6766,11 @@ function lbBar(x, list, low, on = true) {
 // A league's teams by one of their own numbers (lib/teamstats.mjs), as its
 // players' are drawn: the stat's chips, then every team in its order, its
 // place, logo and name; a tap opens its page. `teamOf(x)` the table's row
-// for a team (its Chinese name, its id: a FotMob club matched by name).
-export function teamStatsView(data, league, { teamOf = () => null, pick = null, onPick = () => {}, full = null, wide = false } = {}) {
+// for a team (its Chinese name, its id).
+export function teamStatsView(data, league, { teamOf = () => null, pick = null, onPick = () => {}, wide = false } = {}) {
   const en = L() === 'en';
   const chosen = data.stats.find(x => x.key === pick) || data.stats[0];
-  const list = full?.length ? full : chosen.list;
+  const list = chosen.list;
   const side = wide && splitWide(data.stats);
   const bars = side && lbBars(list);
   const chips = data.stats.length > 1 && !side ? segmented(data.stats.map(x => [x.key, en ? x.en : x.zh]), chosen.key, onPick, 'scroll stage-filter') : null;
@@ -6806,7 +6786,7 @@ export function teamStatsView(data, league, { teamOf = () => null, pick = null, 
   };
   const sport = LEAGUES[league]?.sport;
   const sub = [data.season?.name ? `${data.season.name}${sport === 'soccer' ? '' : sport === 'racing' ? (en ? ' season' : ' 賽季') : en ? ' regular season' : ' 例行賽'}` : '', chosen.low ? (en ? 'lower is better' : '越低越好') : ''].filter(Boolean).join(' · ');
-  const ranking = card(en ? chosen.en : chosen.zh, el('div', { class: `lb-list${bars ? ' bars' : ''}` }, [...list.map(row), ...lbHeld(chosen, full, list.length, 1)]), { sub });
+  const ranking = card(en ? chosen.en : chosen.zh, el('div', { class: `lb-list${bars ? ' bars' : ''}` }, list.map(row)), { sub });
   if (!side) return el('div', {}, [chips, ranking]);
   const lead = x => {
     const c = crew(x);
@@ -6816,15 +6796,6 @@ export function teamStatsView(data, league, { teamOf = () => null, pick = null, 
   };
   return statsSplit(`t:${league}`, data.stats, chosen.key, onPick, lead, en, ranking);
 }
-// Rows held for a whole list being read (`full` null: asked, not in yet), to
-// ten, each the height of the row coming (a player's two lines, a team's one).
-const lbHeld = (chosen, full, have, lines = 2) =>
-  chosen.url && full === null
-    ? Array.from({ length: Math.max(0, 10 - have) }, () =>
-        el('div', { class: `lb-row lb-skel${lines === 1 ? ' one' : ''}`, 'aria-hidden': 'true' }, [el('i', { class: 'skel lb-rank' }), el('i', { class: 'skel skel-pic' }), el('span', { class: 'lb-name skel-block' }, [el('i', { class: 'skel', style: 'width:58%' }), lines === 1 ? null : el('i', { class: 'skel', style: 'width:34%' })]), el('i', { class: 'skel lb-skel-v' })])
-      )
-    : [];
-
 // "8-4-2" from a list of results (wins, draws, losses; no draws: "8-4").
 function ownRecord(played, resultOf) {
   const n = { W: 0, D: 0, L: 0 };
@@ -7890,7 +7861,7 @@ export async function openPlayer(league, id, fallback = {}) {
     let careerP = null;
     const careerOnce = () => (careerP ??= careerRead());
     // 下一場: his club's next game, and his country's before it (a capped
-    // footballer still in its side, FotMob's career: Haaland's Norway in the
+    // footballer still in its side, his career's: Haaland's Norway in the
     // Nations League while City wait, Jay 11-12), each its competition said.
     let box2 = null;
     const paintNext = (list, country = []) => {
@@ -8644,7 +8615,7 @@ function raceBlock(race, g, league, many, asIs = false) {
   const kept = lines.map((l, k) => [l, k]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).slice(0, 2).map(([l]) => l);
   return kept.length ? el('div', { class: 'title-race' }, kept) : null;
 }
-// `open: false`: rows that open nothing (a club's own league from FotMob, its clubs not ESPN's).
+// `open: false`: rows that open nothing (a club's own league, not one of ours).
 // (`cols`: a table's own columns, the NBA Cup's groups' 勝 敗 得失分.)
 // (`liveNote: false`: the tables' one note said over them all, not over each: the NBA Cup's eight;
 // `legend: false` its key said once too; `quiet`: a side playing now its score small and plain, no red

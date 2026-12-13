@@ -412,7 +412,7 @@ export function logo(url, name, cls = '', { onWhite = false, club = name, guess 
     if (club) n.dataset.club = club;
     return n;
   };
-  // A club ESPN has no badge for: FotMob's, where a cup's page gave it (leaders.mjs badgeOf).
+  // A club ESPN has no badge for: TheSportsDB's, where a cup's football file gave it (leaders.mjs badgeOf).
   const fallback = () => {
     const badge = badgeOf(club);
     return badge && badge !== url ? logoPicture(badge, null, `logo ${cls}`, plain) : plain();
@@ -520,7 +520,7 @@ export const leagueChip = (key, short = false) => el('span', { class: 'league-ta
 const SHORT_EN = { epl: 'EPL', bundesliga: 'Bundes.', seriea: 'Serie A', ligue1: 'Ligue 1', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', facup: 'FA Cup', scotland: 'SPFL', nationsleague: 'UNL', f1: 'F1', laliga: 'LaLiga', nfl: 'NFL', tpbl: 'TPBL' };
 export const shortLeague = key => (ctx.locale === 'en' && SHORT_EN[key]) || /^([A-Za-z0-9]+) [^\x00-\x7f]/.exec(leagueName(key, ctx.locale))?.[1] || leagueName(key, ctx.locale);
 // An event's competition: its league, or (a friendly, a cup Orbit Sports doesn't have) its own name.
-// (A club's own league from FotMob: its logo too.)
+// (A club's own league, not one of ours: its logo too.)
 const compChip = e => (e.otherLogo ? el('span', { class: 'league-tag' }, [el('span', { class: 'league-badge lg-mark' }, [logoPicture(e.otherLogo, e.otherDark, 'league-img', () => null)]), el('span', { text: e.other })]) : e.other ? el('span', { class: 'league-tag other' }, [el('span', { text: otherName(e.other, ctx.locale === 'en') })]) : leagueChip(e.league, true));
 
 // ---- Events --------------------------------------------------------------------------
@@ -729,7 +729,7 @@ export function eventRow(e, opts = {}) {
   if (e.kind === 'match') {
     const w = winners(e);
     const series = seriesText(e);
-    // (A club's own league's game from FotMob, which ESPN doesn't have: no game page to open.)
+    // (A club's own league's game, a league Orbit Sports doesn't have: no game page to open.)
     const attrs = e.abroad ? { class: `event-row abroad${live ? ' live' : ''}` } : { class: `event-row${live ? ' live' : ''}${markCls}`, type: 'button', disabled: e.status?.void ? true : null, onclick: () => ctx.openEvent(e) };
     // (Its round drawn again once its season's read: the row put back in its place.)
     let row = null;
