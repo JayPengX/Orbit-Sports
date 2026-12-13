@@ -5,12 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { nthGameAhead } from '../public/lib/espn.mjs';
 
 const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
 const part = src.slice(src.indexOf('const clinchGames = new Map();'), src.indexOf('// `asIs`'));
 
 function load(teamSchedule) {
-  return new Function('teamSchedule', `${part}; return { clinchGame, clinchPending };`)(teamSchedule);
+  return new Function('teamSchedule', 'nthGameAhead', `${part}; return { clinchGame, clinchPending };`)(teamSchedule, nthGameAhead);
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
 

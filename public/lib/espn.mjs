@@ -2273,6 +2273,12 @@ export function seasonBreak(games, league) {
   const name = (String(next.seasonName).match(/\d{4}(?:[-/]\d{2,4})?/) || [String(next.seasonYear)])[0].replace('/', '-');
   return { at: games.indexOf(next), name };
 }
+// A side's n-th game to come in its league (the standings' soonest day, 最快 12/20; a round's day,
+// 第 17 輪（12/20）): a football club's list holds its cups' and friendlies' games too, never counted.
+export function nthGameAhead(games, league, n) {
+  const soccer = LEAGUES[league]?.sport === 'soccer';
+  return (games || []).filter(e => e.status?.state !== 'post' && !e.status?.void && (!soccer || (e.league === league && !e.other)))[n - 1] || null;
+}
 // A team's games to come a page at a time (Jay 12-13: an NBA side's list stopped at 1/9, its 15th
 // game, where a Premier League club's ran to March): the first `shown`, and how many the next tap
 // adds (0: none left). Never a cut with nothing after it.
