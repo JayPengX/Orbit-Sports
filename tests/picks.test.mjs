@@ -364,3 +364,18 @@ test("Messi's Miami, both sides playing for a seed, over even odds against a sid
   const chosen = leagueChoices([mia, cin, eastGame('orl', 'New England Revolution', 'Orlando City SC', 0.47)], { watched: ['mls'], ctx });
   assert.deepEqual([...chosen], ['mls:mia']);
 });
+
+test("a final says it's the final, never 前段班對決 (Jay 12-14: \"it's the championship\"); a semi-final is a big game, not the final", () => {
+  const tables = { mls: tableIndex([{ rows: Array.from({ length: 15 }, (_, i) => ({ id: String(i + 1) })) }]) };
+  const ctx = { leagues: ['mls'], tables, now: NOW };
+  const cup = scoreMatch(match('mls', 'f', 11, side('1', 'A'), side('2', 'B'), { stage: { key: 'final' } }), ctx);
+  const why = cup.reasons.filter(r => !['league', 'priority'].includes(r));
+  assert.equal(why[0], 'final', JSON.stringify(cup.reasons));
+  assert.ok(!cup.reasons.includes('topClash') && !cup.reasons.includes('close'));
+  const named = scoreMatch(match('mls', 'g', 11, side('1', 'A'), side('2', 'B'), { note: 'Carabao Cup - Final' }), ctx);
+  assert.ok(named.reasons.includes('final'));
+  for (const note of ['Semifinal', 'Quarter-finals', 'Conf. Finals', '準決賽']) {
+    const semi = scoreMatch(match('mls', 's', 11, side('1', 'A'), side('2', 'B'), { note }), ctx);
+    assert.ok(!semi.reasons.includes('final') && semi.reasons.includes('stakes') && !semi.reasons.includes('topClash'), `${note}: ${semi.reasons}`);
+  }
+});
