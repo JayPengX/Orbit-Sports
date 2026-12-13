@@ -33,7 +33,7 @@ import { h2hPieces, PIECE_EACH } from './lib/meetings.mjs';
 import { lapRate, readCar, stepCar, spread, behindLeader, placeTags } from './lib/carpace.mjs';
 import { fold, surname, esc, scoreName } from './lib/text.mjs';
 import { hoopsSeason, fig } from './lib/hoops.mjs';
-import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather } from './lib/f1.mjs';
+import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather, weekendSeason, fieldIsOrder } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
 import { hasLeaders, playerRanks, freshSeasonRow, statKind } from './lib/leaders.mjs';
@@ -3583,6 +3583,9 @@ function titleFightCard(e) {
     const all = await ctx.titleFight(e.league);
     let d = all?.find(x => x.g.rows.some(r => r.athlete));
     if (!d || pts(d.g.rows[0]) <= 0) return null;
+    // A weekend of another season than the table's (next year's opener, the last one's champion
+    // still on the table): no fight to show yet, the points start again (Jay 12-13).
+    if (d.left?.season && weekendSeason(e) !== d.left.season) return null;
     let t = all.find(x => x !== d) || null;
     // A race or sprint on now: the fight as it stands (Jay 2026-11-03: "it
     // should reflect the live status"; Antonelli champion with laps to go,
@@ -5985,7 +5988,10 @@ function fillField(s, e) {
         const q = qualified(c);
         return q && q !== i + 1 ? el('small', { class: 'f1-pill num', title: L() === 'en' ? `Qualified P${q}, starts P${i + 1}` : `排位第 ${q}，起跑第 ${i + 1}`, text: L() === 'en' ? `Qualified P${q}` : `排位第 ${q}` }) : null;
       };
-      const espnList = () => (ss.field.length && e.league === 'f1' ? el('ol', { class: 'field f1-field' }, ss.field.map((c, i) => f1Row({ pos: i + 1, full: c.name, field: ss.field, main: c.score || '', notes: [gridNote(c, i)] }))) : ss.field.length ? el('ol', { class: 'field' }, ss.field.map((c, i) => el('li', { class: ctx.isFollowed(e.league, c.id) ? 'mine' : '' }, [el('span', { class: 'pos num', text: String(i + 1) }), personPic(c, e.league, 'sm round'), personName(e.league, c), c.score ? el('small', { class: 'num', text: c.score }) : null]))) : empty(T('noField')));
+      // (To come and no grid yet: who's entered, unnumbered, said so.)
+      const placed = fieldIsOrder(ss, sessions);
+      const entrants = () => el('div', {}, [el('p', { class: 'muted small entry-note', text: L() === 'en' ? `Entry list · ${ss.field.length} drivers` : `參賽車手 · ${ss.field.length} 位` }), el('ol', { class: 'field f1-field entry-list' }, ss.field.map(c => f1Row({ pos: '', full: c.name, field: ss.field, main: '', notes: [] })))]);
+      const espnList = () => (ss.field.length && e.league === 'f1' && !placed ? entrants() : ss.field.length && e.league === 'f1' ? el('ol', { class: 'field f1-field' }, ss.field.map((c, i) => f1Row({ pos: i + 1, full: c.name, field: ss.field, main: c.score || '', notes: [gridNote(c, i)] }))) : ss.field.length ? el('ol', { class: 'field' }, ss.field.map((c, i) => el('li', { class: ctx.isFollowed(e.league, c.id) ? 'mine' : '' }, [el('span', { class: 'pos num', text: String(i + 1) }), personPic(c, e.league, 'sm round'), personName(e.league, c), c.score ? el('small', { class: 'num', text: c.score }) : null]))) : empty(T('noField')));
       const known = f1Numbers.get(key);
       const shape = () => el('ol', { class: 'field f1-field waiting' }, Array.from({ length: Math.max(1, Math.min(ss.field.length || 10, 22)) }, () => el('li', { class: 'skel-row' }, [skeleton([70], 'skel-pos'), el('i', { class: 'skel skel-pic' }), skeleton([62, 40]), skeleton([90, 50], 'skel-right')])));
       // A session still to come with no order yet: nothing in its place (its

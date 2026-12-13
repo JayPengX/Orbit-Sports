@@ -387,16 +387,27 @@ export function settleScoring(events = []) {
     };
   });
 }
+// Is a session's list an order (places to number) or only who's entered? Run or on: its order; a
+// race or sprint to come once its qualifying is run: the grid; anything else to come: the entrants,
+// never numbered as if placed (Jay 12-13: next season's 一練, months off, read 1 Russell … 22 Bottas).
+export function fieldIsOrder(ss, sessions = []) {
+  if (ss?.status?.state !== 'pre') return true;
+  const q = ss.abbr === 'Race' ? ['Qual'] : ss.abbr === 'SR' ? ['SS', 'SQ'] : null;
+  return Boolean(q && sessions.some(x => q.includes(x.abbr) && x.status?.state === 'post' && x.field?.length));
+}
+// A race weekend's season: its race's year (F1's seasons are calendar years).
+export const weekendSeason = e => new Date(Date.parse(e?.sessions?.find(x => x.abbr === 'Race')?.start || e?.start || e?.date || 0)).getUTCFullYear();
 // The races and sprints still to run in the season the table is of (the title race's `left`), and
 // the weekends with a race, in order, each with whether it has a sprint, and the season (its year). That season: the one of
-// the last race run (none yet: the first weekend's). Late in the year the list holds next season's
+// the last race or sprint run (none yet: the first weekend's). Late in the year the list holds next season's
 // calendar too, never counted (Jay 12-13: the season over, 冠軍最快英國站才會確定, 2027's July race).
 export function racesToRun(weekends = [], now = Date.now()) {
   const left = x => x.status?.state !== 'post' && sessionStatus(x, now).state !== 'post';
   const raceOf = e => e.sessions?.find(x => x.abbr === 'Race');
-  const yearOf = e => new Date(Date.parse(raceOf(e)?.start || e.start || e.date || 0)).getUTCFullYear();
+  const yearOf = weekendSeason;
   const withRace = weekends.filter(raceOf).sort((a, b) => Date.parse(raceOf(a).start || a.start || 0) - Date.parse(raceOf(b).start || b.start || 0));
-  const run = withRace.filter(e => !left(raceOf(e)));
+  // (A sprint run counts: the new season's first Saturday its table's, not the last one's.)
+  const run = withRace.filter(e => e.sessions.some(x => (x.abbr === 'Race' || x.abbr === 'SR') && !left(x)));
   const season = run.length ? yearOf(run.at(-1)) : withRace.length ? yearOf(withRace[0]) : null;
   const ours = weekends.filter(e => season != null && yearOf(e) === season);
   const open = abbr => ours.filter(e => e.sessions.some(x => x.abbr === abbr && left(x))).length;
