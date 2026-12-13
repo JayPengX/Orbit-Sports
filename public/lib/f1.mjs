@@ -3,7 +3,7 @@
 // biography or the team's profile; through the proxy, trimmed to its grids)
 // and each weekend's results from Jolpica (the grid, the finish, a retirement
 // and the sprint).
-import { getJson, feedEnded, feedStarted, feedOnAt } from './espn.mjs';
+import { getJson, feedEnded, feedStarted, feedOnAt, sessionStatus } from './espn.mjs';
 import { f1Driver } from '#kit/logos.mjs';
 import { fold, surname } from './text.mjs';
 import { POINTS } from './title.mjs';
@@ -386,6 +386,22 @@ export function settleScoring(events = []) {
       })
     };
   });
+}
+// The races and sprints still to run in the season the table is of (the title race's `left`), and
+// the weekends with a race, in order, each with whether it has a sprint. That season: the one of
+// the last race run (none yet: the first weekend's). Late in the year the list holds next season's
+// calendar too, never counted (Jay 12-13: the season over, 冠軍最快英國站才會確定, 2027's July race).
+export function racesToRun(weekends = [], now = Date.now()) {
+  const left = x => x.status?.state !== 'post' && sessionStatus(x, now).state !== 'post';
+  const raceOf = e => e.sessions?.find(x => x.abbr === 'Race');
+  const yearOf = e => new Date(Date.parse(raceOf(e)?.start || e.start || e.date || 0)).getUTCFullYear();
+  const withRace = weekends.filter(raceOf).sort((a, b) => Date.parse(raceOf(a).start || a.start || 0) - Date.parse(raceOf(b).start || b.start || 0));
+  const run = withRace.filter(e => !left(raceOf(e)));
+  const season = run.length ? yearOf(run.at(-1)) : withRace.length ? yearOf(withRace[0]) : null;
+  const ours = weekends.filter(e => season != null && yearOf(e) === season);
+  const open = abbr => ours.filter(e => e.sessions.some(x => x.abbr === abbr && left(x))).length;
+  const list = withRace.filter(e => yearOf(e) === season && left(raceOf(e))).map(e => ({ name: e.name, sprint: e.sessions.some(x => x.abbr === 'SR' && left(x)) }));
+  return { races: open('Race'), sprints: open('SR'), list };
 }
 // The sprints and races the feed may have called over that ESPN hasn't yet
 // (their start up to a day ago, no order kept): each asked of the feed once
