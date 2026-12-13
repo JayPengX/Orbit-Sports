@@ -802,6 +802,14 @@ export function roundLabel(league, from, to = from, lang = 'zh') {
   if (lang === 'en') return `${day ? 'Matchday' : 'Matchweek'} ${n}`;
   return day ? `第 ${n} 比賽日` : `第 ${n} 輪`;
 }
+// A game's round for a row on a team's or a player's page (第 16 輪, 第 3 比賽日), or '' (none, or its
+// season not read yet: `onLoad` runs when it is). A game log's entry ({ id, league, date }) the same
+// (Jay 12-13: the round was on the day's schedule only, never on a team's or a player's games).
+export function roundTag(g, lang = 'zh', onLoad) {
+  if (!g?.league) return '';
+  const n = weekOf({ ...g, kind: g.kind || 'match', start: g.start || g.date }, onLoad);
+  return n ? roundLabel(g.league, n, n, lang) : '';
+}
 
 // ---- The season's calendar: which days a league plays -------------------------------
 //

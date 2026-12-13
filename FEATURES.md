@@ -69,6 +69,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - Playoff brackets and series — `public/sheets.js`: `openTie`
 - Market odds in a bracket (Jay 12-03): a tie whose game is to come, nothing of it decided, has each side's Polymarket chance where its score will be (a soccer game's draw on its note), read once a game — `public/lib/playoffs.mjs`, `public/app.js`: `oddsGame`, `tieOdds`, `bracketOdds`, `br-odds`
 - 中華職棒's play-offs as a bracket: the season's best straight into 台灣大賽, a card beside the challenge series, both lines into the final — `public/lib/bracket.mjs`, `public/app.js`: `withBye`, `br-tie bye`
+- A football game's round on a team's and a player's games (接下來, 已結束, 下一場, 近 N 場: 第 16 輪, 英超 · 第 16 輪), filled in once its season's read (Jay 12-13) — `public/lib/espn.mjs`: `roundTag`; `public/ui.js`: `round = false`; `public/sheets.js`: `compLine`, `logComp`
 - F1 weekends — `public/sheets.js`: `openFieldEvent`
 - An F1 weekend of a season to come: who's entered (參賽車手 · 22 位), never numbered as if placed, no 冠軍之爭 from another season's table; a sprint run begins the new season (Jay 12-13) — `public/lib/f1.mjs`: `fieldIsOrder`, `weekendSeason`; `public/sheets.js`: `entry-list`
 - F1 賽程 cards: a weekend as a panel (the next session's running countdown, the one on, or the podium) beside the circuit's outline (kept on the phone, `sports.wkTrack.v1`), then its sessions as stops on one line, each finished one showing who topped it on their team's colour — `public/app.js`: `weekendCard`
