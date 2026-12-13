@@ -388,7 +388,7 @@ export function settleScoring(events = []) {
   });
 }
 // The races and sprints still to run in the season the table is of (the title race's `left`), and
-// the weekends with a race, in order, each with whether it has a sprint. That season: the one of
+// the weekends with a race, in order, each with whether it has a sprint, and the season (its year). That season: the one of
 // the last race run (none yet: the first weekend's). Late in the year the list holds next season's
 // calendar too, never counted (Jay 12-13: the season over, 冠軍最快英國站才會確定, 2027's July race).
 export function racesToRun(weekends = [], now = Date.now()) {
@@ -401,7 +401,7 @@ export function racesToRun(weekends = [], now = Date.now()) {
   const ours = weekends.filter(e => season != null && yearOf(e) === season);
   const open = abbr => ours.filter(e => e.sessions.some(x => x.abbr === abbr && left(x))).length;
   const list = withRace.filter(e => yearOf(e) === season && left(raceOf(e))).map(e => ({ name: e.name, sprint: e.sessions.some(x => x.abbr === 'SR' && left(x)) }));
-  return { races: open('Race'), sprints: open('SR'), list };
+  return { races: open('Race'), sprints: open('SR'), list, season };
 }
 // The sprints and races the feed may have called over that ESPN hasn't yet
 // (their start up to a day ago, no order kept): each asked of the feed once
