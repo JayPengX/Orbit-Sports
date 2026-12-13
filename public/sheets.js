@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, seasonBreak, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
+import { freshGame, seasonBreak, aheadPage, AHEAD_STEP, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -6332,6 +6332,9 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     let ranksData = ranksOn ? undefined : null;
     let teamPick = null;
     let shownResults = 10;
+    // (接下來 as 已結束: a few weeks first, the rest a tap away; an NBA side's 15 reached only 1/9 where a
+    // Premier League club's reached March, Jay 12-13.)
+    let shownAhead = AHEAD_STEP;
     // 賽程's switch: 'next' (接下來) or 'done' (已結束).
     let gamesPart = 'next';
     let allTables = null;
@@ -6463,7 +6466,9 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       if (view === 'games') {
         const results = [...played].reverse();
         const more = results.length > shownResults ? moreToggle({ more: W(`再看 ${Math.min(10, results.length - shownResults)} 場`, `Show ${Math.min(10, results.length - shownResults)} more`), less: null, onToggle: () => ((shownResults += 10), kept.delete('games'), paint()) }) : null;
-        const ahead = () => twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(upcoming.slice(0, 15), league, x => eventRow(x, { league: comps }))));
+        const page = aheadPage(upcoming, shownAhead);
+        const moreAhead = page.more ? moreToggle({ more: W(`再看 ${page.more} 場`, `Show ${page.more} more`), less: null, onToggle: () => ((shownAhead += AHEAD_STEP), kept.delete('games'), paint()) }) : null;
+        const ahead = () => el('div', {}, [twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(page.rows, league, x => eventRow(x, { league: comps })))), moreAhead]);
         const done = () => el('div', {}, [twoCols(el('div', { class: 'q-card list results-list' }, results.slice(0, shownResults).map(resultRow))), more]);
         // (Both: 接下來 and 已結束 a switch under the tabs, one list at a time, as a game's 球隊 and 球員:
         // Jay 2026-12-07, "an easy switch between upcoming and finish game … a tab with two micro tab".)
