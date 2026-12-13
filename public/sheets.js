@@ -42,6 +42,7 @@ import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mj
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
 import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShown, nextNeeds, standingsRace } from './lib/title.mjs';
 import { FORMATS, PICTURE_COLOR } from './lib/playoffs.mjs';
+import { undecided } from './lib/bracket.mjs';
 import { teamKey, leagueKey } from './lib/foryou.mjs';
 import { stillThen, sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
 
@@ -303,8 +304,9 @@ export async function openMatch(e) {
   const tallies = {};
   const paintHeader = sm => {
     headSm = sm;
-    const home = sm?.home || e.home;
-    const away = sm?.away || e.away;
+    // (A side the game's page has as TBD: the game's, which the bracket has filled: optionsFor.)
+    const home = sm?.home && !undecided(sm.home) ? sm.home : e.home;
+    const away = sm?.away && !undecided(sm.away) ? sm.away : e.away;
     const st = sm?.status || e.status;
     // The game as the summary has it now: its status, and its last play (a timeout's countdown).
     const atNow = { ...e, status: st, live: sm?.lastPlay ? { ...e.live, lastType: sm.lastPlay.type, lastId: sm.lastPlay.id } : e.live };
@@ -395,6 +397,12 @@ export async function openMatch(e) {
     put(top, linescore(sm, e), livePanel(e, sm) || storyPanel(e, sm));
   };
   paintHeader(null);
+  // A side not known yet and the bracket not read yet: read, then its two who could take it (Jay 12-13).
+  if ((undecided(e.home) || undecided(e.away)) && !e.home.tbd && !e.away.tbd)
+    ctx.optionsReady?.(e.league).then(() => {
+      const o = ctx.withOptions?.(e);
+      if (o && o !== e && s.dialog.isConnected) ((e = o), paintHeader(headSm));
+    });
   // A game on (or about to start): the score, the situation and the
   // sections again every 15 seconds while the sheet is open, and at once on
   // coming back to the app. Its own day's page (a cup's default page can be
@@ -428,7 +436,7 @@ export async function openMatch(e) {
     try {
       const espn = Boolean(LEAGUES[e.league].espn);
       const fresh = espn ? (await gameNow(e.league, e.id).catch(() => null)) || (await scoreboard(e.league, gameDays()).catch(() => [])).find(x => x.id === e.id) : (await scoreboard(e.league).catch(() => [])).find(x => x.id === e.id);
-      if (fresh) e = { ...e, ...fresh };
+      if (fresh) e = ctx.withOptions?.({ ...e, ...fresh }) || { ...e, ...fresh };
       if (espn) {
         const move = moveOf(e);
         if (!data || move !== moved || Date.now() - summaryAt >= SUMMARY_EVERY) {

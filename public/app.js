@@ -34,7 +34,7 @@ import { FUTURES } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
-import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionSide, oddsGame, tieOdds } from './lib/playoffs.mjs';
+import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
 import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
 import { stageOf, shortGroup } from './lib/stage.mjs';
@@ -716,7 +716,7 @@ function openEvent(e) {
   // What the picks learn from (kit feedback.mjs): opened from 今日推薦, or anywhere else.
   const fromPicks = state.todayPicks?.some(p => p.league === e.league && p.id === e.id);
   feedback?.picked('match', pickItem(e), Date.now(), { from: fromPicks ? 'list' : 'elsewhere' });
-  if (e.kind === 'match') return openMatch(withStage(e));
+  if (e.kind === 'match') return openMatch(withStage(withOptions(e)));
   return openFieldEvent(e);
 }
 
@@ -4320,26 +4320,16 @@ function bracketGames(league) {
   const roundListed = r => r.ties.length === 1 && listed.some(e => e.round?.key === r.key);
   return model.rounds.flatMap(r => (roundListed(r) ? [] : r.ties.filter(t => t?.next?.tbd && !has(r, t)).map(t => t.next)));
 }
-// A game the league lists with a side not known yet (ESPN's TBD): that side as the bracket has
-// it, its two who could take it (費城/邁阿密), never 待定 and a blank shield (Jay 12-03).
+// A game the league lists with a side not known yet (ESPN's TBD): that side as the bracket has it
+// (playoffs.mjs optionsFor); the bracket not read yet, read now (ctx.optionsReady).
 function withOptions(e) {
   if (e?.kind !== 'match' || !(undecided(e.home) || undecided(e.away)) || !hasBracket(e.league)) return e;
   const model = brackets.get(e.league)?.model;
   if (!model) return (loadBracket(e.league), e);
-  const known = [e.home, e.away].find(x => !undecided(x));
-  const r = model.rounds.find(x => x.key === e.round?.key);
-  const ties = (r?.ties || model.rounds.flatMap(x => x.ties)).filter(Boolean);
-  const t = known ? ties.find(x => (x.sides || []).some(s => s && String(s.id) === String(known.id))) : ties.length === 1 ? ties[0] : null;
-  if (!t) return e;
-  const out = { ...e };
-  const free = [0, 1].filter(i => !t.sides?.[i] && t.options?.[i]?.length === 2);
-  for (const side of ['home', 'away'].filter(k => undecided(e[k]))) {
-    const i = free.shift();
-    if (i != null) out[side] = { ...e[side], ...optionSide(t.options[i], i), homeAway: side, score: e[side].score };
-  }
-  return out;
+  return optionsFor(model, e);
 }
 ctx.withOptions = withOptions;
+ctx.optionsReady = league => (hasBracket(league) ? bracketModel(league).catch(() => null) : Promise.resolve(null));
 function renderScores() {
   if (!S) return void sheets().then(() => state.tab === 'matches' && renderScores(), () => {});
   const sc = state.scores;

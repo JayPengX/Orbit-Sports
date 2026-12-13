@@ -278,6 +278,30 @@ export const optionSide = (options, i = 0) => {
   const both = f => options.map(f).join('/');
   return { id: `tbd${i}`, name: both(x => x.name), short: both(x => x.short || x.name), abbr: both(x => x.abbr || ''), logo: '', tbd: true, options };
 };
+// A game the league lists with a side not known yet (ESPN's TBD): that side as the bracket has it
+// (Jay 12-03, 12-13: "show the two possible team"), its club once through, else the two who could
+// take it (費城/邁阿密), never 待定 and a blank shield. The game as it was when the bracket says
+// nothing of it.
+export function optionsFor(model, e) {
+  if (e?.kind !== 'match' || !model?.rounds || !(undecided(e.home) || undecided(e.away))) return e;
+  const known = [e.home, e.away].find(x => !undecided(x));
+  const r = model.rounds.find(x => x.key === e.round?.key);
+  const ties = (r?.ties || model.rounds.flatMap(x => x.ties)).filter(Boolean);
+  const t = known ? ties.find(x => (x.sides || []).some(s => s && String(s.id) === String(known.id))) : ties.length === 1 ? ties[0] : null;
+  if (!t) return e;
+  const out = { ...e };
+  // (Each place of the tie the listed game doesn't have yet: its club, else its two.)
+  const free = [0, 1].filter(i => (t.sides?.[i] ? !known || String(t.sides[i].id) !== String(known.id) : t.options?.[i]?.length === 2));
+  for (const side of ['home', 'away'].filter(k => undecided(e[k]))) {
+    const i = free.shift();
+    if (i == null) continue;
+    const x = t.sides?.[i] || optionSide(t.options[i], i);
+    out[side] = { ...e[side], ...x, homeAway: side, score: e[side].score };
+    // (Who hosts isn't known while the home place is still open: no 🏠 on a guess.)
+    if (side === 'home') out.neutral = true;
+  }
+  return out;
+}
 // A tie not drawn yet whose two feeding ties are (MLS's final while its conference finals are
 // on): each place its winner once there is one, else the two who could take it.
 function feedOn(rounds) {
