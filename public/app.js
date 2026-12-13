@@ -33,7 +33,7 @@ import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { FUTURES } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
-import { liveTiming, settleScoring, askFinishes, weekendCircuit } from './lib/f1.mjs';
+import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun } from './lib/f1.mjs';
 import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
 import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
@@ -4939,12 +4939,8 @@ function racesLeft(league) {
   }
   if (!f1Rounds?.length) return null;
   // Each time, as F1's feed has the sessions (a race over at its flag, not when ESPN's copy says so: Singapore 2026 still counted as to come).
-  const ahead = settleScoring(f1Rounds);
-  const left = x => x.status?.state !== 'post' && sessionStatus(x).state !== 'post';
-  const open = abbr => ahead.filter(e => e.sessions.some(x => x.abbr === abbr && left(x))).length;
-  // The weekends still to come, in order, each with whether it has a sprint (when a title can be settled, by name).
-  const weeks = ahead.filter(e => e.sessions.some(x => x.abbr === 'Race' && left(x))).sort((a, b) => Date.parse(a.start || a.date || 0) - Date.parse(b.start || b.date || 0)).map(e => ({ name: e.name, sprint: e.sessions.some(x => x.abbr === 'SR' && left(x)) }));
-  return { races: open('Race'), sprints: open('SR'), list: weeks };
+  // (Its season's alone: next year's calendar is on the list from November, lib/f1.mjs racesToRun.)
+  return racesToRun(settleScoring(f1Rounds));
 }
 ctx.racesLeft = racesLeft;
 // The title fight going into a race weekend (its sheet): each table as 排名

@@ -48,7 +48,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - A followed match over leaves the follows once its final is told — `public/lib/follows.mjs`, `public/app.js`: `endedFollows`, `dropEnded`
 - A player ESPN lists with an all-star side shows his club — `public/lib/espn.mjs`: `clubOfOverview`
 - Replay and highlights on a finished game — `public/sheets.js`: `replayLink`, `精華`
-- Title race and clinch lines under tables — `public/lib/title.mjs`, `public/sheets.js`: `standingsRace`, `nextNeeds`; a line whose day (1/28) is still being read is drawn waiting, never 第 N 場 first: `clinchPending`; a football league's round with its day, the leader's league game in it (最快第 22 輪（1/16）, cups not counted): `nthGameAhead`
+- Title race and clinch lines under tables — `public/lib/title.mjs`, `public/sheets.js`: `standingsRace`, `nextNeeds`; a line whose day (1/28) is still being read is drawn waiting, never 第 N 場 first: `clinchPending`; a football league's round with its day, the leader's league game in it (最快第 22 輪（1/16）, cups not counted): `nthGameAhead`; F1's races left only of the table's season, next year's calendar never counted, a season over saying its champion (Jay 12-13): `public/lib/f1.mjs`: `racesToRun`
 - A football day's round on 賽程 (第 16 輪, 第 2 比賽日) drawn with the day, from the season's count kept on the phone (fx.rounds), counted again behind it (Jay 12-13: it came a second late) — `public/lib/espn.mjs`: `weekOf`
 - Official tiebreaks order level sides — `public/lib/tiebreak.mjs`: `TIEBREAKS`, `tableKey`
 - Picks for you on 首頁, learning from what's opened and passed over (the kit's one engine, kept on the Pass) — `public/lib/picks.mjs`, `public/app.js`: `scoreMatch`, `feedback.keep`, `whyOf`
