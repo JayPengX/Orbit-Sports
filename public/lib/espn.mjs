@@ -17,7 +17,7 @@ import { detectLocale } from './i18n.mjs';
 import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGUE, raceLine, raceLaps, raceEvents, raceNow, raceKey, unpackRace } from './winprob.mjs';
 import { mlbDate, mlbScheduleUrl, mlbBoxUrl, mlbLiveGames, mlbGameOf, mlbBoxTables, mlbSeasonTables, mlbSquad, emptyBox, mlbDayGames, mlbGameAt, mlbLogLine, personKey, withPitchingChange } from './mlb.mjs';
 import { CORE_LINEUPS, coreRosterUrl, coreStarters, withRoster, mlbLineupsUrl, mlbLineups, byRosterName, rotowireUrl, rotowireGame } from './lineups.mjs';
-import { LEAGUES } from './leagues.mjs';
+import { LEAGUES, hasTeams } from './leagues.mjs';
 import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
@@ -2378,6 +2378,14 @@ export async function teamSchedule(league, id) {
   const done = !first?.events?.length && first?.season?.year ? (await getJson(`${base}?season=${first.season.year}`, { ttl: 10 * 60_000 }).catch(() => null)) || first : first;
   const seen = new Set();
   return [...parseSchedule(done, league), ...parseSchedule(next, league)].filter(e => !seen.has(e.id) && seen.add(e.id)).map(freshGame).sort((a, b) => a.start.localeCompare(b.start));
+}
+// A team's games, whatever its league's source: ESPN's own list, else the league's season filtered to
+// it (TPBL, CPBL: their own sites), `months` more each way (Jay 12-14: TPBL's 冠軍最快第 23 場 said
+// no day, the Kings' 23rd game two months out, past the season read for the home page).
+export async function gamesOf(league, id, months = 0) {
+  if (hasTeams(league)) return teamSchedule(league, id);
+  const all = LEAGUES[league]?.asia ? await asiaEvents(league, months) : await seasonEvents(league);
+  return all.filter(e => e.home?.id === String(id) || e.away?.id === String(id)).sort((a, b) => a.start.localeCompare(b.start));
 }
 // A national side's ESPN id by its name (a player's career's: 「Norway」, 「USA」,
 // 「Türkiye」), from ESPN's list of national sides, read once a week; null

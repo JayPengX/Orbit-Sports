@@ -3279,11 +3279,15 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 .fo-team:nth-child(-n + 2) { border-top: 0; }
 @media (min-width: 700px) { .fo-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fo-team { border-top: 0; } }
 button.fo-team:active { opacity: 0.6; }
-.fo-name { min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (A long name, 巴黎聖日耳曼 at 390, shrinks to fit (kit .q-fit-wrap), and wraps only past that, at
+   its word (title.mjs nameWords: 巴黎 / 聖日耳曼): never cut, Jay 12-14.) */
+.fo-name { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .fo-nologo { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-label-2); background: var(--q-fill-3); border-radius: 50%; }
 .fo-pct { font-size: 16px; font-weight: 600; color: var(--q-label-2); white-space: nowrap; }
 .fo-pct.fav { color: var(--q-text); }
 .fo-pct > small { font-size: 0.72em; margin-left: 1px; opacity: 0.8; }
+/* (A phone under 360: the names the room, the chances smaller, so a long name isn't made tiny: Jay 12-14.) */
+@media (max-width: 359px) { .fo-strip { column-gap: 12px; } .fo-team { gap: 6px; } .fo-title .fo-pct { font-size: 14px; } }
 .fo-skel-logo { width: 22px; height: 22px; border-radius: 50%; }
 .fo-skel-name { width: 45%; }
 .fo-skel-pct { width: 36px; }

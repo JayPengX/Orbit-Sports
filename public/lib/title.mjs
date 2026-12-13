@@ -394,6 +394,16 @@ export function nextNeeds(margins, vs) {
   return all.filter(j => !all.some(i => i !== j && i.can.every(r => j.sure.includes(r)) && !(j.can.every(r => i.sure.includes(r)) && all.indexOf(j) < all.indexOf(i)))).map(({ row, need }) => ({ row, need }));
 }
 
+// The soonest a place can be settled, said by the leader's game day once its schedule has it
+// (最快 1/20), the round or game only without one (最快第 7 比賽日, 最快第 23 場). Jay 12-14: a round
+// with its day ran past the line and lost the day; a game's number alone said nothing.
+// `round`: the round's own words (第 7 比賽日), none for a league counted in games.
+export function soonestWord({ day = '', round = '', game, en = false, bold = x => x }) {
+  if (day) return en ? `on ${bold(day)} at the earliest` : `最快 ${bold(day)}`;
+  if (round) return en ? `in ${round} at the earliest` : `最快${round}`;
+  return en ? `in game ${bold(game)} at the earliest` : `最快第 ${bold(game)} 場`;
+}
+
 // F1: a race (or sprint) on now or just over, its points by the running
 // order, until the championship's own column for that weekend has them.
 // ESPN's table has a column a weekend (its points; "-" or blank until it's
@@ -506,3 +516,17 @@ const sameTeam = (name, r) => {
   const [a, b] = [plain(name), plain(r.en || r.name)];
   return Boolean(a && b) && (a.includes(b) || b.includes(a));
 };
+
+// A long club name's two words, so it wraps between them (巴黎 / 聖日耳曼, Jay 12-14: not
+// 巴黎聖 / 日耳曼): the club's word at its end (聖日耳曼, 競技, 熱刺, 州立…) or its city at its
+// start; one piece when it's short or has neither (then it shrinks, or wraps anywhere).
+const NAME_ENDS = ['聖日耳曼', '馬德里', '慕尼黑', '貝蒂斯', '鹽湖城', '流浪者', '星期三', '中央陸軍', '斯巴達', '競技', '森林', '熱刺', '州立', '理工', '學院', '國際', '聯合', '礦工', '紅星', '精英', '大學'];
+const NAME_HEADS = ['巴黎', '皇家', '拜仁', '曼徹斯特', '諾丁漢', '托特納姆', '謝菲爾德', '布拉格', '里斯本', '鹿特丹', '貝爾格勒', '克拉科夫', '索非亞'];
+export function nameWords(name) {
+  const s = String(name || '');
+  if ([...s].length < 5) return [s];
+  const end = NAME_ENDS.find(w => s.endsWith(w) && s.length - w.length >= 2);
+  if (end) return [s.slice(0, -end.length), end];
+  const head = NAME_HEADS.find(w => s.startsWith(w) && s.length - w.length >= 2);
+  return head ? [head, s.slice(head.length)] : [s];
+}

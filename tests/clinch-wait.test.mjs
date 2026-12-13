@@ -11,7 +11,7 @@ const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8'
 const part = src.slice(src.indexOf('const clinchGames = new Map();'), src.indexOf('// `asIs`'));
 
 function load(teamSchedule) {
-  return new Function('teamSchedule', 'nthGameAhead', `${part}; return { clinchGame, clinchPending };`)(teamSchedule, nthGameAhead);
+  return new Function('gamesOf', 'nthGameAhead', `${part}; return { clinchGame, clinchPending };`)(teamSchedule, nthGameAhead);
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
 
