@@ -725,22 +725,66 @@ export function weekOf(e, onLoad) {
   const d = new Date(Date.parse(e.start) || Date.now());
   const y = d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
   const key = `${e.league}|${y}`;
-  const memo = weekMemo.get(key);
-  if (memo instanceof Map) return memo.get(e.id) ?? null;
+  let memo = weekMemo.get(key);
+  // The season's rounds as this phone last counted them: drawn at once, counted again behind
+  // (Jay 12-13: 第 16 輪 came a second after the day, its season read and counted at every open).
+  if (memo === undefined) {
+    const kept = keptRounds()[key];
+    if (kept?.m) {
+      weekMemo.set(key, (memo = new Map(Object.entries(kept.m))));
+      const told = new Set();
+      roundsAgain.set(key, told);
+      readRounds(e.league, y, d)
+        .then(fresh => {
+          weekMemo.set(key, fresh);
+          keepRounds(key, fresh);
+          if ([...fresh].some(([id, n]) => memo.get(id) !== n) || memo.size !== fresh.size) for (const f of told) f();
+        })
+        .catch(() => {})
+        .finally(() => roundsAgain.delete(key));
+    }
+  }
+  if (memo instanceof Map) {
+    if (onLoad) roundsAgain.get(key)?.add(onLoad);
+    return memo.get(e.id) ?? null;
+  }
   // (Unread: asked again after a minute, the kit's failure hold, not on every draw.)
   if (typeof memo === 'number' && Date.now() - memo < 60_000) return null;
   if (!memo || typeof memo === 'number') {
-    const july = Date.UTC(y, 6, 1);
-    const load = Promise.all([y, y + 1].map(yr => yearPage(e.league, yr).catch(() => null)))
-      .then(pages => {
-        if (!pages.some(Boolean)) throw new Error(`${e.league} ${y}: unread`);
-        weekMemo.set(key, seasonRounds(pages, e.league, d.getTime(), july));
-      })
+    const load = readRounds(e.league, y, d)
+      .then(rounds => (weekMemo.set(key, rounds), keepRounds(key, rounds)))
       .catch(() => weekMemo.set(key, Date.now()));
     weekMemo.set(key, load);
   }
   if (onLoad) weekMemo.get(key)?.then?.(() => onLoad());
   return null;
+}
+// A season's rounds read and counted (its two year pages).
+function readRounds(league, y, d) {
+  const july = Date.UTC(y, 6, 1);
+  return Promise.all([y, y + 1].map(yr => yearPage(league, yr).catch(() => null))).then(pages => {
+    if (!pages.some(Boolean)) throw new Error(`${league} ${y}: unread`);
+    return seasonRounds(pages, league, d.getTime(), july);
+  });
+}
+// The rounds kept on the phone, by league and season (a few KB each; the newest 24 seasons).
+const ROUNDS_KEY = 'fx.rounds';
+// (Who drew from a kept copy, told if the count behind it changed anything.)
+const roundsAgain = new Map();
+const keptRounds = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ROUNDS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+};
+function keepRounds(key, rounds) {
+  try {
+    const all = keptRounds();
+    all[key] = { at: Date.now(), m: Object.fromEntries(rounds) };
+    for (const k of Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(24)) delete all[k];
+    localStorage.setItem(ROUNDS_KEY, JSON.stringify(all));
+  } catch {}
 }
 // How a league counts its rounds: 'matchday' (第 N 比賽日: a cup's league
 // phase; MLS's calendar, where a side can sit one out), 'matchweek' (第 N 輪:
