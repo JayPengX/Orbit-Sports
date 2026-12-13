@@ -15,7 +15,7 @@ const y2027 = [weekend('Australian Grand Prix', '2027-03-14', 'pre'), weekend('B
 
 test("a season over: nothing left to run, next season's calendar not counted", () => {
   const left = racesToRun([...y2026(['post', 'post']), ...y2027], Date.parse('2026-12-13T00:22:00Z'));
-  assert.deepEqual(left, { races: 0, sprints: 0, list: [] });
+  assert.deepEqual(left, { races: 0, sprints: 0, list: [], season: 2026 });
   const table = { rows: [{ id: 'ant', athlete: true, stats: { PTS: '442' } }, { id: 'ver', athlete: true, stats: { PTS: '341' } }, { id: 'rus', athlete: true, stats: { PTS: '294' } }] };
   const race = standingsRace(table, 'racing', { left });
   assert.equal(race.title.done, true, 'the champion said, not when it could be settled');
@@ -26,8 +26,9 @@ test("a season over: nothing left to run, next season's calendar not counted", (
 
 test("a season on: its own weekends left, next season's not", () => {
   const left = racesToRun([...y2026(['pre', 'pre']), ...y2027], Date.parse('2026-11-20T00:00:00Z'));
-  assert.deepEqual(left, { races: 2, sprints: 1, list: [{ name: 'Qatar Grand Prix', sprint: true }, { name: 'Abu Dhabi Grand Prix', sprint: false }] });
+  assert.deepEqual(left, { races: 2, sprints: 1, list: [{ name: 'Qatar Grand Prix', sprint: true }, { name: 'Abu Dhabi Grand Prix', sprint: false }], season: 2026 });
   // The next season once its first race is run: its own.
   const run = [...y2026(['post', 'post']), { ...y2027[0], sessions: [{ abbr: 'Race', start: '2027-03-14T13:00:00Z', status: { state: 'post' } }] }, y2027[1]];
   assert.equal(racesToRun(run, Date.parse('2027-03-20T00:00:00Z')).races, 1);
+  assert.equal(racesToRun(run, Date.parse('2027-03-20T00:00:00Z')).season, 2027);
 });

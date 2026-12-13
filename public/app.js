@@ -4943,6 +4943,15 @@ function racesLeft(league) {
   return racesToRun(settleScoring(f1Rounds));
 }
 ctx.racesLeft = racesLeft;
+// A race series' season run to its end (F1's after its last flag, till the next one's first race):
+// its year, for 排名 and 數據 said as its final ones (Jay 12-13: "just show what ended and label it").
+function seasonOver(league) {
+  if (LEAGUES[league]?.sport !== 'racing') return null;
+  const left = racesLeft(league);
+  return left && !left.races && !left.sprints && left.season ? left.season : null;
+}
+// The banner the playoffs' and tables' 上季 already have, for a season over.
+const overBanner = (year, zh, en) => el('p', { class: 'po-banner' }, [el('strong', { text: locale === 'en' ? `${year} season` : `${year} 賽季` }), document.createTextNode(locale === 'en' ? `: over, ${en}.` : `　已結束，${zh}。`)]);
 // The title fight going into a race weekend (its sheet): each table as 排名
 // has it now (the finals in), with its race (title.mjs), or null before any.
 ctx.titleFight = async league => {
@@ -5028,7 +5037,8 @@ function leadersOf(league) {
   const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
   const awards = f === undefined ? S.awardOddsCard([], null, league, { held: true, off }) : f?.awards.length ? S.awardOddsCard(f.awards, known && typeof known === 'object' ? known : null, league, { off }) : null;
   // (Each its own part of the page: a swipe slides the list, never the switch.)
-  return [pick, awards, part === 'teams' ? teamsOf(league, teams) : playersOf(league)].filter(Boolean);
+  const over = seasonOver(league);
+  return [over ? overBanner(over, '最終數據', 'the final numbers') : null, pick, awards, part === 'teams' ? teamsOf(league, teams) : playersOf(league)].filter(Boolean);
 }
 function teamsOf(league, d) {
   if (d.racing) return S.teamStatsView(d, league, { pick: teamPick.get(league), onPick: k => (teamPick.set(league, k), renderScores()), wide: true });
@@ -5153,7 +5163,9 @@ function tableOf(league) {
   // (Between seasons the market is next season's, said so: Jay 12-09.)
   const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
   const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off }) : null;
+  const over = seasonOver(league);
   return el('div', {}, [
+    over ? overBanner(over, '最終排名', 'the final standings') : null,
     odds,
     S.standingsTables([...picture, ...divisions], league, { races: [...picture.map(() => null), ...races], many: sport !== 'racing' && now.length > 1 }),
     el('p', { class: 'muted small table-note', text: t('gapHint') })
