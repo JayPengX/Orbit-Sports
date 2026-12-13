@@ -69,7 +69,6 @@ img { max-width: 100%; }
 .small { font-size: 13px; }
 .num { font-variant-numeric: tabular-nums; }
 .empty { color: var(--q-muted); font-size: 14px; padding: 28px 8px; text-align: center; }
-.center-spin { display: grid; place-items: center; padding: 40px 0; }
 .center-skel { padding: 16px 4px; }
 .center-skel .skel-block { gap: 12px; }
 .spinner.small { width: 18px; height: 18px; border-width: 2px; }
@@ -150,7 +149,6 @@ img { max-width: 100%; }
 .pick-list { --star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .8l1.6 3.4 3.7.4-2.8 2.5.8 3.7L6 8.9l-3.3 1.9.8-3.7L.7 4.6l3.7-.4z' fill='none' stroke='%23000' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .pick-list .event-row.filled .event-sides { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: stretch; align-items: center; gap: 0 10px; min-width: 0; overflow: hidden; }
 .pick-list .event-row.filled .side { gap: 8px; min-width: 0; }
-.pick-list .event-row.filled .side .logo:is(*, .round, .logo-fallback, .logo-flag):not(.x-no) { width: 22px; height: 22px; padding: 2px; border-radius: 7px; }
 /* (Each side half the line; a long name shrinks to fit whole, the kit's watchFit, never cut.) */
 .pick-list .event-row.filled .side-name { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; color: var(--q-label-2); font: 500 15px/1.3 var(--q-font); }
 .pick-list .event-row.filled .home-mark, .pick-list .event-row.filled .ev-tags, .pick-list .event-row.filled .series-line { display: none; }
@@ -1100,14 +1098,6 @@ table.game-log td, table.game-log th { white-space: nowrap; }
 .glog-none { margin: 0; }
 .result-pill.live { color: var(--live); background: color-mix(in srgb, var(--live) 14%, transparent); font-weight: 600; }
 .glog-chev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--q-muted); font-size: 20px; }
-/* Plain inline with a logo of fixed size: Safari sized an inline-flex cell before the logo loaded, and the result ran over it. */
-table.game-log .opp-cell { display: inline-block; white-space: nowrap; }
-table.game-log .opp-cell > * { vertical-align: middle; }
-table.game-log .opp-cell .logo-wrap, table.game-log .opp-cell .logo { display: inline-block; width: 18px; height: 18px; margin: 0 7px 0 6px; vertical-align: middle; object-fit: contain; }
-table.game-log .log-comp { display: block; margin-top: 1px; color: var(--q-muted); font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
-table.game-log tr.log-tap { cursor: pointer; }
-table.game-log tr.log-tap:active td { background: var(--q-fill, var(--q-sunken)); }
-table.game-log .log-chev { color: var(--q-muted); font-size: 17px; padding-left: 2px; padding-right: 0; }
 table.game-log .result-pill { font-size: 12px; padding: 1px 8px; }
 .award-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .award-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; font-size: 14px; }
@@ -1136,7 +1126,6 @@ table.box .sort-btn { padding-inline: 5px; }
 .stat-grid.dense > * { flex-basis: 70px; }
 .stat-grid.dense .stat-tile { padding: 8px; }
 .stat-grid.dense .stat-tile strong { font-size: 16px; }
-table.game-log .split-name { white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--q-surface, var(--q-bg)); font-weight: 600; font-size: 12.5px; line-height: 1.3; }
 /* A cut-out (TheSportsDB): the whole figure, from the top, on the disc. */
 .logo.round.cutout { object-fit: cover; object-position: center top; }
 /* A race weekend's session at a glance: a coloured badge before the name (the race the boldest). */
@@ -1415,7 +1404,6 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .skel-block { display: grid; gap: 7px; min-width: 0; }
 /* (The family's one shimmer, the kit's .q-skel: Jay 11-14, one loading look.) */
 .skel { display: block; height: 11px; border-radius: 6px; background: linear-gradient(100deg, var(--q-fill-3) 30%, var(--q-fill-4) 50%, var(--q-fill-3) 70%) 0 0 / 300% 100%; animation: q-shimmer 1.4s ease-in-out infinite; }
-.skel-face { width: 44px; height: 44px; border-radius: 50%; flex: none; }
 .skel-pic { width: 32px; height: 32px; border-radius: 50%; }
 .skel-row .skel-pos { width: 20px; }
 .skel-right { justify-items: end; width: 72px; }
@@ -2142,9 +2130,8 @@ button.lp-person.tap:active { opacity: 0.6; }
 .tm-note { margin: 6px 0 0; text-align: center; }
 .tm-car.close .tm-dot { stroke: var(--q-text); stroke-width: 2.4; }
 /* Under the track: one block, the same height whichever view (no view moves the page). */
-/* 場上球員 (a game on): a sub's minute on, a player sent off, fouls from the fourth. */
-.sub-on { color: var(--q-muted); font-weight: 600; }
-.sent-off, .foul-trouble { color: var(--loss); font-weight: 600; }
+/* 場上球員 (a game on): fouls from the fourth. */
+.foul-trouble { color: var(--loss); font-weight: 600; }
 /* 場上球員 (soccer): the pitch, as a broadcast draws the line-ups, in the page's own tones (light and dark).
    The number at the face's top left, a sub's ↑ at its top right: the name under it left clear. */
 .pitch-wrap { display: grid; gap: 6px; }
@@ -2978,9 +2965,6 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 @media (orientation: landscape) and (max-height: 520px) {
   .event-row { padding-block: 10px; }
 }
-/* A tab with one section alone: as wide as reads well (a list of games keeps its columns). */
-:root.q-wide .tab-flow:not(.q-flow-laid) > :only-child:not(:has(.game-grid, .team-cards, .tv-list, .tv-part)) { max-width: 720px; margin-inline: auto; }
-
 /* Where a team's games to come cross into the next season: a quiet line with the season's name. */
 .season-break { display: flex; align-items: baseline; gap: 8px; padding: 10px 16px 8px; border-top: 1px solid var(--q-sep); background: color-mix(in srgb, var(--q-text) 4%, transparent); font-size: 13px; }
 .season-break b { font-weight: 700; color: var(--q-text); }

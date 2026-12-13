@@ -7642,7 +7642,6 @@ export async function openPlayer(league, id, fallback = {}) {
     // Their teammate (same car, the fairest yardstick): points, place, and who finished (and qualified) ahead.
     const mateRow = driver?.team ? table?.flatMap(g => g.rows).find(r => r.athlete && r.id !== String(id) && f1Driver(r.en || r.name).team === driver.team) : null;
     const mate = mateRow ? driverSeason(table, mateRow.id) : null;
-    const mateName = mateRow ? (en ? mateRow.en || mateRow.name : f1Driver(mateRow.en || mateRow.name).zh) : '';
     const placeLine = c => (c ? W(`P${c.pos} · ${c.points} 分`, `P${c.pos} · ${c.points} pts`) : '');
     const mateCard = mate
       ? f1MateCard(
