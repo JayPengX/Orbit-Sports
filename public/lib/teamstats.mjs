@@ -2,8 +2,7 @@
 // page, 數據 on a team's): each stat's whole list, every team ranked in it.
 // Basketball's and baseball's from ESPN (common v3 statistics/byteam, the
 // proxy's espn-teams trim: each team's own numbers and its opponents');
-// football's from FotMob (its league page's club lists, each with its whole
-// list's file). A rank is counted here (ESPN's own ranks are mostly "-"):
+// football's from Core's file of every club's season (ESPN's core API). A rank is counted here (ESPN's own ranks are mostly "-"):
 // level on the number, level in the list.
 
 const COMMON = 'https://site.api.espn.com/apis/common/v3/sports';
@@ -43,25 +42,24 @@ const ESPN_TEAM_STATS = {
     ['fielding', '0', 'fieldingPct', '守備率', 'Fielding %']
   ]
 };
-// Football's, in order: [FotMob's name, zh, en, lower is better].
+// Football's, in order: [key, zh, en, lower is better, how: 'pg' per game, 'n' the season's, 'pct'].
+// (Core's file, ESPN's core API: every club's season, builders/football.js.)
 export const SOCCER_TEAM_STATS = [
-  ['rating_team', '評分', 'Rating'],
-  ['goals_team_match', '場均進球', 'Goals per game'],
-  ['goals_conceded_team_match', '場均失球', 'Conceded per game', true],
-  ['possession_percentage_team', '控球率', 'Possession'],
-  ['expected_goals_team', '預期進球', 'xG'],
-  ['expected_goals_conceded_team', '預期失球', 'xG against', true],
-  ['_xg_diff_team', '預期進球差', 'xG difference'],
-  ['ontarget_scoring_att_team', '場均射正', 'Shots on target per game'],
-  ['big_chance_team', '絕佳機會', 'Big chances'],
-  ['touches_in_opp_box_team', '禁區內觸球', 'Touches in the box'],
-  ['accurate_pass_team', '場均傳球', 'Accurate passes per game'],
-  ['clean_sheet_team', '零封', 'Clean sheets'],
-  ['total_tackle_team', '場均搶斷', 'Tackles per game'],
-  ['interception_team', '場均攔截', 'Interceptions per game'],
-  ['saves_team', '場均撲救', 'Saves per game'],
-  ['corner_taken_team', '角球', 'Corners'],
-  ['_set_piece_goals_team', '定位球進球', 'Set-piece goals']
+  ['goals', '場均進球', 'Goals per game', false, 'pg'],
+  ['conceded', '場均失球', 'Conceded per game', true, 'pg'],
+  ['possession', '控球率', 'Possession', false, 'pct'],
+  ['xg', '預期進球', 'xG', false, 'n1'],
+  ['xga', '預期失球', 'xG against', true, 'n1'],
+  ['xgd', '預期進球差', 'xG difference', false, 'n1'],
+  ['onTarget', '場均射正', 'Shots on target per game', false, 'pg'],
+  ['bigChances', '絕佳機會', 'Big chances', false, 'n'],
+  ['touchesBox', '禁區內觸球', 'Touches in the box', false, 'n'],
+  ['passes', '場均傳球', 'Accurate passes per game', false, 'pg'],
+  ['cleanSheets', '零封', 'Clean sheets', false, 'n'],
+  ['tackles', '場均搶斷', 'Tackles per game', false, 'pg'],
+  ['interceptions', '場均攔截', 'Interceptions per game', false, 'pg'],
+  ['saves', '場均撲救', 'Saves per game', false, 'pg'],
+  ['corners', '角球', 'Corners', false, 'n']
 ];
 
 // Ranks for a list already in order (best first): level on the number, level in the list.
@@ -96,32 +94,60 @@ export function parseTeamStats(raw, sport) {
   return { season: s?.displayName ? { name: s.displayName } : null, stats };
 }
 
-// FotMob's league page (the proxy's fotmob-page trim keeps teamStats): each
-// stat with its top three and where its whole list is; { season, stats }, or null.
-export function parseFotmobTeamStats(page) {
-  const by = new Map((page?.teamStats || []).map(s => [s.name, s]));
-  const stats = SOCCER_TEAM_STATS.map(([key, zh, en, low]) => {
-    const s = by.get(key);
-    if (!s) return null;
-    const list = order((s.top || []).filter(x => x?.name).map(x => fotmobClub(x, key, s.fractions)), low);
-    return list.length ? { key, zh, en, low: Boolean(low), url: s.url || '', list } : null;
+// A football file's season as the leagues write it: 2026-27 (MLS's a year, 2026).
+export function footballSeason(pack) {
+  const y = Number(pack?.season);
+  return y ? { name: pack.league === 'mls' ? String(y) : `${y}-${String(y + 1).slice(2)}` } : null;
+}
+// Football's from Core's file (sports/<league>/stats.json): { season, stats }, or null.
+// (Touches in the box its players' added up: ESPN counts them for a player alone.)
+export function parseFootballTeams(pack) {
+  const cols = pack?.tcols || [];
+  const clubs = pack?.clubs || {};
+  const at = k => cols.indexOf(k);
+  const touches = new Map();
+  const ti = (pack?.cols || []).indexOf('touchesInOppBox');
+  if (ti >= 0) for (const p of pack.players || []) touches.set(String(p[1]), (touches.get(String(p[1])) || 0) + (Number(p[4 + ti]) || 0));
+  const teams = (pack?.teams || [])
+    .map(([id, ...v]) => {
+      const n = k => (at(k) >= 0 ? Number(v[at(k)]) : NaN);
+      const g = n('appearances');
+      if (!(g > 0)) return null;
+      const c = clubs[id] || [];
+      const own = {
+        goals: n('totalGoals') / g,
+        conceded: n('goalsConceded') / g,
+        possession: n('possessionPct'),
+        xg: n('avgExpectedGoals') * g,
+        xga: n('avgExpectedGoalsConceded') * g,
+        onTarget: n('shotsOnTarget') / g,
+        bigChances: n('bigChanceCreated'),
+        touchesBox: touches.has(String(id)) ? touches.get(String(id)) : NaN,
+        passes: n('accuratePasses') / g,
+        cleanSheets: n('cleanSheet'),
+        tackles: n('totalTackles') / g,
+        interceptions: n('interceptions') / g,
+        saves: n('saves') / g,
+        corners: n('wonCorners')
+      };
+      own.xgd = own.xg - own.xga;
+      return { id: String(id), name: c[0] || '', short: c[1] || c[0] || '', abbr: c[2] || '', logo: c[3] || '', own };
+    })
+    .filter(Boolean);
+  if (teams.length < 2) return null;
+  const write = (how, x) => (how === 'pct' ? `${x.toFixed(1)}%` : how === 'n' ? String(Math.round(x)) : x.toFixed(1));
+  const stats = SOCCER_TEAM_STATS.map(([key, zh, en, low, how]) => {
+    const list = order(
+      teams.map(t => {
+        const x = how === 'n' || how === 'n1' ? Math.round(t.own[key] * 10) / 10 : Math.round(t.own[key] * 100) / 100;
+        return { id: t.id, name: t.name, short: t.short, abbr: t.abbr, logo: t.logo, n: x, value: Number.isFinite(x) ? (key === 'xgd' && x > 0 ? '+' : '') + write(how, x) : '' };
+      }),
+      low
+    );
+    return list.length > 1 ? { key, zh, en, low: Boolean(low), list } : null;
   }).filter(Boolean);
   if (!stats.length) return null;
-  const season = String(page?.season || '').replace(/^(\d{4})\/(\d{2})(\d{2})$/, '$1-$3');
-  return { season: season ? { name: season } : null, stats };
-}
-const fotmobClub = (x, key, fractions) => {
-  // (A club list's file names the club by TeamId, its ParticiantId 0.)
-  x = { ...x, id: x.id || x.teamId || x.id };
-  const n = Number(x.value);
-  const dp = key === 'rating_team' ? 2 : Math.max(1, Math.min(2, Number(fractions) || 1));
-  const value = !Number.isFinite(n) ? String(x.value ?? '') : key === 'possession_percentage_team' ? `${shown(n, 1)}%` : shown(n, dp);
-  return { id: '', fotmob: String(x.id ?? ''), name: x.name || '', short: x.name || '', abbr: '', logo: x.id != null ? `https://images.fotmob.com/image_resources/logo/teamlogo/${x.id}.png` : '', n, value };
-};
-// One football stat's whole list (data.fotmob.com, the proxy's fotmob-stat trim), ranked.
-export function parseFotmobTeamList(raw, key) {
-  const low = SOCCER_TEAM_STATS.find(s => s[0] === key)?.[3];
-  return order((raw?.list || []).filter(x => x?.name).map(x => fotmobClub(x, key, raw.decimals)), low);
+  return { season: footballSeason(pack), stats };
 }
 
 // Where a team stands in each stat: [{ stat, value, rank, of }], the stat's order kept.

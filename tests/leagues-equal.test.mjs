@@ -18,7 +18,7 @@ test("the NFL's and LaLiga's and TPBL's pieces every league has: names, rounds, 
   const { teamNameZh } = await import('#kit/names.mjs');
   const { LEAGUE_CHANNELS } = await import('#kit/sports-highlights.mjs');
   const { groupZh, posZh } = await import('../public/lib/statnames.mjs');
-  const { LEADER_STATS, FOTMOB_LEAGUE } = await import('../public/lib/leaders.mjs');
+  const { LEADER_STATS, hasLeaders } = await import('../public/lib/leaders.mjs');
   const { FORMATS } = await import('../public/lib/playoffs.mjs');
   const { TIEBREAKS } = await import('../public/lib/tiebreak.mjs');
   const { ESPN_LEAGUE_ID, findLeagues } = await import('../public/lib/search.mjs');
@@ -32,7 +32,7 @@ test("the NFL's and LaLiga's and TPBL's pieces every league has: names, rounds, 
   assert.equal(groupZh('NFC West'), '國聯西區');
   assert.equal(posZh('WR', 'football'), '外接手');
   assert.ok(LEADER_STATS.football.length >= 8);
-  assert.equal(FOTMOB_LEAGUE.laliga, 87);
+  assert.ok(hasLeaders('soccer', 'soccer/esp.1'));
   assert.deepEqual(FORMATS.nfl.rounds.map(r => r.key), ['wildcard', 'divisional', 'conference', 'superbowl']);
   for (const k of ['laliga', 'nfl', 'tpbl']) {
     assert.ok(TIEBREAKS[k], `tiebreak ${k}`);

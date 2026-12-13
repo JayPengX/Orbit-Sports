@@ -21,9 +21,9 @@ import { LEAGUES } from './leagues.mjs';
 import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
-import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, leagueFromRosters, f1ResultsUrl, f1PolesUrl, parseF1Leaders, fotmobLeagueUrl, fotmobTeamUrl, parseFotmobPage, parseFotmobStat, fotmobTeamOf, FOTMOB_LEAGUE, FOTMOB_HOME, fotmobLeagueLogo, fotmobTeamLogo, noteBadges } from './leaders.mjs';
+import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, f1ResultsUrl, f1PolesUrl, parseF1Leaders, footballFile, parseFootball, noteBadges } from './leaders.mjs';
 import { sideWords } from '#kit/sports-highlights.mjs';
-import { teamStatsUrl, parseTeamStats, parseFotmobTeamStats, parseFotmobTeamList, teamRanks } from './teamstats.mjs';
+import { teamStatsUrl, parseTeamStats, parseFootballTeams, teamRanks } from './teamstats.mjs';
 import { asiaMonth, asiaMonthOf, CATALOG, TSDB_DAY, TSDB_CPBL, parseTsdbDay } from '#kit/catalog.mjs';
 import { proxyJson, packJson, peekJson } from '#kit/orbit.mjs';
 import { mlbPostseason, mlbPostseasonUrl, mlbGameFor as postGameFor, mlbGone } from '#kit/postseason.mjs';
@@ -2256,7 +2256,7 @@ export async function homeLeague(league, id) {
   const sport = (LEAGUES[league].espn || '').split('/')[0];
   const data = await getJson(`${SITE}/${clubPath(league)}/teams/${encodeURIComponent(id)}`, { ttl: 24 * 3_600_000 }).catch(() => null);
   const home = data?.team?.defaultLeague;
-  return { key: home?.slug ? BY_PATH[`${sport}/${home.slug}`] || null : null, name: home?.name || '', short: home?.shortName || '' };
+  return { key: home?.slug ? BY_PATH[`${sport}/${home.slug}`] || null : null, name: home?.name || '', short: home?.shortName || '', slug: home?.slug || '', logo: home?.logos?.[0]?.href || '' };
 }
 // A footballer's own league: ESPN's search places a player by the last
 // competition they played in (a Nations League in an international break,
@@ -2327,7 +2327,7 @@ export function parseSchedule(data, league) {
       stage: stageFrom({ seasonType: Number(e.seasonType?.type ?? e.season?.type) || 0, seasonSlug: e.season?.slug || '', typeAbbr: comp?.type?.abbreviation, note: comp?.notes?.[0]?.headline || '', name: e.name, cup: LEAGUES[lg]?.cup }),
       series: parseSeries(comp?.series, comp),
       round: knockoutRound(e, comp, lg),
-      ...(e.season?.year ? { seasonYear: Number(e.season.year), seasonName: e.season.displayName || '' } : {}), ...(own ? {} : { other: e.league?.name || e.league?.abbreviation || '' }) };
+      ...(e.season?.year ? { seasonYear: Number(e.season.year), seasonName: e.season.displayName || '' } : {}), ...(own ? {} : { other: e.league?.name || e.league?.abbreviation || '', otherSlug: e.league?.slug || '' }) };
   });
 }
 // Where a team's games to come cross into its league's next season (Jay
@@ -2379,7 +2379,7 @@ export async function teamSchedule(league, id) {
   const seen = new Set();
   return [...parseSchedule(done, league), ...parseSchedule(next, league)].filter(e => !seen.has(e.id) && seen.add(e.id)).map(freshGame).sort((a, b) => a.start.localeCompare(b.start));
 }
-// A national side's ESPN id by its name (FotMob's: 「Norway」, 「USA」,
+// A national side's ESPN id by its name (a player's career's: 「Norway」, 「USA」,
 // 「Türkiye」), from ESPN's list of national sides, read once a week; null
 // when not found.
 const sideKey = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\band\b/g, '').replace(/[^a-z]/g, '');
@@ -2496,8 +2496,8 @@ export async function leagueAverages(league) {
 }
 // 數據領先 for a league and for a team (lib/leaders.mjs), the regular
 // season's; each read kept 6 h (they change once a day).
-// Football's from FotMob (its forty stats: lib/leaders.mjs), ESPN's two
-// lists when FotMob can't be read.
+// Football's from Core's file of every player's and club's season
+// (lib/leaders.mjs), ESPN's two lists when it can't be read.
 const LEADERS_TTL = 6 * 3_600_000;
 const espnLeagueLeaders = l => getJson(leagueLeadersUrl('soccer', l.espn), { ttl: LEADERS_TTL, trim: 'espn-leaders' }).then(d => parseLeagueLeaders(d, 'soccer'));
 // Basketball's and baseball's: every player's season (one list, MLB's two), ranked here.
@@ -2530,24 +2530,14 @@ async function boxSeason(l, page, now = Date.now()) {
   const games = await Promise.all(ids.map(id => getJson(`${SITE}/${l.espn}/summary?event=${encodeURIComponent(id)}`, { ttl: LEADERS_TTL }).catch(() => null)));
   return boxSeasonPage(games, cur);
 }
-// A football league's other lists when FotMob refuses (Jay 12-07: LaLiga's 數據 down to 進球 and
-// 助攻): shots, saves, cards… ranked from every club's squad (its table's clubs; espn-roster).
-export async function squadLeaders(league) {
-  const ids = [...new Set(((await standings(league).catch(() => [])) || []).flatMap(g => g.rows || []).map(r => r.id).filter(Boolean))];
-  return leagueFromRosters(await Promise.all(ids.map(id => getJson(`${SITE}/${LEAGUES[league].espn}/teams/${encodeURIComponent(id)}/roster`, { ttl: LEADERS_TTL, trim: 'espn-roster' }).catch(() => null))));
-}
-const fotmobPage = league => (fotmobLeagueUrl(league) ? getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL }).then(d => parseFotmobPage(d)) : Promise.resolve(null));
+// Core's football file for a league (builders/football.js, twice a day), kept 6 h; null when there's none.
+const footballOf = league => packJson(footballFile(league), { ttl: LEADERS_TTL }).catch(() => null);
 export async function leagueLeaders(league) {
   const l = LEAGUES[league];
   // TPBL's from its own site (Core's /tpbl/stats.json), ranked as the NBA's (Jay 12-06).
   if (league === 'tpbl') return parseAthleteLeaders([tpblStatsPage(await getJson(TPBL_STATS, { ttl: LEADERS_TTL }))], 'basketball', league);
   if (!hasLeaders(l?.sport, l?.espn)) return null;
-  if (l.sport === 'soccer') {
-    const own = await fotmobPage(league).catch(() => null);
-    if (own) return own;
-    // (FotMob refusing: ESPN's goals and assists at once; squadLeaders' lists after.)
-    return espnLeagueLeaders(l);
-  }
+  if (l.sport === 'soccer') return parseFootball(await footballOf(league)) || espnLeagueLeaders(l);
   if (l.sport === 'racing') return f1Leaders(league);
   return parseAthleteLeaders(await athletePages(l), l.sport, league);
 }
@@ -2593,51 +2583,29 @@ async function f1Leaders(league) {
 // Core's copy of the season's results (its pages as Jolpica's, trimmed), taken while under two hours old.
 export const F1_RESULTS = 'sports/f1/results.json';
 export const keptResults = (d, now = Date.now()) => Boolean(d?.pages?.[0]?.MRData && now - d.at < 2 * 3_600_000);
-// One football stat's top hundred (FotMob's whole list, trimmed).
-export async function leaderList(url, key, { all = false } = {}) {
-  return parseFotmobStat(await getJson(url, { ttl: LEADERS_TTL }), key, { all });
-}
-// `side`: the team as ESPN names it (football's is found among FotMob's by name).
 // A league's teams by their own numbers (lib/teamstats.mjs): basketball's
-// and baseball's from ESPN, football's from FotMob (its page's top three a
-// stat; `full`: each stat's whole list too, every club ranked). Kept 6 h.
-export async function leagueTeamStats(league, { full = false } = {}) {
+// and baseball's from ESPN, football's from Core's file. Kept 6 h.
+export async function leagueTeamStats(league) {
   const l = LEAGUES[league];
   if (!l?.espn) return null;
-  if (l.sport === 'soccer') {
-    if (!fotmobLeagueUrl(league)) return null;
-    const page = await getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL });
-    const data = parseFotmobTeamStats(page);
-    if (!data) return null;
-    data.teams = page?.teams || [];
-    if (full) await Promise.all(data.stats.map(st => (st.url ? fotmobTeamList(st.url, st.key).then(list => list.length && ((st.list = list), (st.full = true))).catch(() => null) : null)));
-    return data;
-  }
+  if (l.sport === 'soccer') return parseFootballTeams(await footballOf(league));
   if (l.sport !== 'basketball' && l.sport !== 'baseball') return null;
   return parseTeamStats(await getJson(teamStatsUrl(l.espn), { ttl: LEADERS_TTL, trim: 'espn-teams' }), l.sport);
 }
-// One football stat's whole list of clubs, ranked.
-export const fotmobTeamList = (url, key) => getJson(url, { ttl: LEADERS_TTL }).then(d => parseFotmobTeamList(d, key));
 // A team's place in each of its league's team stats: { data, ranks }, or null.
-// (A football club found among FotMob's by its names.)
-export async function teamStatRanks(league, id, side = {}) {
-  const data = await leagueTeamStats(league, { full: true });
+export async function teamStatRanks(league, id) {
+  const data = await leagueTeamStats(league);
   if (!data) return null;
-  const club = LEAGUES[league].sport === 'soccer' ? fotmobTeamOf(data.teams || [], side, sideWords(side)) : null;
-  if (LEAGUES[league].sport === 'soccer' && !club) return null;
-  // (A football stat whose whole list didn't come: its top three can't rank a club outside them.)
-  const ranks = teamRanks(club ? { stats: data.stats.filter(st => st.full) } : data, club ? x => x.fotmob === String(club.id) : x => x.id === String(id));
+  const ranks = teamRanks(data, x => x.id === String(id));
   return ranks.length ? { data, ranks } : null;
 }
-export async function teamLeaders(league, id, side = {}) {
+export async function teamLeaders(league, id) {
   const l = LEAGUES[league];
   if (!hasLeaders(l?.sport, l?.espn) || l.sport === 'racing') return null;
   if (l.sport === 'soccer') {
-    const page = await fotmobPage(league).catch(() => null);
-    const club = page && fotmobTeamOf(page.teams, side, sideWords(side));
-    const own = club && (await getJson(fotmobTeamUrl(club.id), { ttl: LEADERS_TTL }).then(d => parseFotmobPage(d, { team: true })).catch(() => null));
+    const own = parseFootball(await footballOf(league), { team: id });
     if (own) return own;
-    // (FotMob refused, 401 since 2026-12: the team's own squad, every scorer in it; the league's top lists if that fails too.)
+    // (No file: the team's own squad, every scorer in it; the league's top lists if that fails too.)
     const squad = await getJson(`${SITE}/${l.espn}/teams/${encodeURIComponent(id)}/roster`, { ttl: LEADERS_TTL, trim: 'espn-roster' }).then(teamFromRoster).catch(() => null);
     return squad || teamFromLeague(await espnLeagueLeaders(l).catch(() => null), id);
   }
@@ -2652,131 +2620,47 @@ export function streakOf(results) {
   for (let i = rs.length - 1; i >= 0 && rs[i] === last; i--) n++;
   return `${last === 'T' ? 'D' : last}${n}`;
 }
-// A club's squad from FotMob ([{ name, shirt, role: G|D|M|F, age }], the
-// proxy's fotmob-team trim), found by its names among the league's clubs:
-// ESPN's MLS rosters have wrong roles and ages (Nashville's keeper Joe
-// Willis a 25-year-old midfielder; Jay 2026-11-06). Null when not found.
-export async function squadFacts(league, side = {}) {
-  if (LEAGUES[league]?.sport !== 'soccer' || !FOTMOB_LEAGUE[league]) return null;
-  const page = await fotmobPage(league);
-  const club = page && fotmobTeamOf(page.teams || [], side, sideWords(side));
-  if (!club) return null;
-  const d = await getJson(fotmobTeamUrl(club.id), { ttl: LEADERS_TTL });
-  return Array.isArray(d?.squad) && d.squad.length ? d.squad : null;
-}
-// ESPN's roster groups with each footballer's role and age as FotMob has
-// them, matched by name (else by shirt and surname); the rest as ESPN's.
-// (A name the same but for the accents ESPN left off spelled as FotMob does: ESPN's roster
-// read 「Benjamin Sesko」 above 隊內排行's 「Benjamin Šeško」, 11-12.)
-export function squadFixed(groups, squad) {
-  if (!squad?.length) return groups;
-  const key = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
-  const last = s => key(String(s || '').trim().split(/\s+/).pop());
-  const byName = new Map(squad.map(x => [key(x.name), x]));
-  const find = p => byName.get(key(p.name)) || squad.find(x => x.shirt != null && String(x.shirt) === String(p.jersey) && last(x.name) === last(p.name));
-  return groups.map(g => ({
-    ...g,
-    players: g.players.map(p => {
-      const x = find(p);
-      const name = x?.name && /^[\x00-\x7f]*$/.test(p.name) && !/^[\x00-\x7f]*$/.test(x.name) && key(x.name) === key(p.name) ? x.name : p.name;
-      return x?.role ? { ...p, name, pos: x.role, age: x.age ?? p.age } : name === p.name ? p : { ...p, name };
-    })
-  }));
-}
-// A club opened from a cup whose own league isn't one of ours (ESPN files
-// Lech Poznań under the Europa League and has no Ekstraklasa; Real Madrid's
-// LaLiga isn't followed): that league from FotMob's page of the club, found
-// by its name among the cup's clubs. `side` the club as ESPN names it.
-// { key } when FotMob's league is one of ours (its page has it all); else
-// { league: { id, name, logo, dark }, place, group (its table, as a league's
-// standings), games (its league's, as a schedule's) }; null when not found.
-// A cup's clubs' badges from FotMob (leaders.mjs badgeOf), read once a
-// session; true once there are some.
+// A cup's clubs' badges where ESPN has none (TheSportsDB's, in Core's file: leaders.mjs badgeOf),
+// read once a session; true once there are some.
 const badgesRead = new Map();
 export function cupBadges(league) {
-  if (!LEAGUES[league]?.cup || !FOTMOB_LEAGUE[league]) return Promise.resolve(false);
+  if (!LEAGUES[league]?.cup || LEAGUES[league].sport !== 'soccer') return Promise.resolve(false);
   if (!badgesRead.has(league))
     badgesRead.set(
       league,
-      getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL })
-        .then(d => {
-          // (A cup without a table, the FA Cup's, has its clubs in its fixtures alone.)
-          const teams = [...(d?.teams || []), ...(d?.fixtures?.allMatches || []).flatMap(m => [m.home, m.away]).filter(t => t?.id != null)];
-          noteBadges(teams);
-          return teams.length > 0;
-        })
-        .catch(() => (badgesRead.delete(league), false))
+      footballOf(league).then(d => (d ? noteBadges(d) : (badgesRead.delete(league), false)))
     );
   return badgesRead.get(league);
 }
-export async function clubAbroad(league, side, lang = detectLocale()) {
-  if (!FOTMOB_LEAGUE[league] || !LEAGUES[league]?.cup) return null;
-  const cup = await getJson(fotmobLeagueUrl(league), { ttl: LEADERS_TTL });
-  // (Found by its English names: `side` is the page's, in Chinese.)
-  const words = { name: side.en || side.name, en: side.en, short: side.enShort || '' };
-  const club = fotmobTeamOf(cup?.teams || [], words, sideWords(words));
-  if (!club) return null;
-  const home = (await getJson(fotmobTeamUrl(club.id), { ttl: 10 * 60_000 }))?.home;
-  const lid = home?.league?.id;
-  if (!lid || lid === FOTMOB_LEAGUE[league] || !home.table?.length) return null;
-  const ours = Object.keys(FOTMOB_LEAGUE).find(k => FOTMOB_LEAGUE[k] === lid && !LEAGUES[k]?.cup);
-  if (ours) return { key: ours };
+// A club's own league in Chinese, one Orbit Sports doesn't follow (ESPN's slug → zh).
+const HOME_ZH = {
+  'esp.2': '西乙', 'por.1': '葡超', 'ned.1': '荷甲', 'bel.1': '比甲', 'tur.1': '土超', 'gre.1': '希超', 'aut.1': '奧甲', 'sui.1': '瑞士超',
+  'pol.1': '波蘭超', 'cze.1': '捷甲', 'cro.1': '克羅埃西亞甲', 'srb.1': '塞爾維亞超', 'den.1': '丹超', 'nor.1': '挪超', 'swe.1': '瑞典超', 'rou.1': '羅甲', 'hun.1': '匈甲',
+  'cyp.1': '賽普勒斯甲', 'isr.1': '以超', 'ukr.1': '烏超', 'bul.1': '保甲', 'svn.1': '斯洛維尼亞甲', 'svk.1': '斯洛伐克甲', 'aze.1': '亞塞拜然超', 'kaz.1': '哈薩克超',
+  'eng.2': '英冠', 'eng.3': '英甲', 'eng.4': '英乙', 'eng.5': '英格蘭全國聯賽', 'eng.6': '全國聯賽南北區', 'ger.2': '德乙', 'ita.2': '義乙', 'fra.2': '法乙'
+};
+// A club opened from a cup whose own league isn't one of ours (Braga's Liga
+// Portugal, Oxford City's National League North): that league from ESPN (the
+// club's defaultLeague: its table, the club's games in it). `home`: homeLeague's.
+// { league: { id, name, logo, dark }, place, group (its table, as a league's
+// standings), games (the club's there, as a schedule's) }; null when ESPN has
+// no table for it this season (Switzerland's, Poland's, Croatia's: 2026-12).
+export async function clubAbroad(league, side, home, lang = detectLocale(), now = Date.now()) {
+  if (!LEAGUES[league]?.cup || LEAGUES[league].sport !== 'soccer' || !home?.slug || home.key) return null;
+  const [data, sched] = await Promise.all([getJson(`${STANDINGS}/soccer/${home.slug}/standings`, { ttl: 10 * 60_000 }), teamSchedule(league, side.id).catch(() => [])]);
+  // (A season over, last year's table all ESPN has: none.)
+  if (!(Date.parse(data?.season?.endDate) > now)) return null;
+  const groups = parseStandings(data, league).filter(g => g.rows?.length);
+  const group = groups.find(g => g.rows.some(r => r.id === String(side.id))) || groups[0];
+  if (!group) return null;
   const en = lang === 'en';
-  const own = String(club.id);
-  // Its badge FotMob's where ESPN has none (Oxford City, of the National League).
-  side = { ...side, logo: side.logo || fotmobTeamLogo(club.id) };
-  // Each club in Chinese where it has a name of its own (the kit's), else as
-  // FotMob writes it: a machine's guess at a non-league club's name read wrong
-  // (the owner, 2026-10-24), as did its league's (全國南北).
-  const nameOf = async n => (en ? n : teamNameZh('', n, 'soccer')?.full || n);
-  const leagueName = (FOTMOB_HOME[lid] || [])[en ? 1 : 0] || home.league.name || '';
-  const sideOf = async x => (String(x?.id) === own ? { ...side, id: side.id, score: x.score } : { id: '', fotmob: String(x?.id ?? ''), name: await nameOf(x?.name || ''), short: await nameOf(x?.name || ''), logo: fotmobTeamLogo(x?.id), score: x?.score });
-  const zoneOf = i => (home.zones || []).find(z => z.at.includes(i));
-  const rows = await Promise.all(
-    home.table.map(async (r, i) => {
-      const me = String(r.id) === own;
-      const [gf, ga] = String(r.scores || '').split('-');
-      return {
-        id: me ? String(side.id) : '',
-        name: me ? side.name : await nameOf(r.name),
-        short: me ? side.short || side.name : await nameOf(r.name),
-        logo: me ? side.logo : fotmobTeamLogo(r.id),
-        color: zoneOf(i)?.color || null,
-        note: zoneOf(i)?.title || '',
-        stats: { GP: String(r.played ?? ''), W: String(r.wins ?? ''), D: String(r.draws ?? ''), L: String(r.losses ?? ''), F: gf ?? '', A: ga ?? '', GD: r.gd > 0 ? `+${r.gd}` : String(r.gd ?? ''), P: String(r.pts ?? '') }
-      };
-    })
-  );
+  const name = en ? home.name : HOME_ZH[home.slug] || home.name;
+  const logo = home.logo || '';
+  const dark = logo.replace('/500/', '/500-dark/');
+  const rows = group.rows.map(r => (r.id === String(side.id) ? { ...r, name: side.name || r.name, short: side.short || side.name || r.short } : r));
   const i = rows.findIndex(r => r.id === String(side.id));
-  const games = await Promise.all(
-    (home.games || [])
-      .filter(g => g.league === lid && g.at && !g.dateTbd)
-      .map(async g => {
-        const state = g.cancelled ? 'post' : g.finished ? 'post' : g.live || g.started ? 'in' : 'pre';
-        const clock = String(g.clock || '').replace(/[\u200e\u200f]/g, '').replace(/’/g, "'");
-        return {
-          id: `fm${g.id}`,
-          league,
-          kind: 'match',
-          abroad: true,
-          other: leagueName,
-          otherLogo: fotmobLeagueLogo(lid),
-          otherDark: fotmobLeagueLogo(lid, true),
-          start: g.at,
-          ...(g.timeTbd ? { timeTbd: true } : {}),
-          status: { state, void: g.cancelled || undefined, short: state === 'post' ? g.reason : clock, clock: state === 'in' && clock !== 'HT' ? clock : '', name: clock === 'HT' ? 'STATUS_HALFTIME' : '' },
-          home: await sideOf(g.home),
-          away: await sideOf(g.away)
-        };
-      })
-  );
-  return {
-    badge: side.logo,
-    league: { id: lid, name: leagueName, logo: fotmobLeagueLogo(lid), dark: fotmobLeagueLogo(lid, true) },
-    place: i >= 0 ? { pos: i + 1, row: rows[i] } : null,
-    group: { name: '', rows },
-    games: games.sort((a, b) => a.start.localeCompare(b.start))
-  };
+  const games = sched.filter(g => g.otherSlug === home.slug).map(g => ({ ...g, abroad: true, other: name, otherLogo: logo, otherDark: dark }));
+  return { badge: side.logo, league: { id: home.slug, name, logo, dark }, place: i >= 0 ? { pos: i + 1, row: rows[i] } : null, group: { name: '', rows }, games };
 }
 export async function roster(league, id, home = '') {
   if (league === 'tpbl') return tpblRoster(await getJson(tpblRosterUrl(id), { ttl: 30 * 60_000 }));

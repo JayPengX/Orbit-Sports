@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { teamFromRoster, statKind } from '../public/lib/leaders.mjs';
 
 // Jay 2026-12-07: "Only got one row for 數據領先 this is quite a subtle bug
-// that appear every now and then". FotMob refused (401), so each club came
+// that appear every now and then". With no list of its own, each club came
 // from ESPN's Champions League top lists, which held no Arsenal scorer: the
 // card keeps only stats both sides have, and 助攻 was left alone.
 const roster = {
@@ -28,7 +28,7 @@ test('a club’s leaders from its own squad: every scorer, goals and assists bot
   assert.equal(teamFromRoster({ athletes: [] }), null);
 });
 
-test('FotMob refused: the squad before the league’s short lists; one stat however each source names it', () => {
-  assert.equal(statKind('goals'), statKind('goalsLeaders'));
-  assert.equal(statKind('goal_assist'), statKind('assistsLeaders'));
+test('no football file: the squad before the league’s short lists; one stat however each source names it', () => {
+  assert.equal(statKind('totalGoals'), statKind('goalsLeaders'));
+  assert.equal(statKind('goalAssists'), statKind('assistsLeaders'));
 });

@@ -4,8 +4,7 @@
 // - NBA and MLB: ESPN's seasons (athletes/<id>/stats, the proxy's
 //   espn-career trim), each with its team.
 // - Football: ESPN's season log (athletes/<id>/statisticslog, read by the
-//   phone): each club a run of seasons, his senior national side (FotMob's
-//   career refuses since 12-07: never around its lock).
+//   phone): each club a run of seasons, his senior national side.
 // - F1: Jolpica's teams for him and the years with each.
 import { getJson, COMMON, standings } from './espn.mjs';
 import { LEAGUES } from './leagues.mjs';

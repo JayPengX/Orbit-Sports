@@ -65,30 +65,6 @@ test("football's scorers: the club from the player, the season by its years, the
   assert.equal(teamFromLeague(d, '1'), null);
 });
 
-test("football from FotMob: its stats in our order (per 90 said), short names in a team's grid, its page whole or trimmed alike; clubs matched to ESPN's by name", async () => {
-  const { parseFotmobPage, parseFotmobStat, fotmobTeamOf, SOCCER_STATS } = await import('../public/lib/leaders.mjs');
-  const top = (id, name, value, teamId = 8456, teamName = 'Manchester City') => ({ id, name, teamId, teamName, value });
-  const raw = {
-    details: { selectedSeason: '2026/2027' },
-    table: [{ data: { table: { all: [{ id: 8456, name: 'Manchester City', shortName: 'Man City' }, { id: 8586, name: 'Tottenham Hotspur', shortName: 'Tottenham' }] } } }],
-    stats: { players: { a: { header: 'Tackles per 90', participant: { stat: { name: 'total_tackle', fractions: 1 } }, fetchAllUrl: 'u2', topThree: [top(966027, 'Conor Gallagher', 4.3, 8586, 'Tottenham Hotspur')] }, b: { header: 'Top scorer', participant: { stat: { name: 'goals', fractions: 0 } }, fetchAllUrl: 'u1', topThree: [top(737066, 'Erling Haaland', 8)] }, c: { header: 'Save percentage', participant: { stat: { name: '_save_percentage', fractions: 1 } }, fetchAllUrl: 'u3', topThree: [top(1, 'James Trafford', 82.8)] } } }
-  };
-  const d = parseFotmobPage(raw);
-  assert.deepEqual(d.season, { name: '2026-27' });
-  assert.deepEqual(d.stats.map(s => [s.key, s.per90, s.list[0].name, s.list[0].full, s.list[0].value]), [['goals', false, 'E. Haaland', 'Erling Haaland', '8'], ['total_tackle', true, 'C. Gallagher', 'Conor Gallagher', '4.3'], ['_save_percentage', false, 'J. Trafford', 'James Trafford', '82.8%']]);
-  assert.match(d.stats[0].list[0].headshot, /playerimages\/737066\.png$/);
-  assert.ok(SOCCER_STATS.length >= 20, 'far more than goals and assists');
-  assert.equal(parseFotmobPage(raw, { team: true }).stats.some(s => s.key === '_save_percentage'), false, "a team's grid: its main ones");
-  const list = parseFotmobStat({ TopLists: [{ StatDecimals: 1, StatList: [{ ParticipantName: 'Conor Gallagher', ParticiantId: 966027, TeamName: 'Tottenham Hotspur', TeamId: 8586, StatValue: 4.3, MatchesPlayed: 4 }] }] }, 'total_tackle');
-  assert.deepEqual([list[0].full, list[0].teamName, list[0].value], ['Conor Gallagher', 'Tottenham Hotspur', '4.3']);
-  // A league's list is its top hundred; a team's page reads everyone (Nashville's 14 scorers were 3 of the league's top hundred, Jay 2026-11-06).
-  const many = { list: Array.from({ length: 430 }, (_, i) => ({ id: i, name: `P${i}`, teamId: i % 30, teamName: `T${i % 30}`, value: 30 - i / 20 })) };
-  assert.equal(parseFotmobStat(many, 'goals').length, 100);
-  assert.equal(parseFotmobStat(many, 'goals', { all: true }).filter(x => x.fotmobTeam === '7').length, 15, "a team's every player in it");
-  assert.equal(fotmobTeamOf(d.teams, { name: 'Tottenham Hotspur', short: 'Spurs' }).id, 8586);
-  assert.equal(fotmobTeamOf(d.teams, { name: 'Wolverhampton Wanderers' }, ['wolverhampton', 'wolves']), null, 'not in the league: none, never a guess');
-});
-
 test("F1's leaders from the season's results: wins, podiums, poles, top tens, fastest laps, an average finish over enough races, each driver ESPN's", async () => {
   const { parseF1Leaders, F1_STATS, hasLeaders } = await import('../public/lib/leaders.mjs');
   const res = (round, rows) => ({ season: '2026', round, Results: rows.map(([driverId, givenName, familyName, positionText, grid, points, fl]) => ({ positionText, grid, points, laps: '50', FastestLap: { rank: fl ? '1' : '5' }, Driver: { driverId, givenName, familyName }, Constructor: { name: 'Mercedes' } })) });
@@ -125,14 +101,6 @@ test("F1's teams by the same numbers (數據's 球隊, Jay 2026-11-06): every ca
   assert.equal(d.crews.stats.find(s => s.key === 'avg').low, true);
   assert.equal(d.stats.find(s => s.key === 'avg').low, true, "drivers' averages lower is better too (their bars)");
   assert.ok(d.crews.racing && d.crews.season.name === '2026');
-});
-
-test("FotMob's clubs matched to the table's rows, Brighton and Hove Albion is Brighton & Hove Albion", async () => {
-  const { fotmobClubRows } = await import('../public/lib/leaders.mjs');
-  const rows = [{ id: '331', name: '布萊頓', en: 'Brighton & Hove Albion', short: 'Brighton' }, { id: '382', name: '曼城', en: 'Manchester City', short: 'Man City' }, { id: '380', name: '狼隊', en: 'Wolverhampton Wanderers', short: 'Wolves' }];
-  const teams = [{ id: 10204, name: 'Brighton and Hove Albion', shortName: 'Brighton' }, { id: 8456, name: 'Manchester City', shortName: 'Man City' }, { id: 8602, name: 'Wolverhampton Wanderers', shortName: 'Wolves' }];
-  const m = fotmobClubRows(teams, rows);
-  assert.deepEqual([m.get('10204')?.name, m.get('8456')?.name, m.get('8602')?.name], ['布萊頓', '曼城', '狼隊']);
 });
 
 test('a game to come: this season\'s roster with the numbers ESPN has (the team\'s, a newcomer\'s from the league, a rookie\'s dashes)', async () => {
@@ -172,12 +140,4 @@ test("a new NBA season's first days: its leaders added up from its games' box sc
   assert.equal(st('fg')[0].value, '48.8%');
   assert.equal(pg.athletes.length, 2);
   assert.equal(boxSeasonPage([game('in', [])], { year: 2027 }), null);
-});
-
-test('a cup club ESPN has no badge for takes FotMob\'s, the two names written apart', async () => {
-  const { noteBadges, badgeOf } = await import('../public/lib/leaders.mjs');
-  noteBadges([{ id: 1, name: 'Hornchurch' }, { id: 2, name: 'Salisbury' }, { id: 3, name: 'Worcester' }, { id: 4, name: 'Harborough Town FC' }, { id: 5, name: 'Oxford City' }, { id: 6, name: 'Oxford United', shortName: 'Oxford Utd' }]);
-  const id = n => badgeOf(n)?.match(/teamlogo\/(\d+)/)?.[1];
-  assert.deepEqual(['AFC Hornchurch', 'Salisbury FC', 'Worcester City', 'Harborough Town', 'Oxford City', 'Oxford United'].map(id), ['1', '2', '3', '4', '5', '6']);
-  assert.equal(badgeOf('Oxford'), null);
 });
