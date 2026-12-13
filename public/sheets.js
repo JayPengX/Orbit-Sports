@@ -36,7 +36,7 @@ import { hoopsSeason, fig } from './lib/hoops.mjs';
 import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather, weekendSeason, fieldIsOrder } from './lib/f1.mjs';
 import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
-import { hasLeaders, playerRanks, freshSeasonRow, statKind } from './lib/leaders.mjs';
+import { hasLeaders, playerRanks, freshSeasonRow, statKind, leadRows } from './lib/leaders.mjs';
 import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen } from './lib/broadcast.mjs';
 import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mjs';
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
@@ -2043,9 +2043,9 @@ const lineupsHeld = e =>
     : LEAGUES[e.league]?.sport === 'soccer'
       ? { kind: 'soccer', away: { formation: '', players: blanks(11) }, home: { formation: '', players: blanks(11) } }
       : { kind: 'core', away: blanks(5), home: blanks(5), last: true };
-// 本季數據領先's rows: eight stats a side (the card's most), a football side's two (ESPN's goals and assists, FotMob's may add more).
+// 本季數據領先's rows while it's read: as many as its league's card last had (lib/leaders.mjs leadRows).
 const leadHeld = e => {
-  const n = LEAGUES[e.league]?.sport === 'soccer' ? 2 : 8;
+  const n = leadRows(e.league);
   const side = () => ({ stats: Array.from({ length: n }, (_, i) => ({ key: `_${i}`, zh: BLANK, en: BLANK, list: [{ ...blanks(1)[0], value: BLANK2 }] })) });
   return { a: side(), h: side() };
 };
@@ -2060,6 +2060,8 @@ function seasonLeadCard(lead, e) {
   const twin = st => lead.h.stats.find(x => statKind(x.key) === statKind(st.key));
   const both = lead.a.stats.filter(twin).slice(0, 8);
   if (!both.length) return null;
+  // (A real card's rows noted: the next one held as tall.)
+  if (!String(both[0].key).startsWith('_')) leadRows(e.league, both.length);
   const side = (st, x) =>
     el('button', { class: 'leader', type: 'button', onclick: () => openLeader(e.league, x) }, [
       personPic({ ...x, name: x.full || x.name }, e.league, 'sm round'),

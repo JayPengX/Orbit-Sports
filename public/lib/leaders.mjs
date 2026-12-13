@@ -294,6 +294,15 @@ export function teamFromLeague(league, teamId) {
   const stats = league.stats.map(s => ({ ...s, list: s.list.filter(x => x.team === String(teamId)).slice(0, 3) })).filter(s => s.list.length);
   return stats.length ? { season: league.season, stats } : null;
 }
+// How many rows 本季數據領先 holds while it's read: as many as its league's last card showed (`seen`:
+// a card drawn, noted), else the card's most, eight, every sport (FotMob gives a football side eight
+// too: a held card of two grew by a screen and pushed the page down, Jay 12-13).
+export const LEAD_ROWS = 8;
+const leadSeen = new Map();
+export function leadRows(league, seen) {
+  if (seen > 0) leadSeen.set(league, Math.min(LEAD_ROWS, seen));
+  return leadSeen.get(league) ?? LEAD_ROWS;
+}
 // A football team's from its own squad's season numbers (ESPN's roster for
 // the competition, the proxy's trim: espn-roster), when FotMob won't answer:
 // every one of its scorers, where the league's lists above hold only the

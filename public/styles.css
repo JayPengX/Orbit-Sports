@@ -778,6 +778,8 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .leader { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--q-divider, var(--q-border)); min-width: 0; }
 .leader small { color: var(--q-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .leader span { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (A held card's bar, a span in a figure or a name: their size, not a span's; 本季數據領先 held a pixel a row taller, Jay 12-13.) */
+.leader .q-wait-bit { font-size: inherit; }
 .leader b { color: var(--q-text); }
 .series-text { font-size: 14px; }
 .injuries { display: grid; gap: 10px; }
