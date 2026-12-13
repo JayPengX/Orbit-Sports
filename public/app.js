@@ -2030,7 +2030,7 @@ function renderHome() {
   // off (延期: still there, said so, not gone without a word).
   // (Theirs as it stood is also what their picks' finals are said for.)
   const ownWas = isToday ? rank(filtered(mine), 999, pctx, true) : [[], []];
-  const [wasPlan, wasMore] = isToday ? (fallback && !filtered(mine).some(e => e.status.state === 'post') ? rank(slot.others.filter(shown), 12, { ...pctx, sports: [], leagues: [] }, true, true) : ownWas) : [[], []];
+  const [wasPlan] = isToday ? (fallback && !filtered(mine).some(e => e.status.state === 'post') ? rank(slot.others.filter(shown), 12, { ...pctx, sports: [], leagues: [] }, true, true) : ownWas) : [[], []];
   // Today's that ended: the games of theirs over (or called off), by the
   // clock, never ranked again (the tables move with each result, and a
   // ranking redone put another game in a pick's place). Only their own, and
