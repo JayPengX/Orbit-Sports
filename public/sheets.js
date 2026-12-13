@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
+import { freshGame, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -6399,6 +6399,17 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     };
     // A game in a list as every list draws it: the result's row (its date, the other side, the score), a tap opens it.
     const mixed = new Set(played.map(g => g.other || g.league)).size > 1;
+    // Under the other side: the competition where the list mixes them, and the round (英超 · 第 16 輪), filled in once its season's read.
+    const compLine = x => {
+      const comp = mixed ? (x.other ? otherName(x.other, en) : leagueName(x.league, L())) : '';
+      const line = el('small', { class: 'res-comp' });
+      const fill = load => {
+        line.textContent = [comp, roundTag(x, L(), load)].filter(Boolean).join(' · ');
+        line.hidden = !line.textContent;
+      };
+      fill(() => line.isConnected && fill());
+      return line;
+    };
     const resultRow = x => {
       const r = resultOf(x);
       const them = x.home.id === String(id) ? x.away : x.home;
@@ -6406,7 +6417,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       const score = x.home.id === String(id) ? `${x.home.score}-${x.away.score}` : `${x.away.score}-${x.home.score}`;
       return el(x.abroad ? 'div' : 'button', x.abroad ? { class: 'res-row abroad' } : { class: 'res-row', type: 'button', disabled: x.status?.void ? true : null, onclick: () => ctx.openEvent(x) }, [
         el('span', { class: 'res-date num', text: localDate(Date.parse(x.start)).slice(5).replace('-', '/') }),
-        el('span', { class: 'res-opp' }, [el('small', { class: 'muted', text: at }), logo(them.logo, them.name, 'xs'), el('span', { class: 'res-name' }, [el('span', { text: them.short || them.name }), mixed ? el('small', { class: 'res-comp', text: x.other ? otherName(x.other, en) : leagueName(x.league, L()) }) : null])]),
+        el('span', { class: 'res-opp' }, [el('small', { class: 'muted', text: at }), logo(them.logo, them.name, 'xs'), el('span', { class: 'res-name' }, [el('span', { text: them.short || them.name }), compLine(x)])]),
         el('span', { class: `result-pill ${r === 'W' ? 'w' : r === 'L' ? 'l' : 'd'}`, text: `${en ? r : { W: '勝', L: '敗', D: '和' }[r]} ${score}` })
       ]);
     };
@@ -6460,7 +6471,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       if (view === 'overview') {
         const last = [...played].reverse().find(x => !x.abroad);
         const parts = [
-          next ? block(W('下一場', 'Next game'), el('div', { class: 'q-card list' }, [eventRow(next, { league: comps })])) : null,
+          next ? block(W('下一場', 'Next game'), el('div', { class: 'q-card list' }, [eventRow(next, { league: comps, round: true })])) : null,
           last ? block(W('上一場', 'Last game'), el('div', { class: 'q-card list results-list' }, [resultRow(last)])) : null,
           teamInjuryCard(hurt?.[id], league),
           splitCard(),
@@ -6474,7 +6485,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
         const more = results.length > shownResults ? moreToggle({ more: W(`再看 ${Math.min(10, results.length - shownResults)} 場`, `Show ${Math.min(10, results.length - shownResults)} more`), less: null, onToggle: () => ((shownResults += 10), kept.delete('games'), paint()) }) : null;
         const page = aheadPage(upcoming, shownAhead);
         const moreAhead = page.more ? moreToggle({ more: W(`再看 ${page.more} 場`, `Show ${page.more} more`), less: null, onToggle: () => ((shownAhead += AHEAD_STEP), kept.delete('games'), paint()) }) : null;
-        const ahead = () => el('div', {}, [twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(page.rows, league, x => eventRow(x, { league: comps })))), moreAhead]);
+        const ahead = () => el('div', {}, [twoCols(el('div', { class: 'q-card list' }, withSeasonBreak(page.rows, league, x => eventRow(x, { league: comps, round: true })))), moreAhead]);
         const done = () => el('div', {}, [twoCols(el('div', { class: 'q-card list results-list' }, results.slice(0, shownResults).map(resultRow))), more]);
         // (Both: 接下來 and 已結束 a switch under the tabs, one list at a time, as a game's 球隊 and 球員:
         // Jay 2026-12-07, "an easy switch between upcoming and finish game … a tab with two micro tab".)
@@ -7668,6 +7679,19 @@ export async function openPlayer(league, id, fallback = {}) {
       const board = days.length ? (await scoreboard(g.league, days).catch(() => [])).find(x => String(x.id) === String(g.id)) : null;
       ctx.openEvent(board || listed || matchOf(g));
     };
+    // A logged game's line under its head: its competition where the card mixes them, and its round
+    // (第 16 輪), filled in once its season's read; none, no line.
+    const logComp = (g, comp) => {
+      const round = el('span');
+      const line = el('small', { class: 'glog-comp' }, [comp ? compOf(g) : null, round]);
+      const fill = load => {
+        const t = roundTag(g, L(), load);
+        round.textContent = t ? `${comp ? ' · ' : ''}${t}` : '';
+        line.hidden = !comp && !t;
+      };
+      fill(() => line.isConnected && fill());
+      return line;
+    };
     const logCardOf = (log, head = '') => {
       // (One competition for all its games: said once, at the top.)
       const oneComp = new Set(log.games.map(g => g.league || g.leagueName)).size === 1 ? log.games[0] : null;
@@ -7687,7 +7711,7 @@ export async function openPlayer(league, id, fallback = {}) {
                 el('div', { class: 'glog-head' }, [
                   el('span', { class: 'glog-date num', text: g.date ? localDate(Date.parse(g.date)).slice(5).replace('-', '/') : '' }),
                   el('span', { class: 'glog-opp' }, [el('span', { class: 'muted', text: g.at === '@' ? '@' : 'vs' }), logo(g.opp.logo, g.opp.name, 'xs'), el('strong', { text: g.opp.abbr || g.opp.name })]),
-                  g.pre ? el('small', { class: 'glog-comp', text: W('熱身賽', 'Preseason') }) : !oneComp && (g.league || g.leagueName) ? el('small', { class: 'glog-comp' }, [compOf(g)]) : null,
+                  g.pre ? el('small', { class: 'glog-comp', text: W('熱身賽', 'Preseason') }) : logComp(g, !oneComp && (g.league || g.leagueName)),
                   g.live
                     ? el('span', { class: 'result-pill live', text: [W('進行中', 'Live'), g.score].filter(Boolean).join(' ') })
                     : el('span', { class: `result-pill ${g.result === 'W' ? 'w' : g.result === 'L' ? 'l' : g.result === 'D' || g.result === 'T' ? 'd' : ''}`, text: [g.result ? (en ? g.result : { W: '勝', L: '敗', D: '和', T: '和' }[g.result] || g.result) : '', g.score].filter(Boolean).join(' ') })
@@ -7870,7 +7894,7 @@ export async function openPlayer(league, id, fallback = {}) {
       const rows = all[0].status.state === 'in' ? all.slice(0, 1) : all.slice(0, 3);
       const nextTitle = rows[0].status.state === 'in' ? W('正在進行', 'On now') : rows.length > 1 ? W('接下來', 'Coming up') : W('下一場', 'Next game');
       const mixed = all.some(x => country.includes(x));
-      const fill = (box, shown = rows, title = nextTitle) => put(box, el('p', { class: 'mini-h', text: title }), el('div', { class: 'q-card list' }, shown.map(x => eventRow(x, { league: mixed || ahead.some(y => country.includes(y)) }))));
+      const fill = (box, shown = rows, title = nextTitle) => put(box, el('p', { class: 'mini-h', text: title }), el('div', { class: 'q-card list' }, shown.map(x => eventRow(x, { league: mixed || ahead.some(y => country.includes(y)), round: true }))));
       // 賽程: what's ahead, his club's and his country's, up to 15 (概況 has the next one to three).
       const ahead = [...soon(country), ...soon(list)].sort((x, y) => Date.parse(x.start) - Date.parse(y.start)).slice(0, 15);
       fill(nextBox);

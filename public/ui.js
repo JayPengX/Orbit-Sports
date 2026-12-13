@@ -12,7 +12,7 @@ import { pickKind } from './lib/follows.mjs';
 import { badgeOf } from './lib/leaders.mjs';
 import { otherName } from './lib/compname.mjs';
 import { AUDIO_NAMES, hasAudio, ALT_VIEW } from './lib/broadcast.mjs';
-import { freshHeadshot, SESSION_NAMES, espnSummary, onAir } from './lib/espn.mjs';
+import { freshHeadshot, SESSION_NAMES, espnSummary, onAir, roundTag } from './lib/espn.mjs';
 import * as kitQ from '#kit/orbit.mjs';
 import * as kitUI from '#kit/ui.mjs';
 import { addDays } from '#kit/format.mjs';
@@ -713,7 +713,11 @@ const rowTags = (e, { league, picked, tag, mine = false }) => {
   const kids = [mine ? mineMark() : rowMark(picked), league ? compChip(e) : null, tag ? el('span', { class: 'q-tag', text: tag }) : null, tvLine(e)].filter(Boolean);
   return kids.length ? el('div', { class: 'ev-tags' }, kids) : null;
 };
-export function eventRow(e, { league = true, day = true, picked = false, mark = true, mine = false } = {}) {
+// `round`: a team's or a player's list, its football rows saying their round (第 16 輪) where there's no
+// stage; the day's list says it once in its head (Jay 12-13).
+export function eventRow(e, opts = {}) {
+  let { league = true, day = true, picked = false, mark = true, mine = false, round = false } = opts;
+  const asked = e;
   // (A play-off side the league lists as TBD: the two who could take it, app.js withOptions.)
   e = ctx.withOptions?.(e) || e;
   // (The row's light and pill say 推薦 only: a followed league's games are all theirs, Jay 2026-11-03.
@@ -727,10 +731,14 @@ export function eventRow(e, { league = true, day = true, picked = false, mark = 
     const series = seriesText(e);
     // (A club's own league's game from FotMob, which ESPN doesn't have: no game page to open.)
     const attrs = e.abroad ? { class: `event-row abroad${live ? ' live' : ''}` } : { class: `event-row${live ? ' live' : ''}${markCls}`, type: 'button', disabled: e.status?.void ? true : null, onclick: () => ctx.openEvent(e) };
-    return el(e.abroad ? 'div' : 'button', attrs, [
+    // (Its round drawn again once its season's read: the row put back in its place.)
+    let row = null;
+    const tag = stageTag(e, ctx.locale) || (round ? roundTag(e, ctx.locale, () => row?.isConnected && row.replaceWith(eventRow(asked, opts))) : '');
+    row = el(e.abroad ? 'div' : 'button', attrs, [
       el('div', { class: 'event-meta' }, [statusEl(e, day)]),
-      el('div', { class: 'event-sides' }, [...sidesOf(e).map(s => sideLine(s, e, s === e.home ? w.home : w.away)), series ? el('small', { class: 'series-line', text: series }) : null, liveLine(e), rowTags(e, { league, picked: kind, tag: stageTag(e, ctx.locale), mine })])
+      el('div', { class: 'event-sides' }, [...sidesOf(e).map(s => sideLine(s, e, s === e.home ? w.home : w.away)), series ? el('small', { class: 'series-line', text: series }) : null, liveLine(e), rowTags(e, { league, picked: kind, tag, mine })])
     ]);
+    return row;
   }
   // A race weekend (or one of its sessions): one row.
   const ended = e.sessionKey ? e.sessions?.find(x => x.abbr === e.sessionKey) : e.sessions?.at(-1);

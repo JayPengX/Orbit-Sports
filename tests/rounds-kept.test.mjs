@@ -32,3 +32,19 @@ test('a season counted is kept for the next open', async () => {
   assert.equal(weekOf(e), 2);
   assert.equal(JSON.parse(store.get('fx.rounds'))['epl|2027']?.m?.x2, 2, 'kept on the phone');
 });
+
+// Jay 12-13: the round was on the day's schedule only, never on a team's or a player's games. A team's
+// game and a player's logged one ({ id, league, date }) say theirs; a game without one says nothing.
+test("a team's game and a player's logged game say their round", async () => {
+  store.set('fx.rounds', JSON.stringify({ 'epl|2024': { at: Date.now(), m: { 760001: 16 } }, 'ucl|2024': { at: Date.now(), m: { 770001: 6 } } }));
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  // (A season of its own: the tests above count theirs behind, in the same module.)
+  const old = id => ({ ...game(id, '12-14'), start: '2024-12-14T15:00:00Z' });
+  const { roundTag } = await import('../public/lib/espn.mjs');
+  assert.equal(roundTag(old('760001')), '第 16 輪');
+  assert.equal(roundTag(old('760001'), 'en'), 'Matchweek 16');
+  assert.equal(roundTag({ id: '760001', league: 'epl', date: '2024-12-14T15:00Z', opp: {} }), '第 16 輪', "a player's game log");
+  assert.equal(roundTag({ ...old('770001'), league: 'ucl' }), '第 6 比賽日');
+  assert.equal(roundTag({ ...old('760001'), round: 'final' }), '', 'a stage of its own: none');
+  assert.equal(roundTag({ id: '1', league: '', date: '2026-12-13' }), '', 'no league: none');
+});
