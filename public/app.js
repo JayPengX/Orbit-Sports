@@ -33,7 +33,7 @@ import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { FUTURES } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
-import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun } from './lib/f1.mjs';
+import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun, tableBehind } from './lib/f1.mjs';
 import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
 import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
@@ -4945,11 +4945,16 @@ function racesLeft(league) {
 ctx.racesLeft = racesLeft;
 // A race series' season run to its end (F1's after its last flag, till the next one's first race):
 // its year, for 排名 and 數據 said as its final ones (Jay 12-13: "just show what ended and label it").
+// (A table a season behind the races, the new season's first night: that one's year, over too.)
 function seasonOver(league) {
   if (LEAGUES[league]?.sport !== 'racing') return null;
   const left = racesLeft(league);
+  const year = Number(tables.get(league)?.year) || 0;
+  if (tableBehind(year, left)) return year;
   return left && !left.races && !left.sprints && left.season ? left.season : null;
 }
+// The races left for a table's title race: none worked on a table a season behind (lib/f1.mjs tableBehind).
+const leftFor = (league, groups) => (tableBehind(groups?.year, racesLeft(league)) ? null : racesLeft(league));
 // The banner the playoffs' and tables' 上季 already have, for a season over.
 const overBanner = (year, zh, en) => el('p', { class: 'po-banner' }, [el('strong', { text: locale === 'en' ? `${year} season` : `${year} 賽季` }), document.createTextNode(locale === 'en' ? `: over, ${en}.` : `　已結束，${zh}。`)]);
 // The title fight going into a race weekend (its sheet): each table as 排名
@@ -4961,6 +4966,8 @@ ctx.titleFight = async league => {
   if (league === 'f1' && !f1Rounds?.length) f1Rounds = ((await seasonEvents(league).catch(() => [])) || []).filter(e => e.sessions?.length);
   const sport = LEAGUES[league].sport;
   // (`left`: the races and sprints still to run, for the title fight as it stands while one runs.)
+  // (A table a season behind: last season's, no fight for this one's weekends yet.)
+  if (sport === 'racing' && !leftFor(league, groups) && racesLeft(league)) return null;
   const left = racesLeft(league);
   return S.tableNow(groups, league, recentOf(league)).map(g => ({ g, left, race: standingsRace(g, sport, { total: SEASON_GAMES[league] || null, left, team: sport === 'racing' && !g.rows.some(r => r.athlete) }) }));
 };
@@ -5155,7 +5162,7 @@ function tableOf(league) {
   // unsaid. The game on is the next one, said as this one (raceBlock).
   // (F1: the races over in, the one on not: its title fight is said as of the last flag.)
   const settledNow = sport === 'racing' ? S.tableNow(groups, league, recent) : S.tableNow(groups, league, recent.filter(e => e.status?.state !== 'in'));
-  const races = settledNow.map(g => standingsRace(g, sport, { total: SEASON_GAMES[league] || null, left: racesLeft(league), team: sport === 'racing' && !g.rows.some(r => r.athlete) }));
+  const races = settledNow.map(g => standingsRace(g, sport, { total: SEASON_GAMES[league] || null, left: leftFor(league, groups), team: sport === 'racing' && !g.rows.some(r => r.athlete) }));
   // A league by division (MLB's): its playoff seeds first, the divisions' rows marked by them.
   const { picture, divisions } = seedPicture(now, league, locale);
   // 奪冠機率 (Polymarket's) over the table: the few with a chance, its shape held while read.
