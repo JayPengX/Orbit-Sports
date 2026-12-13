@@ -101,6 +101,8 @@ export function heroGame(e, { eyebrow = '', picked = false, mine = false, onOpen
 // A finished game as a small card for a rail: the league, both sides with
 // their scores (the winner's strong), where it can be watched again.
 export function scoreCard(e, onOpen) {
+  // (A play-off side the league lists as TBD: as the bracket has it, as a list's row does; app.js withOptions.)
+  e = ctx.withOptions?.(e) || e;
   const w = e.kind === 'match' ? winners(e) : null;
   const side = (s, win) => el('span', { class: `sc-side${win ? ' win' : ''}` }, [s.athlete ? personPic(s, e.league, 'sm round') : logo(s.logo, s.name, 'sm'), homeName(el('span', { class: 'sc-name q-fit', text: s.short || s.name }), e, s), el('b', { class: 'num', text: e.status.void || e.status.state === 'pre' ? '' : scoreText(s.score) })]);
   const champ = e.kind !== 'match' ? (e.sessionKey ? e.sessions?.find(x => x.abbr === e.sessionKey) : e.sessions?.at(-1))?.field?.[0] : null;

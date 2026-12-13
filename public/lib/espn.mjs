@@ -28,6 +28,7 @@ import { asiaMonth, asiaMonthOf, CATALOG, TSDB_DAY, TSDB_CPBL, parseTsdbDay } fr
 import { proxyJson, packJson, peekJson } from '#kit/orbit.mjs';
 import { mlbPostseason, mlbPostseasonUrl, mlbGameFor as postGameFor, mlbGone } from '#kit/postseason.mjs';
 import { roundName } from './stage.mjs';
+import { undecided } from './bracket.mjs';
 import { teamNameZh } from '#kit/names.mjs';
 import { groupZh } from './statnames.mjs';
 import { fold } from './text.mjs';
@@ -424,10 +425,30 @@ export async function scoreboard(league, dates, keep = 6 * 3_600_000, ahead = LI
   const parsed = pages.map((p, i) => (p ? parseScoreboard(p, league).map(e => ({ ...e, usDay: /^\d{8}$/.test(String(list[i] ?? '')) ? String(list[i]) : usDayOf(e.start) })) : []));
   settleSeries(parsed.flat());
   const seen = new Set();
-  const events = parsed.flat().filter(e => !seen.has(e.id) && seen.add(e.id));
+  let events = parsed.flat().filter(e => !seen.has(e.id) && seen.add(e.id));
+  // (A game to come with a side TBD on a day's page: its month's page asked too, which ESPN keeps
+  // fresher; its copy there where it knows the sides. Jay 12-13: the MLS final, 新英格蘭 at 溫哥華 on
+  // the month's page, read 待定 v 待定 and its time 待定 from the day's.)
+  const stale = events.filter(behindPage);
+  if (stale.length && list.some(d => /^\d{8}$/.test(String(d)))) {
+    const months = [...new Set(stale.map(e => String(e.usDay || usDayOf(e.start)).slice(0, 6)))];
+    const fresh = (await Promise.all(months.map(m => getJson(urlOf(m), { ttl: 10 * 60_000, valid: scoreboardShaped }).catch(() => null))))
+      .filter(Boolean)
+      .flatMap(p => parseScoreboard(p, league));
+    events = fresherCopies(events, fresh);
+  }
   if (league !== 'mlb') return said(noteLatest(settleSeries(events)).map(fixTime));
   const [live] = await Promise.all([withMlbLive(events), loadPostseason(events)]);
   return said(noteLatest(byMlbPostseason(settleSeries(await withMlbHours(live)))).map(fixTime));
+}
+
+// A game to come a page lists with a side TBD (ESPN's "TBD Home"): another page may know it.
+export const behindPage = e => e?.kind === 'match' && e.status?.state === 'pre' && (undecided(e.home) || undecided(e.away));
+// Each game a page has behind (behindPage) as another page has it, where that one knows both
+// sides: its sides, start and status (the day it's on kept, `usDay`); every other game as it was.
+export function fresherCopies(events, others) {
+  const byId = new Map((others || []).filter(x => x?.kind === 'match' && !undecided(x.home) && !undecided(x.away)).map(x => [String(x.id), x]));
+  return events.map(e => (behindPage(e) && byId.has(String(e.id)) ? { ...byId.get(String(e.id)), usDay: e.usDay } : e));
 }
 
 // One game as its day's list has it, alone (ESPN's scoreboard/<id>: the same
@@ -1635,6 +1656,48 @@ async function lastSeasonMeetings(league, data) {
   for (const g of games) for (const t of [g.home, g.away]) if (t.winner) wins[t.id] = (wins[t.id] || 0) + 1;
   const name = sched?.requestedSeason?.displayName || String(year - 1);
   return { season: name, n: games.length, wins, games };
+}
+// Two clubs' last meetings (H2H_MAX, the newest first) from one's schedules, season by season
+// back, before `before` (ms): soccer's 近期交手 for a game whose own ESPN page is behind (still TBD,
+// no head-to-head of its own: Jay 12-13, the MLS final). The summary's shape: { summary, kind,
+// events, games, h2h: { n, wins, draws } }, or null with none.
+export function meetingsFrom(schedules, a, b, before = Infinity) {
+  const side = c => ({ id: String(c.team?.id ?? ''), abbr: c.team?.abbreviation || '', name: c.team?.displayName || '', short: c.team?.shortDisplayName || '', logo: logoOf(c.team), score: String(c.score?.displayValue ?? c.score ?? ''), winner: Boolean(c.winner) });
+  const seen = new Set();
+  const games = (schedules || [])
+    .flatMap(sc => sc?.events || [])
+    .map(ev => ({ ev, comp: ev.competitions?.[0] }))
+    .filter(({ ev, comp }) => comp?.status?.type?.completed && Date.parse(ev.date) < before && !seen.has(String(ev.id)) && seen.add(String(ev.id)))
+    .filter(({ comp }) => [a, b].every(id => (comp.competitors || []).some(c => String(c.team?.id) === String(id))))
+    .map(({ ev, comp }) => {
+      const [home, away] = ['home', 'away'].map(k => side(comp.competitors.find(c => c.homeAway === k) || {}));
+      return { id: String(ev.id), date: ev.date, home, away };
+    })
+    .sort((x, y) => Date.parse(y.date) - Date.parse(x.date))
+    .slice(0, H2H_MAX);
+  if (!games.length) return null;
+  const wins = {};
+  let draws = 0;
+  for (const g of games) {
+    const w = [g.home, g.away].find(t => t.winner);
+    if (w) wins[w.id] = (wins[w.id] || 0) + 1;
+    else draws++;
+  }
+  return { summary: '', kind: 'head-to-head', events: [], games, h2h: { n: games.length, wins, draws } };
+}
+// (Five seasons at a time, back to fifteen, until the last five meetings are found: two sides of a
+// big league may not meet for years; ESPN's own list went back to 2017 for the 2026 MLS Cup.)
+export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, back = 15 } = {}) {
+  const l = LEAGUES[league];
+  if (!l?.espn || !a || !b) return null;
+  const year = new Date(before).getUTCFullYear();
+  const url = y => `${SITE}/${l.espn}/teams/${encodeURIComponent(a)}/schedule?season=${y}`;
+  const pages = [];
+  for (let from = 0; from < back; from += step) {
+    pages.push(...(await Promise.all(Array.from({ length: step }, (_, i) => getJson(url(year - from - i), { ttl: 24 * 3_600_000 }).catch(() => null)))));
+    if ((meetingsFrom(pages, a, b, before)?.h2h.n || 0) >= H2H_MAX) break;
+  }
+  return meetingsFrom(pages, a, b, before);
 }
 // A finished game's box score alone, for 首頁's cards of who led each side
 // (Jay 2026-11-05: "an empty space then it jump in"): the phone's copy at
