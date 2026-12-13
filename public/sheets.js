@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, seasonBreak, aheadPage, AHEAD_STEP, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
+import { freshGame, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -8341,7 +8341,7 @@ function clinchGame(league, id, n, redo) {
     games => {
       const all = clinchWaits.get(key) || [];
       clinchWaits.delete(key);
-      const e = games.filter(e => e.status?.state !== 'post')[n - 1];
+      const e = nthGameAhead(games, league, n);
       if (!e?.start || Number.isNaN(Date.parse(e.start))) return void none(all);
       const moved = e.id !== had?.id;
       clinchGames.set(key, e);
@@ -8455,16 +8455,18 @@ function raceBlock(race, g, league, many, asIs = false) {
   const perRound = sport === 'soccer' && (roundKind(league) === 'matchweek' || Boolean(LEAGUES[league]?.cup));
   const roundAt = (n, bold = x => x) => (L() === 'en' ? `${roundLabel(league, n, n, 'en').replace(/\d+/, bold)}` : roundLabel(league, n).replace(/\d+/, bold));
   const leftWord = n => (sport === 'racing' ? W(`還剩 ${n} 站`, `${n} to go`) : perRound ? W(`還剩 ${n} ${roundKind(league) === 'matchday' ? '個比賽日' : '輪'}`, `${n} ${roundKind(league) === 'matchday' ? 'matchday' : 'matchweek'}${n === 1 ? '' : 's'} to go`) : W(`還剩 ${n} 場`, `${n} game${n === 1 ? '' : 's'} to go`));
-  // The soonest as the leader's game day (4/2), once its schedule's in: a league without rounds (the NBA, MLB, MLS).
+  // The soonest as the leader's game day (4/2), once its schedule's in; a league counted in rounds
+  // its round's day beside it, the leader's game in it (第 17 輪（12/20）: Jay 12-13, a team's games
+  // carry no round, so 第 17 輪 alone couldn't be found on them).
   let redo = () => {};
   const dayOf = t => {
-    if (perRound || sport === 'racing' || !(t.soonest > 0) || !t.leader?.id) return '';
+    if (sport === 'racing' || !(t.soonest > 0) || !t.leader?.id) return '';
     const e = clinchGame(league, t.leader.id, t.soonest, () => redo());
     if (!e) return '';
     const d = new Date(Date.parse(e.start));
     return L() === 'en' ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : `${d.getMonth() + 1}/${d.getDate()}`;
   };
-  const when = t => (t.soonest == null ? '' : perRound ? W(`最快${roundAt(t.round)}`, `${roundAt(t.round)} at the earliest`) : sport === 'racing' ? (t.at ? W(`最快${t.at}`, `${t.at} at the earliest`) : W(`最快再 ${t.soonest} 站`, `${t.soonest} race weekends from now at the earliest`)) : (dayOf(t) ? W(`最快 ${dayOf(t)}`, `${dayOf(t)} at the earliest`) : W(`最快第 ${t.round} 場`, `game ${t.round} at the earliest`)));
+  const when = t => (t.soonest == null ? '' : perRound ? (dayOf(t) ? W(`最快${roundAt(t.round)}（${dayOf(t)}）`, `${roundAt(t.round)} (${dayOf(t)}) at the earliest`) : W(`最快${roundAt(t.round)}`, `${roundAt(t.round)} at the earliest`)) : sport === 'racing' ? (t.at ? W(`最快${t.at}`, `${t.at} at the earliest`) : W(`最快再 ${t.soonest} 站`, `${t.soonest} race weekends from now at the earliest`)) : (dayOf(t) ? W(`最快 ${dayOf(t)}`, `${dayOf(t)} at the earliest`) : W(`最快第 ${t.round} 場`, `game ${t.round} at the earliest`)));
   // The span to the soonest: 墨西哥站, 接下來 2 站, 這一輪, 下一場.
   const spanWord = t => (sport === 'racing' ? (t.soonest === 1 ? t.at || W('下一站', 'the next race') : W(`接下來 ${t.soonest} 站`, `the next ${t.soonest} races`)) : t.soonest === 1 ? (perRound ? W('這一輪', 'this round') : W('下一場', 'the next game')) : W(`接下來 ${t.soonest} ${perRound ? '輪' : '場'}`, `the next ${t.soonest} ${perRound ? 'rounds' : 'games'}`));
   // What it takes by then against each rival who could still stop it
@@ -8486,13 +8488,16 @@ function raceBlock(race, g, league, many, asIs = false) {
       // not), so say when at the soonest, and what it takes by then.
       if (race.unit === 'wins') return line('clock', W(`${b(nm(t.leader))} ${k ? `第 ${k + 1} 名` : many ? top : '封王'}魔術數字 ${b(t.magic)}`, `${b(nm(t.leader))}: ${k ? `P${k + 1} ` : ''}magic number ${b(t.magic)}`), when(t));
       const what = k ? W(`確定第 ${k + 1} 名`, `clinch P${k + 1}`) : many ? W(`確定${top}`, 'clinch 1st') : W('封王', 'clinch the title');
-      const at = perRound ? W(`最快${roundAt(t.round, b)}`, `in ${roundAt(t.round, b)} at the earliest`) : sport === 'racing' ? (t.at ? W(`最快在${b(t.at)}`, `at ${b(t.at)} at the earliest`) : t.soonest === 1 ? W('最快下一站就', 'at the next race at the earliest') : W(`最快再 ${b(t.soonest)} 站`, `${b(t.soonest)} race weekends from now at the earliest`)) : t.soonest === 1 && onNow(t.leader.id) ? W('最快這場', 'this game') : dayOf(t) ? W(`最快 ${b(dayOf(t))} `, `on ${b(dayOf(t))} at the earliest`) : W(`最快第 ${b(t.round)} 場`, `in game ${b(t.round)} at the earliest`);
+      const roundOnly = W(`最快${roundAt(t.round, b)}`, `in ${roundAt(t.round, b)} at the earliest`);
+      const at = perRound ? (dayOf(t) ? W(`最快${roundAt(t.round, b)}（${b(dayOf(t))}）`, `in ${roundAt(t.round, b)} (${b(dayOf(t))}) at the earliest`) : roundOnly) : sport === 'racing' ? (t.at ? W(`最快在${b(t.at)}`, `at ${b(t.at)} at the earliest`) : t.soonest === 1 ? W('最快下一站就', 'at the next race at the earliest') : W(`最快再 ${b(t.soonest)} 站`, `${b(t.soonest)} race weekends from now at the earliest`)) : t.soonest === 1 && onNow(t.leader.id) ? W('最快這場', 'this game') : dayOf(t) ? W(`最快 ${b(dayOf(t))} `, `on ${b(dayOf(t))} at the earliest`) : W(`最快第 ${b(t.round)} 場`, `in game ${b(t.round)} at the earliest`);
       // (English runs long: last, the place alone, "at the earliest" left to "could".)
       const near = sport === 'racing' && t.at ? `at ${b(t.at)}` : at;
       const says = (who, short) => W(`${b(who)} ${at}${what}`, `${b(who)} could ${what} ${short ? near : at}`);
       // (Chinese short of room: without the spaces, 最快11/2確定第2名, then made smaller: one row.)
       const tight = x => (L() === 'en' ? x : x.replace(/ (?=[\d<])|(?<=[\d>]) /g, '').replace(/(?<=最快) |(?<=第) | (?=名)/g, ''));
-      return line('clock', [...new Set([says(nm(t.leader)), says(last(t.leader)), says(last(t.leader), true), ...(L() === 'en' ? [] : [tight(says(last(t.leader)))])])], [...resultLine(t), ...weekendLine(t), ...(sport === 'soccer' ? [] : marginLine(t)), ...leadLine(t)]);
+      // (Short of room, a round's day goes before the round: 第 17 輪 alone.)
+      const bare = who => W(`${b(who)} ${roundOnly}${what}`, `${b(who)} could ${what} ${roundOnly}`);
+      return line('clock', [...new Set([says(nm(t.leader)), says(last(t.leader)), says(last(t.leader), true), ...(L() === 'en' ? [] : [tight(says(last(t.leader)))]), ...(perRound && at !== roundOnly ? [bare(last(t.leader)), ...(L() === 'en' ? [] : [tight(bare(last(t.leader)))])] : [])])], [...resultLine(t), ...weekendLine(t), ...(sport === 'soccer' ? [] : marginLine(t)), ...leadLine(t)]);
     }
     if (t.soonest == null) return null;
     const next = g.rows[k + 1];
@@ -8502,7 +8507,10 @@ function raceBlock(race, g, league, many, asIs = false) {
     // (Early on several share first: 與 76 人 等 3 隊 同勝.)
     const level = race.unit === 'wins' ? g.rows.slice(k + 1).filter(r => r.stats.W === t.leader.stats.W && r.stats.L === t.leader.stats.L).length : 1;
     const rec = race.unit === 'wins' ? W(` ${t.leader.stats.W} 勝 ${t.leader.stats.L} 敗，`, ` ${t.leader.stats.W}–${t.leader.stats.L},`) : '';
-    return line('clock', W(`${name}${esc(when(t))}${dayOf(t) ? ' ' : ''}才會確定`, `${name}: ${esc(when(t))}`), !next ? '' : gap > 0 ? [true, false].map(full => W(`${nm(t.leader)}${full ? rec : ''} 領先 ${gap}${unit}`.replace('， ', '，'), `${nm(t.leader)}${full ? rec : ''} lead by ${gap}`)) : [true, false].map(full => W(`${nm(t.leader)}${full ? rec : ''} 與 ${nm(next)}${level > 1 ? ` 等 ${level} 隊` : ''} 同${race.unit === 'pts' ? '分' : '勝'}`.replace('， ', '，'), `${nm(t.leader)}${full ? rec : ''} level with ${nm(next)}${level > 1 ? ` +${level - 1}` : ''}`)));
+    // (A phone 320 wide: 才會 goes, then the spaces; the round's day stays.)
+    const settles = W(`${name}${esc(when(t))}${dayOf(t) && !perRound ? ' ' : ''}才會確定`, `${name}: ${esc(when(t))}`);
+    const ways = L() === 'en' ? [settles] : [...new Set([settles, settles.replace('才會確定', '確定'), settles.replace('才會確定', '確定').replace(/ (?=\d)|(?<=\d) /g, '')])];
+    return line('clock', ways.length > 1 ? ways : settles, !next ? '' : gap > 0 ? [true, false].map(full => W(`${nm(t.leader)}${full ? rec : ''} 領先 ${gap}${unit}`.replace('， ', '，'), `${nm(t.leader)}${full ? rec : ''} lead by ${gap}`)) : [true, false].map(full => W(`${nm(t.leader)}${full ? rec : ''} 與 ${nm(next)}${level > 1 ? ` 等 ${level} 隊` : ''} 同${race.unit === 'pts' ? '分' : '勝'}`.replace('， ', '，'), `${nm(t.leader)}${full ? rec : ''} level with ${nm(next)}${level > 1 ? ` +${level - 1}` : ''}`)));
   };
   // A line said again once its day is in (the schedule comes after the table).
   // (A line whose day or next game is still being read is drawn in its shape, waiting: kit waiting.)
