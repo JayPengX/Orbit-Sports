@@ -86,6 +86,8 @@ function finish(t, bestOf = 0) {
 // A side not decided yet (ESPN's "TBD", its ids -1 and -2); none at all is not one.
 // ("TBD", and MLS's "TBD Away" / "TBD Home": a place a wild card fills.)
 export const undecided = x => Boolean(x) && (/^tbd( (away|home))?$/i.test(String(x.en || x.abbr || x.name || x.short || '').trim()) || /^tbd( (away|home))?$/i.test(String(x.short || '').trim()) || Number(x.id) <= 0);
+// Both sides real clubs: neither TBD nor a place still played for (its two, playoffs.mjs optionSide).
+export const knownSides = e => e?.kind === 'match' && [e.home, e.away].every(x => x && !undecided(x) && !x.tbd);
 // A game's half of the draw (美聯 / 國聯, 東區 / 西區), '' when it has none:
 // from its note ("NLDS - Game 4"), ESPN's series title being "Playoff Series".
 const halfOf = e => /^(美聯|國聯|東區|西區)/.exec(roundName(e?.note || '', 'zh'))?.[1] || /^(美聯|國聯|東區|西區)/.exec(roundName(e?.round?.title || '', 'zh'))?.[1] || '';

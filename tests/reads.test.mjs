@@ -128,3 +128,19 @@ test('a league’s table unread is said so, never "this league has no table"', a
   assert.equal(tableSays([{ rows: [] }]), 'table');
 });
 
+
+// Jay 12-13: the MLS Cup read 待定 v 待定, its time 待定, from ESPN's day page; its month page had the two.
+test("a day page's game still TBD is read from the month page, where ESPN has its two sides", async () => {
+  pages.set('dates=20261218', { events: [game('401938809', '2026-12-18T20:00Z', 'TBD Home', 'TBD Away')] });
+  pages.set('dates=202612&', { events: [game('401938809', '2026-12-19T02:00Z', 'Vancouver Whitecaps', 'New England Revolution')] });
+  const [final] = await scoreboard('mls', ['20261218']);
+  assert.equal(final.home.name, 'Vancouver Whitecaps');
+  assert.equal(final.away.name, 'New England Revolution');
+  assert.equal(final.start, '2026-12-19T02:00Z');
+  assert.equal(final.usDay, '20261218');
+  // (A day with every side known asks no month page.)
+  asked.length = 0;
+  pages.set('dates=20261219', { events: [game('9', '2026-12-19T20:00Z', 'A', 'B')] });
+  await scoreboard('mls', ['20261219']);
+  assert.ok(!asked.some(u => u.includes('dates=202612&')));
+});

@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
+import { freshGame, meetingsOf, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, squadFacts, squadFixed, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, leaderList, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -42,7 +42,7 @@ import { LEAGUES, leagueName, hasTeamPage, hasStandings } from './lib/leagues.mj
 import { playerName, homeFirst, inOrder, shortWords, overflows, fitChoice } from './recap.js';
 import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShown, nextNeeds, standingsRace } from './lib/title.mjs';
 import { FORMATS, PICTURE_COLOR } from './lib/playoffs.mjs';
-import { undecided } from './lib/bracket.mjs';
+import { undecided, knownSides } from './lib/bracket.mjs';
 import { teamKey, leagueKey } from './lib/foryou.mjs';
 import { stillThen, sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
 
@@ -746,6 +746,13 @@ export async function openMatch(e) {
     // (A game drawn but not yet scheduled, playoffs.mjs's `tbd`: nothing of it to read yet, its page
     // an empty one's, so its tabs (陣容 from the rosters) draw as any game's; Jay 12-01, 陣容 showed 概況.)
     data = e.tbd ? { ...parseSummary({}, e.league), status: e.status } : behind(await summary(e.league, e.id));
+    // (Its own ESPN page behind the game (still TBD there, a game drawn from the bracket none at all) while
+    // the sides are known: their last meetings from a club's schedules, 近期交手 as any game's has it;
+    // Jay 12-13, the MLS final had none. Read before the page is drawn: no card popping in.)
+    if (data && knownSides(e) && (e.tbd || [data.home, data.away].some(undecided)) && !data.series?.some(x => x.h2h?.n)) {
+      const met = await meetingsOf(e.league, e.home.id, e.away.id, Date.parse(e.start) || Date.now()).catch(() => null);
+      if (met) data = { ...data, series: [met, ...(data.series || [])] };
+    }
     // (Opened over, its page over too: nothing more to read.)
     if (data?.status?.state === 'post' && e.status.state === 'post') pageOver = true;
   } catch {}
