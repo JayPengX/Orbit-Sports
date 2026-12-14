@@ -182,3 +182,26 @@ test('MLS Round One: a best of three, every game in the tie, the winner at two w
   assert.equal(t.next, null);
 });
 
+
+// Jay 12-14: "the bracket line got messed up badly for FA Cup due to its different way of things".
+test('FA Cup: from the second round, each tie beside the third-round tie it feeds, two drawn together a row apart', () => {
+  let n = 0;
+  const side = (id, score, winner) => ({ id, abbr: id, name: id, short: id, logo: '', score: String(score), winner });
+  const game = (key, start, [h, hs], [a, as], state = 'post') => ({ id: String(++n), league: 'facup', kind: 'match', start, round: { key, title: key }, status: { state }, home: side(h, hs, hs > as), away: side(a, as, as > hs) });
+  const events = [
+    game('first-round', '2026-11-01T15:00Z', ['Z1', 1], ['Z2', 0]),
+    // The second round, all twenty: S1 v S2 … S39 v S40, the first of each through.
+    ...Array.from({ length: 20 }, (_, i) => game('second-round', '2026-12-05T15:00Z', [`S${2 * i + 1}`, 2], [`S${2 * i + 2}`, 0])),
+    // The third, 32: the big clubs in; S3 and S5 drawn together.
+    ...[['P1', 'S1'], ['P2', 'P3'], ['S3', 'S5'], ['P4', 'P5'], ...Array.from({ length: 17 }, (_, i) => [`Q${i}`, `S${7 + 2 * i}`]), ...Array.from({ length: 11 }, (_, i) => [`R${i}`, `T${i}`])].map(([h, a], i) => game('third-round', new Date(Date.parse('2027-01-01T00:00Z') + i * 3_600_000).toISOString(), [h, 0], [a, 0], 'pre'))
+  ];
+  const m = playoffModel({ league: 'facup', events });
+  assert.deepEqual(m.rounds.slice(0, 2).map(r => r.key), ['second-round', 'third-round'], 'the first round is 賽程\'s, not the bracket\'s');
+  const third = m.rounds[1].ties.map(t => t && t.sides.map(s => s.id).join(' v '));
+  const second = m.rounds[0].ties.map(t => (t?.gap ? '' : t.sides.map(s => s.id).join(' v ')));
+  assert.equal(second.length, third.length, 'one row a third-round tie');
+  assert.equal(second[third.indexOf('P1 v S1')], 'S1 v S2', 'beside the tie it feeds');
+  assert.equal(second[third.indexOf('S3 v S5')], 'S3 v S4');
+  assert.equal(Math.abs(second.indexOf('S5 v S6') - third.indexOf('S3 v S5')), 1, 'the second into the same tie a row away, where no tie of its own stands');
+  assert.equal(second.filter(Boolean).length, 20);
+});
