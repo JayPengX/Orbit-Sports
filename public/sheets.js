@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, meetingsOf, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
+import { freshGame, meetingsOf, asiaMeetings, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -243,6 +243,8 @@ export async function openMatch(e) {
   let squads = null;
   // Each side's season leaders (數據領先, its own best in each stat), for 本季數據 head to head.
   let seasonLead = null;
+  // CPBL's and TPBL's 近期交手, from their own month lists (espn.mjs asiaMeetings).
+  let asiaMeet = null;
   // Polymarket's win probability where ESPN draws none (a game on: again each
   // minute); a game to come, its chance for each side now, where ESPN has no
   // prediction of its own.
@@ -610,7 +612,7 @@ export async function openMatch(e) {
     // (A game over a day and more ago: ESPN's injuries are today's, not that
     // night's, so none. Just over: who was out hurt stays, with who sat out, 未上場: Jay, 2026-10-28.)
     const shownView = view === 'stats' && part === 'players' ? 'players' : view === 'table' ? standPart : view;
-    const fresh = () => matchSection(shownView, data && { ...data, players: data.players.map(p => ({ ...p, tables: p.tables.map(tb => ({ ...tb, rows: tb.rows.map(numbered) })) })), table: past() ? [] : data.table, injuries: past() ? [] : withoutPlayed(mergeInjuries(data.injuries, hurt), data).map(t => ({ ...t, list: t.list.map(numbered) })), lineups, seasonPlayers: season, courtSquads: before || LEAGUES[e.league]?.sport === 'football' ? squads : null, seasonGames, seasonLead: past() ? null : seasonLead }, e, past() ? null : table, { line, wait, cup: cupGroup, coming: past() ? heldPast(coming) : coming, plays: Object.assign(playsKeep, { shown: view === 'plays' ? content.firstElementChild : null }) });
+    const fresh = () => matchSection(shownView, data && { ...data, players: data.players.map(p => ({ ...p, tables: p.tables.map(tb => ({ ...tb, rows: tb.rows.map(numbered) })) })), table: past() ? [] : data.table, injuries: past() ? [] : withoutPlayed(mergeInjuries(data.injuries, hurt), data).map(t => ({ ...t, list: t.list.map(numbered) })), lineups, seasonPlayers: season, courtSquads: before || LEAGUES[e.league]?.sport === 'football' ? squads : null, seasonGames, seasonLead: past() ? null : seasonLead }, e, past() ? null : table, { line, wait, cup: cupGroup, coming: past() ? heldPast(coming) : coming, met: asiaMeet, plays: Object.assign(playsKeep, { shown: view === 'plays' ? content.firstElementChild : null }) });
     const keep = view === 'plays' && playsKept?.data === data && playsKept.lang === L() && playsKept.over === over ? playsKept.node : null;
     const next = shownView === 'playoffs' ? playoffsNode(e.league, shownView) : shownView === 'cup' ? playoffsNode('nbacup', shownView, () => ctx.playoffsOf('nbacup', e)) : keep || fresh();
     // 概況: the line score and the game's moment are its flow's first card,
@@ -669,6 +671,8 @@ export async function openMatch(e) {
         if (groups) table = groups;
       })
     );
+  if (LEAGUES[e.league].asia && e.kind === 'match' && e.home?.id && e.away?.id && !e.home.tbd && !e.away.tbd)
+    later('meetings', asiaMeetings(e.league, e.home.id, e.away.id, Date.parse(e.start) || Date.now()).then(m => (asiaMeet = m)));
   if (!LEAGUES[e.league].espn) {
     paint();
     loadLine();
@@ -1890,7 +1894,7 @@ function highlights(e, waited = false) {
 
 // The overview: the teams side by side, what the match is (where, when, TV),
 // the win probability, each side's leaders, the season series and injuries.
-function overview(d, e, table, nameOf, { line = null, wait = { summary: true, line: true }, coming = null, cup = null } = {}) {
+function overview(d, e, table, nameOf, { line = null, wait = { summary: true, line: true }, coming = null, cup = null, met = null } = {}) {
   // (A read still coming: its part held in the shape that's coming, holdShape.
   // The game's own page still coming too, past the 3 s the first drawing
   // waits for it: what's drawn with it held, a read that's in or not.)
@@ -1981,7 +1985,7 @@ function overview(d, e, table, nameOf, { line = null, wait = { summary: true, li
         )
       : null,
     season: seasonLeadCard(d?.seasonLead, e) || (still('season') ? holdShape(seasonLeadCard(leadHeld(e), e)) : null),
-    series: d?.series[0]?.h2h?.n ? h2hCard(d.series[0], e) : d?.meetings?.h2h?.n ? h2hCard(d.meetings, e, { open: true, noDraw: true }) : d?.series[0]?.games?.length && ownSeriesCard(d.series[0], e) ? ownSeriesCard(d.series[0], e) : d?.series.length && d.series[0].summary && d.series[0].events.some(x => x.done) ? card(T('series'), el('p', { class: 'series-text', text: seriesZh(d.series[0].summary, e) }), { sub: { season: L() === 'en' ? 'Regular season' : '例行賽', playoff: L() === 'en' ? 'Playoffs' : '季後賽' }[d.series[0].kind] || '' }) : null,
+    series: d?.series[0]?.h2h?.n ? h2hCard(d.series[0], e) : (d?.meetings || met)?.h2h?.n ? h2hCard(d?.meetings || met, e, { open: true, noDraw: !(d?.meetings || met).h2h.draws }) : d?.series[0]?.games?.length && ownSeriesCard(d.series[0], e) ? ownSeriesCard(d.series[0], e) : d?.series.length && d.series[0].summary && d.series[0].events.some(x => x.done) ? card(T('series'), el('p', { class: 'series-text', text: seriesZh(d.series[0].summary, e) }), { sub: { season: L() === 'en' ? 'Regular season' : '例行賽', playoff: L() === 'en' ? 'Playoffs' : '季後賽' }[d.series[0].kind] || '' }) : null,
     // A game over: who sat it out (its box score's), then who was out hurt (no one twice).
     satOut: (d?.status || e.status).state === 'post' ? satOutCard(d, e) : null,
     injuries: hurtNow.some(i => i.list.length)

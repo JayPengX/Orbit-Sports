@@ -1715,6 +1715,30 @@ export async function finalBox(league, id) {
   const over = kept?.header?.competitions?.[0]?.status?.type?.completed === true;
   return parseSummary(over ? kept : await espnSummary(league, id), league);
 }
+// CPBL's and TPBL's 近期交手 (Jay 12-14: "you can't ignore any sport"): ESPN has neither; their own
+// month lists (the proxy's, asiaMonth, as the schedule reads them) back from the game's month, six
+// at a time, until the last ten meetings or three years (CPBL's sides meet about 24 times a season,
+// TPBL's about six). A game called off never counts; a tie (CPBL's after 12 innings) is a draw.
+export async function asiaMeetings(league, a, b, before = Date.now(), { max = MEETINGS_MAX, back = 36, step = 6, monthOf = m => asiaMonth(url => getJson(url, { ttl: 6 * 3_600_000 }), LEAGUES[league].asia, m) } = {}) {
+  if (!LEAGUES[league]?.asia || !a || !b) return null;
+  const [y, m] = asiaMonthOf(before).split('-').map(Number);
+  const pair = [a, b].map(String).sort().join('|');
+  const lists = [];
+  const pick = () => {
+    const seen = new Set();
+    return parseAsia(lists.flat(), league)
+      .filter(e => e.status?.state === 'post' && !e.status.void && Date.parse(e.start) < before && [e.home?.id, e.away?.id].map(String).sort().join('|') === pair && !seen.has(e.id) && seen.add(e.id))
+      .sort((x, z) => Date.parse(z.start) - Date.parse(x.start))
+      .slice(0, max);
+  };
+  for (let from = 0; from < back; from += step) {
+    lists.push(...(await Promise.all(Array.from({ length: step }, (_, i) => monthOf(new Date(Date.UTC(y, m - 1 - from - i, 1)).toISOString().slice(0, 7)).catch(() => [])))));
+    if (pick().length >= max) break;
+  }
+  const side = t => ({ id: String(t.id), abbr: t.abbr, name: t.name, short: t.short, logo: t.logo, score: String(t.score ?? ''), winner: Boolean(t.winner) });
+  const games = pick().map(e => ({ id: String(e.id), date: e.start, league, home: side(e.home), away: side(e.away) }));
+  return games.length ? { summary: '', kind: 'head-to-head', events: [], games, h2h: tallyMeetings(games) } : null;
+}
 // Soccer's 近期交手 the last ten, as every sport's (Jay 12-14: "soccer only provide match up history
 // up to last 5"): ESPN's own list stops at five; when it's full, the older ones from the clubs'
 // schedules (every competition), made one with it. Fewer than five: they've met no more, nothing read.
