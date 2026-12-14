@@ -72,6 +72,12 @@ const isActive = k => !activeSet || activeSet.has(k);
 const isActiveSport = sp => shownLeaguesOf(sp).length > 0;
 const shownLeaguesOf = sport => leaguesOf(sport).filter(isActive);
 const shownSports = () => Object.keys(SPORTS).filter(sp => shownLeaguesOf(sp).length);
+// Every sport to pick, one out of season too, last (Jay 12-14: in December a new phone's
+// 選擇你的運動 had no 棒球, MLB's and CPBL's off-season; "you can't ignore any sport"):
+// first run's list and 設定's 加入聯賽. Its leagues the same, those on now first.
+const pickableSports = () => Object.keys(SPORTS).filter(sp => leaguesOf(sp).length).sort((a, b) => Number(!isActiveSport(a)) - Number(!isActiveSport(b)));
+const pickableLeagues = sp => [...leaguesOf(sp)].sort((a, b) => Number(!isActive(a)) - Number(!isActive(b)));
+const restWord = () => L({ zh: '休賽中', en: 'Off season' });
 async function leagueHasGames(k, from, to) {
   const l = LEAGUES[k];
   // Shared-Data's game days first (sports/<league>/days.json, a few hundred
@@ -614,8 +620,8 @@ function openFollowEditor() {
         kitUI.grip(L({ zh: `拖曳排序：${name}`, en: `Reorder ${name}` }))
       ]);
     };
-    const toAdd = shownSports()
-      .map(sp => [sp, shownLeaguesOf(sp).filter(k => !p.leagues.includes(k))])
+    const toAdd = pickableSports()
+      .map(sp => [sp, pickableLeagues(sp).filter(k => !p.leagues.includes(k))])
       .filter(([, ks]) => ks.length);
     const openOne = f => (f.athlete ? openPlayer(f.league, f.id, f) : f.f1team === true ? openConstructor({ id: '', name: f.name, en: f.name }) : openTeam(f.league, f.id, f));
     const followKey = f => `${f.league}:${f.id}`;
@@ -645,7 +651,7 @@ function openFollowEditor() {
         teams ? el('div', { class: 'q-focus-sub', text: L({ zh: `${teams} 支球隊與選手`, en: `${teams} teams and players` }) }) : null
       ]),
       section(t('yourLeagues'), n ? ordered(p.leagues.map(leagueRow), keys => (state.prefs.leagues = keys)) : el('p', { class: 'muted small set-empty', text: t('noLeaguesYet') }), { sub: n > 1 ? hint : '' }),
-      toAdd.length ? section(L({ zh: '加入聯賽', en: 'Add a league' }), el('div', { class: 'q-card pad set-add' }, toAdd.flatMap(([sp, ks]) => [el('p', { class: 'mini-h', text: L(SPORTS[sp]) }), el('div', { class: 'set-grid' }, ks.map(tile))]))) : null,
+      toAdd.length ? section(L({ zh: '加入聯賽', en: 'Add a league' }), el('div', { class: 'q-card pad set-add' }, toAdd.flatMap(([sp, ks]) => [el('p', { class: 'mini-h', text: isActiveSport(sp) ? L(SPORTS[sp]) : `${L(SPORTS[sp])} · ${restWord()}` }), el('div', { class: 'set-grid' }, ks.map(tile))]))) : null,
       section(
         L({ zh: '球隊與選手', en: 'Teams and players' }),
         teams ? ordered(p.follows.map(followRow), keys => (state.prefs.follows = keys.map(k => state.prefs.follows.find(f => followKey(f) === k)).filter(Boolean))) : el('p', { class: 'muted small set-empty', text: t('teamsHint') }),
@@ -2572,13 +2578,15 @@ async function sportDays(sport) {
 function sportPicker() {
   const mine = followedSports();
   const chosen = new Set(state.prefs.leagues);
-  const rows = Object.entries(SPORTS)
-    .filter(([k]) => isActiveSport(k))
+  const rows = pickableSports()
+    .map(k => [k, SPORTS[k]])
     .map(([k, sp]) => {
       const i = mine.indexOf(k);
-      const all = shownLeaguesOf(k).sort((a, b) => Boolean(LEAGUES[b].top) - Boolean(LEAGUES[a].top));
+      const all = pickableLeagues(k).sort((a, b) => Number(!isActive(a)) - Number(!isActive(b)) || Boolean(LEAGUES[b].top) - Boolean(LEAGUES[a].top));
       const names = all.map(x => shortLeague(x));
-      const line = names.length > 4 ? L({ zh: `${names.slice(0, 4).join('、')} 等 ${names.length} 個`, en: `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` }) : names.join(L({ zh: '、', en: ', ' }));
+      const list = names.length > 4 ? L({ zh: `${names.slice(0, 4).join('、')} 等 ${names.length} 個`, en: `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` }) : names.join(L({ zh: '、', en: ', ' }));
+      // (Out of season: said, its leagues after it: 休賽中 · MLB、中華職棒.)
+      const line = isActiveSport(k) ? list : `${restWord()} · ${list}`;
       return sportRow({
         key: k,
         name: L(sp),

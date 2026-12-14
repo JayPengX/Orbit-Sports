@@ -94,16 +94,20 @@ function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = fals
   const row = g => {
     // (Each game in the page's order of the two, whoever was at home then.)
     const [first, second] = String(sidesOf(e)[0]?.id) === g.home.id ? [g.home, g.away] : [g.away, g.home];
-    // (Each side by its logo and score: the names are the card's header.)
-    const side = (t, right) => el('span', { class: `ls-side${right ? ' right' : ''}${t.winner ? ' win' : ''}`, title: team(t).short || t.short || t.abbr }, right ? [el('b', { class: 'num', text: t.score }), logo(team(t).logo || t.logo, t.name, 'xs')] : [logo(team(t).logo || t.logo, t.name, 'xs'), el('b', { class: 'num', text: t.score })]);
+    // (Each side by its logo and score, the names the card's header. Logo, score, dash, score, logo, each in its
+    // own column of one width down the card (--sw, the longest score's): the logos two straight lines, the
+    // scores against the dash; a 94 under a 108 no longer moved its logo in, Jay 12-14: "look like snake".)
+    const mark = t => el('span', { class: 'h2h-logo', title: team(t).short || t.short || t.abbr }, [logo(team(t).logo || t.logo, t.name, 'xs')]);
+    const score = (t, right) => el('b', { class: `h2h-sc num${right ? ' right' : ''}${t.winner ? ' win' : ''}`, text: t.score });
+    const middle = el('span', { class: 'h2h-line' }, [mark(first), score(first), el('span', { class: 'ls-dash', text: '–' }), score(second, true), mark(second)]);
     const here = g.id === String(e.id);
     // Meetings span seasons and competitions (a Serie B game among Serie A's): each by its year and month, opened only where
     // the app has its league and season (opensHere); the score in the card's middle, under the draws (an empty column matching the date's).
     const day = localDate(Date.parse(g.date));
-    if (h2h ? !opensHere(g) : !open) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: day.slice(0, 7).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
-    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: g.league || e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: h2h ? day.slice(0, 7).replace('-', '/') : day.slice(5).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
+    if (h2h ? !opensHere(g) : !open) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: day.slice(0, 7).replace('-', '/') }), middle, g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
+    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: g.league || e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: h2h ? day.slice(0, 7).replace('-', '/') : day.slice(5).replace('-', '/') }), middle, el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
   };
-  return card(title, el('div', {}, [h2hView({ n: games.length, wins: tally, draws, noDraw }, e), el('div', { class: 'ls-games h2h-games' }, games.map(row))]), { sub });
+  return card(title, el('div', {}, [h2hView({ n: games.length, wins: tally, draws, noDraw }, e), el('div', { class: 'ls-games h2h-games', style: `--sw:${Math.max(1, ...games.flatMap(g => [g.home, g.away].map(t => String(t.score ?? '').length)))}ch` }, games.map(row))]), { sub });
 }
 // 近期交手, laid out as every sport's meetings (本季對戰, a playoff series): who won how many
 // and the draws, a pip a meeting, then each meeting (the newest first) with its score.
