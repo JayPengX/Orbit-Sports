@@ -81,13 +81,11 @@ function h2hView({ n, wins, draws, noDraw = false }, e) {
     n ? el('div', { class: `h2h-bar${n <= PIECE_EACH ? ' each' : ''}`, 'aria-hidden': 'true', style: (c => `--home:${c.home};--away:${c.away}`)(tintOf(e)) }, h2hPieces(inOrder(e, [['away', a], ['home', h]]), noDraw ? 0 : draws || 0, n).map(([k, grow]) => el('i', { class: k, style: share(grow) }))) : null
   ]);
 }
-// No meeting this season yet: last season's, as football's head-to-head is
-// drawn (each side's wins, one bar), then each game: the day, both sides
-// with their scores, the winner's strong; a tap opens it.
 // Meetings, each a row (its date, both sides by logo and score, the winner
 // bold), under who won how many: last season's, this season's, a playoff
 // series; the game open now marked.
-function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = false } = {}) {
+// (`h2h`: meetings across seasons, each by its year and month; `open`: each a game of this league, opened.)
+function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = false, open = !h2h, noDraw = !h2h } = {}) {
   const team = t => [e.home, e.away].find(x => String(x?.id) === t.id) || t;
   const tally = wins || games.reduce((w, g) => (([g.home, g.away].forEach(t => t.winner && (w[t.id] = (w[t.id] || 0) + 1))), w), {});
   const row = g => {
@@ -98,24 +96,22 @@ function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = fals
     const here = g.id === String(e.id);
     // Football's meetings span seasons and competitions (a Serie B game among Serie A's): each by its year and month, not opened
     // (its league isn't this one); the score in the card's middle, under the draws (an empty column matching the date's).
-    if (h2h) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: localDate(Date.parse(g.date)).slice(0, 7).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
-    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: localDate(Date.parse(g.date)).slice(5).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
+    const day = localDate(Date.parse(g.date));
+    if (!open) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: day.slice(0, 7).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
+    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: h2h ? day.slice(0, 7).replace('-', '/') : day.slice(5).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
   };
-  return card(title, el('div', {}, [h2hView({ n: games.length, wins: tally, draws, noDraw: !h2h }, e), el('div', { class: 'ls-games h2h-games' }, games.map(row))]), { sub });
+  return card(title, el('div', {}, [h2hView({ n: games.length, wins: tally, draws, noDraw }, e), el('div', { class: 'ls-games h2h-games' }, games.map(row))]), { sub });
 }
-// Football's 近期交手, laid out as every sport's meetings (上季對戰, 本季對戰):
-// who won how many and the draws, a pip a meeting, then each meeting (the
-// newest first) with its score.
-function h2hCard(s, e) {
+// 近期交手, laid out as every sport's meetings (本季對戰, a playoff series): who won how many
+// and the draws, a pip a meeting, then each meeting (the newest first) with its score.
+// Football's any competition (not opened); every other sport's its league's games (`more`:
+// opened, no draws; espn.mjs recentMeetings).
+function h2hCard(s, e, more = {}) {
   const { n, wins, draws } = s.h2h;
   const en = L() === 'en';
   // (Begun or over: the meetings before this one, never counting it: said so.)
   const sub = e.status?.state === 'pre' ? (en ? `Last ${n}` : `近 ${n} 次`) : en ? `Before this · last ${n}` : `賽前近 ${n} 次`;
-  return meetingsCard(en ? 'Head to head' : '近期交手', sub, s.games, e, { wins, draws, h2h: true });
-}
-function lastSeriesCard(ls, e) {
-  const en = L() === 'en';
-  return meetingsCard(en ? 'Last season' : '上季對戰', en ? `${ls.season} regular season · ${ls.n}` : `${ls.season} 例行賽 · ${ls.n} 場`, ls.games, e, { wins: ls.wins });
+  return meetingsCard(en ? 'Head to head' : '近期交手', sub, s.games, e, { wins, draws, h2h: true, ...more });
 }
 // This game's own series, as it stood when this game ended (a past game's
 // never the meetings after it): the regular season's 本季對戰, a playoff's
@@ -294,7 +290,7 @@ export async function openMatch(e) {
   // The game's own page a step behind the day's list (still "End of 4th"
   // there, over here): the list's word kept, never back from 完賽 to the break.
   const behind = sm => (sm && e.status.state === 'post' && sm.status?.state !== 'post' ? { ...sm, status: e.status } : sm);
-  // A game over a day and more ago (last season's, from 上季對戰): its page
+  // A game over a day and more ago (an earlier season's, from 近期交手): its page
   // that game's alone, never today's injuries, table or season leaders (Jay, 2026-10-21).
   const past = () => (data?.status || e.status).state === 'post' && Date.now() - Date.parse(e.start) > 36 * 3_600_000;
   let headSm = null;
@@ -1982,7 +1978,7 @@ function overview(d, e, table, nameOf, { line = null, wait = { summary: true, li
         )
       : null,
     season: seasonLeadCard(d?.seasonLead, e) || (still('season') ? holdShape(seasonLeadCard(leadHeld(e), e)) : null),
-    series: d?.series[0]?.h2h?.n ? h2hCard(d.series[0], e) : d?.lastSeries ? lastSeriesCard(d.lastSeries, e) : d?.series[0]?.games?.length && ownSeriesCard(d.series[0], e) ? ownSeriesCard(d.series[0], e) : d?.series.length && d.series[0].summary && d.series[0].events.some(x => x.done) ? card(T('series'), el('p', { class: 'series-text', text: seriesZh(d.series[0].summary, e) }), { sub: { season: L() === 'en' ? 'Regular season' : '例行賽', playoff: L() === 'en' ? 'Playoffs' : '季後賽' }[d.series[0].kind] || '' }) : null,
+    series: d?.series[0]?.h2h?.n ? h2hCard(d.series[0], e) : d?.meetings?.h2h?.n ? h2hCard(d.meetings, e, { open: true, noDraw: true }) : d?.series[0]?.games?.length && ownSeriesCard(d.series[0], e) ? ownSeriesCard(d.series[0], e) : d?.series.length && d.series[0].summary && d.series[0].events.some(x => x.done) ? card(T('series'), el('p', { class: 'series-text', text: seriesZh(d.series[0].summary, e) }), { sub: { season: L() === 'en' ? 'Regular season' : '例行賽', playoff: L() === 'en' ? 'Playoffs' : '季後賽' }[d.series[0].kind] || '' }) : null,
     // A game over: who sat it out (its box score's), then who was out hurt (no one twice).
     satOut: (d?.status || e.status).state === 'post' ? satOutCard(d, e) : null,
     injuries: hurtNow.some(i => i.list.length)

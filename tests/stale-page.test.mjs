@@ -64,3 +64,25 @@ test('近期交手 reads back five seasons at a time, only until it has the last
   const years = new Set(asked.map(t => /season=(\d{4})/.exec(t)?.[1]));
   assert.ok(years.has('2017') && !years.has('2016'), 'stopped once it had five');
 });
+
+// Jay 12-14: NBA's matchup history "should include more, cause most team only play a few against each other".
+test("every other sport's 近期交手: a regular-season game's last ten meetings, from the game's own season back", async () => {
+  const asked = [];
+  // (Four meetings a season, 2023-24 to 2026-27, filed by ESPN under 2024 … 2027.)
+  const by = Object.fromEntries([2024, 2025, 2026, 2027].map(y => [y, [0, 1, 2, 3].map(i => meet(`${y}-${i}`, `${y - (i < 2 ? 1 : 0)}-${i < 2 ? '11' : '02'}-1${i}T00:30Z`, ['2', String(90 + i)], ['18', '88']))]));
+  globalThis.fetch = async url => {
+    const u = new URL(url);
+    const answer = t => (asked.push(t), JSON.stringify({ events: by[/season=(\d{4})/.exec(t)?.[1]] || [] }));
+    if (u.searchParams.get('batch')) return new Response(`${u.searchParams.getAll('u').map((t, i) => JSON.stringify({ i, s: 200, b: answer(t) })).join('\n')}\n`);
+    return new Response(answer(u.searchParams.get('url') || String(url)));
+  };
+  const { recentMeetings, MEETINGS_MAX } = await import('../public/lib/espn.mjs');
+  const game = (type, league = 'nba') => recentMeetings(league, { header: { id: 'g', season: { year: 2027, type }, competitions: [{ date: '2026-12-20T00:30Z', competitors: [{ team: { id: '2' } }, { team: { id: '18' } }] }] } });
+  const s = await game(2);
+  assert.equal(MEETINGS_MAX, 10);
+  assert.equal(s.h2h.n, 10, 'ten, across seasons');
+  assert.equal(s.games[0].id, '2027-1', "this season's first (2026-27 is ESPN's 2027, not the calendar's 2026)");
+  assert.deepEqual(s.h2h.wins, { 2: 10 });
+  assert.equal(await game(3), null, 'a playoff game keeps its series');
+  assert.equal(await game(2, 'epl'), null, "football's head-to-head is ESPN's own");
+});

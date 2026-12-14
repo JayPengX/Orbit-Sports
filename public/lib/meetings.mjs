@@ -1,4 +1,4 @@
-// The meetings card's bar (近期交手, 上季對戰, 本季對戰): one bar across the
+// The meetings card's bar (近期交手, 本季對戰, a playoff series): one bar across the
 // card, under the counts it splits. Its pieces left to right, [class,
 // flex-grow]: the left side's wins from its end, the draws grey between,
 // the right side's wins from its end (Jay 2026-11-03: a pip a meeting under
