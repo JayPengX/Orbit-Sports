@@ -18,6 +18,7 @@ import { polymarketLine, polymarketNow, monthPack, gameKey, unpackLine, PM_LEAGU
 import { mlbDate, mlbScheduleUrl, mlbBoxUrl, mlbLiveGames, mlbGameOf, mlbBoxTables, mlbSeasonTables, mlbSquad, emptyBox, mlbDayGames, mlbGameAt, mlbLogLine, personKey, withPitchingChange } from './mlb.mjs';
 import { CORE_LINEUPS, coreRosterUrl, coreStarters, withRoster, mlbLineupsUrl, mlbLineups, byRosterName, rotowireUrl, rotowireGame } from './lineups.mjs';
 import { LEAGUES, hasTeams } from './leagues.mjs';
+import { ESPN_LEAGUE_ID } from './search.mjs';
 import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
@@ -1471,7 +1472,7 @@ export function parseSummary(data, league) {
   const listed = data?.seasonseries || [];
   const shown = (listed.length > 1 ? listed.filter(s => s.type !== 'preseason').sort((x, y) => rank(x) - rank(y)) : listed).filter(s => !(gameType === 2 && s.type === 'playoff'));
   const series = shown.map(s => {
-    const events = (s.events || []).map(ev => ({ id: String(ev.id), date: ev.date, done: Boolean(ev.statusType?.completed || ev.status === 'post'), score: (ev.competitors || []).map(c => `${c.team?.abbreviation || ''} ${c.score ?? ''}`).join(' · '), ...meetingSides(ev.competitors) }));
+    const events = (s.events || []).map(ev => ({ id: String(ev.id), date: ev.date, done: Boolean(ev.statusType?.completed || ev.status === 'post'), score: (ev.competitors || []).map(c => `${c.team?.abbreviation || ''} ${c.score ?? ''}`).join(' · '), league: meetingLeague(ev), ...(isFriendly(ev) ? { friendly: true } : {}), ...meetingSides(ev.competitors) }));
     if (s.type !== 'head-to-head') {
       // Each game played, both sides with their scores (the card's rows), and the wins each.
       const games = events.filter(ev => ev.done && ev.home && ev.away).map(({ id, date, home, away }) => ({ id, date, home, away }));
@@ -1496,7 +1497,7 @@ export function parseSummary(data, league) {
     const pens = new Map(done.map(ev => [String(ev.id), meetingResult(ev).pens]));
     const games = events
       .filter(ev => ev.done && ev.home && ev.away && pens.has(ev.id))
-      .map(({ id, date, home, away }) => ({ id, date, home, away, ...(pens.get(id) ? { pens: true } : {}) }))
+      .map(({ id, date, home, away, league, friendly }) => ({ id, date, home, away, league, ...(friendly ? { friendly } : {}), ...(pens.get(id) ? { pens: true } : {}) }))
       .sort((x, y) => Date.parse(y.date) - Date.parse(x.date));
     return { summary: '', events, games, h2h: { n: done.length, wins, draws } };
   });
@@ -1626,58 +1627,75 @@ export function meetingResult(ev) {
   const pens = Boolean(flagged) || /PEN/.test(ev?.statusType?.name || '');
   return { winner: null, pens, ...(flagged ? { shootout: id(flagged) } : {}) };
 }
+// The app's league a meeting was played in (ESPN's league slug, or its id in the event's uid
+// "s:600~l:700~e:…"), or null: a cup or league the app hasn't (sheets.js opens a meeting only in one it has).
+const LEAGUE_BY_ID = Object.fromEntries(Object.entries(ESPN_LEAGUE_ID).map(([k, id]) => [id, k]));
+const LEAGUE_BY_SLUG = Object.fromEntries(Object.entries(LEAGUES).filter(([, l]) => l.espn).map(([k, l]) => [l.espn, k]));
+// A friendly (preseason's, a club tour's): ESPN's slug or name says so, or its id where its own list gives only that
+// (club.friendly 19834, friendly.emirates_cup 11108). Never a meeting: Arsenal–Spurs in Hong Kong in July read as one.
+const FRIENDLY_IDS = new Set(['19834', '11108']);
+export const isFriendly = ev => /friendl/i.test(`${ev?.league?.slug || ''} ${ev?.league?.name || ''} ${ev?.league?.abbreviation || ''}`) || FRIENDLY_IDS.has(String(ev?.league?.id ?? /~l:(\d+)/.exec(ev?.uid || '')?.[1] ?? ''));
+export const meetingLeague = (ev, sport = 'soccer') => LEAGUE_BY_SLUG[ev?.league?.slug ? `${sport}/${ev.league.slug}` : ''] || LEAGUE_BY_ID[String(ev?.league?.id ?? /~l:(\d+)/.exec(ev?.uid || '')?.[1] ?? '')] || null;
 const meetingSide = c => ({ id: String(c.team?.id ?? c.id ?? ''), abbr: c.team?.abbreviation || '', name: c.team?.displayName || '', short: c.team?.shortDisplayName || '', logo: logoOf(c.team), score: String(c.score?.displayValue ?? c.score ?? ''), winner: Boolean(c.winner) });
 function meetingSides(list = []) {
   const h = list.find(c => c.homeAway === 'home');
   const a = list.find(c => c.homeAway === 'away');
   return h && a ? { home: meetingSide(h), away: meetingSide(a) } : {};
 }
-// Two clubs' last meetings (H2H_MAX, the newest first) from one's schedules, season by season
-// back, before `before` (ms): soccer's 近期交手 for a game whose own ESPN page is behind (still TBD,
-// no head-to-head of its own: Jay 12-13, the MLS final). The summary's shape: { summary, kind,
-// events, games, h2h: { n, wins, draws } }, or null with none.
-export function meetingsFrom(schedules, a, b, before = Infinity, max = H2H_MAX) {
+// Two sides' last meetings (`max`, the newest first) from one's schedules, season by season
+// back, before `before` (ms): 近期交手 past ESPN's five (soccer's, below), and for a game whose
+// own ESPN page is behind (still TBD, no head-to-head of its own: Jay 12-13, the MLS final).
+// Never a friendly. A shootout is a draw, as ESPN's own list counts it (`pens`). The summary's
+// shape: { summary, kind, events, games, h2h: { n, wins, draws } }, or null with none.
+export function meetingsFrom(schedules, a, b, before = Infinity, max = MEETINGS_MAX, own = null) {
   const side = c => ({ id: String(c.team?.id ?? ''), abbr: c.team?.abbreviation || '', name: c.team?.displayName || '', short: c.team?.shortDisplayName || '', logo: logoOf(c.team), score: String(c.score?.displayValue ?? c.score ?? ''), winner: Boolean(c.winner) });
   const seen = new Set();
   const games = (schedules || [])
     .flatMap(sc => sc?.events || [])
     .map(ev => ({ ev, comp: ev.competitions?.[0] }))
-    .filter(({ ev, comp }) => comp?.status?.type?.completed && Date.parse(ev.date) < before && !seen.has(String(ev.id)) && seen.add(String(ev.id)))
+    .filter(({ ev, comp }) => comp?.status?.type?.completed && Date.parse(ev.date) < before && !isFriendly(ev) && !seen.has(String(ev.id)) && seen.add(String(ev.id)))
     .filter(({ comp }) => [a, b].every(id => (comp.competitors || []).some(c => String(c.team?.id) === String(id))))
     .map(({ ev, comp }) => {
       const [home, away] = ['home', 'away'].map(k => side(comp.competitors.find(c => c.homeAway === k) || {}));
-      return { id: String(ev.id), date: ev.date, home, away };
+      const { pens } = meetingResult({ competitors: comp.competitors, statusType: comp.status?.type });
+      return { id: String(ev.id), date: ev.date, home, away, league: meetingLeague(ev) || own, ...(pens ? { pens: true } : {}) };
     })
     .sort((x, y) => Date.parse(y.date) - Date.parse(x.date))
     .slice(0, max);
-  if (!games.length) return null;
+  return games.length ? { summary: '', kind: 'head-to-head', events: [], games, h2h: tallyMeetings(games) } : null;
+}
+// Who won how many of `games` ({ home, away } with scores), and the draws (a shootout's one).
+export function tallyMeetings(games) {
   const wins = {};
   let draws = 0;
   for (const g of games) {
-    const w = [g.home, g.away].find(t => t.winner);
+    const [h, a] = [Number.parseFloat(g.home.score), Number.parseFloat(g.away.score)];
+    const w = Number.isFinite(h) && Number.isFinite(a) ? (h === a ? null : h > a ? g.home : g.away) : [g.home, g.away].find(t => t.winner);
     if (w) wins[w.id] = (wins[w.id] || 0) + 1;
     else draws++;
   }
-  return { summary: '', kind: 'head-to-head', events: [], games, h2h: { n: games.length, wins, draws } };
+  return { n: games.length, wins, draws };
 }
 // (Five seasons at a time, back to fifteen, until the last five meetings are found: two sides of a
 // big league may not meet for years; ESPN's own list went back to 2017 for the 2026 MLS Cup.)
 // (`year`: the season ESPN files the game under, where it isn't the calendar's: NBA's 2026-27 is 2027.)
-export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, back = 15, year = new Date(before).getUTCFullYear(), max = H2H_MAX } = {}) {
+export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, back = 15, year = new Date(before).getUTCFullYear(), max = MEETINGS_MAX } = {}) {
   const l = LEAGUES[league];
   if (!l?.espn || !a || !b) return null;
-  const url = y => `${SITE}/${l.espn}/teams/${encodeURIComponent(a)}/schedule?season=${y}`;
+  // (A club's every competition, its league's, cups' and Europe's: soccer/all. A league's own was its league games only.)
+  const url = y => `${SITE}/${l.sport === 'soccer' ? 'soccer/all' : l.espn}/teams/${encodeURIComponent(a)}/schedule?season=${y}`;
   const pages = [];
   for (let from = 0; from < back; from += step) {
     pages.push(...(await Promise.all(Array.from({ length: step }, (_, i) => getJson(url(year - from - i), { ttl: 24 * 3_600_000 }).catch(() => null)))));
     if ((meetingsFrom(pages, a, b, before, max)?.h2h.n || 0) >= max) break;
   }
-  return meetingsFrom(pages, a, b, before, max);
+  // (A league's own schedule is its own games: theirs, where ESPN doesn't name it; soccer/all's each names its own.)
+  return meetingsFrom(pages, a, b, before, max, l.sport === 'soccer' ? null : league);
 }
 // Every other sport's 近期交手 (Jay 12-14: NBA's "most team only play a few against each other,
 // like soccer"): a regular-season game's last ten meetings before it, across seasons (two sides
 // meet two to four times a season: about three seasons), from one side's schedules. A playoff
-// game keeps its series.
+// game keeps its series. Soccer's is ESPN's own list, five at most, made ten below (soccerMeetings).
 export const MEETINGS_MAX = 10;
 export function recentMeetings(league, data) {
   const head = data?.header;
@@ -1697,11 +1715,37 @@ export async function finalBox(league, id) {
   const over = kept?.header?.competitions?.[0]?.status?.type?.completed === true;
   return parseSummary(over ? kept : await espnSummary(league, id), league);
 }
+// Soccer's 近期交手 the last ten, as every sport's (Jay 12-14: "soccer only provide match up history
+// up to last 5"): ESPN's own list stops at five; when it's full, the older ones from the clubs'
+// schedules (every competition), made one with it. Fewer than five: they've met no more, nothing read.
+// Never a friendly (ESPN's own list has them), the count made again without.
+export async function soccerMeetings(league, data, sm) {
+  // (ESPN's own head-to-head: the series with a tally, `h2h`; its kind is unnamed.)
+  const at = (sm.series || []).findIndex(x => x.h2h);
+  const own = sm.series[at];
+  if (LEAGUES[league]?.sport !== 'soccer' || !own) return sm;
+  const sides = (data?.header?.competitions?.[0]?.competitors || []).map(c => String(c.team?.id ?? ''));
+  const full = own.games.length >= H2H_MAX && sides.length === 2 && sides.every(Boolean);
+  if (!full && !own.games.some(g => g.friendly)) return sm;
+  const start = Date.parse(data.header.competitions[0].date || '') || Date.now();
+  const self = String(data.header.id ?? '');
+  const more = full ? await meetingsOf(league, sides[0], sides[1], start, { year: Number(data.header.season?.year) || undefined, step: 3, back: 9 }).catch(() => null) : null;
+  const seen = new Set();
+  const games = [...own.games, ...(more?.games || [])]
+    .filter(g => !g.friendly && g.id !== self && !seen.has(g.id) && seen.add(g.id))
+    .sort((x, y) => Date.parse(y.date) - Date.parse(x.date))
+    .slice(0, MEETINGS_MAX);
+  if (!games.length) return { ...sm, series: sm.series.filter((_, i) => i !== at) };
+  const series = [...sm.series];
+  series[at] = { ...own, games, h2h: tallyMeetings(games) };
+  return { ...sm, series };
+}
 export async function summary(league, id) {
   const data = await espnSummary(league, id);
   let sm = parseSummary(data, league);
   const meetings = await recentMeetings(league, data).catch(() => null);
   if (meetings) sm = { ...sm, meetings };
+  sm = await soccerMeetings(league, data, sm).catch(() => sm);
   // MLB's 陣容: each side's whole active roster and who's in what role (MLB's box score).
   if (league === 'mlb') sm = await withMlbSquads(sm, data?.header?.competitions?.[0]?.date).catch(() => sm);
   // A game to come: no box score (ESPN's holds season totals under a game's

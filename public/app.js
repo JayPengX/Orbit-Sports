@@ -145,7 +145,8 @@ let sheetsRead = null;
 const sheets = () => (sheetsRead ||= import('./sheets.js').then(m => (S = m), error => ((sheetsRead = null), Promise.reject(error))));
 const lazily = name => (...args) => sheets().then(m => m[name](...args), () => {});
 const [openMatch, openFieldEvent, openTie, openTeam, openPlayer, openConstructor] = ['openMatch', 'openFieldEvent', 'openTie', 'openTeam', 'openPlayer', 'openConstructor'].map(lazily);
-Object.assign(ctx, { t, locale, state, q, openEvent, openTeam, openPlayer, openLeague, isFollowed, toggleFollow, track, isFollowedEvent, isFollowedGame, toggleFollowGame, weekendCard });
+// (`bounds`: a league's kept days, sports/bounds.json: what a sheet can open.)
+Object.assign(ctx, { t, locale, state, q, bounds: k => leagueBounds(k), openEvent, openTeam, openPlayer, openLeague, isFollowed, toggleFollow, track, isFollowedEvent, isFollowedGame, toggleFollowGame, weekendCard });
 
 // ---- What the person follows (on the pass) ---------------------------------------------
 
