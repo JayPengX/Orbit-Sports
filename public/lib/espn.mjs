@@ -1610,11 +1610,6 @@ export const asiaGame = e => (e?.league === 'cpbl' ? cpblGame(e) : e?.league ===
 // A game's summary as ESPN sends it (the same read summary() makes): when
 // its half ended, for 中場休息's countdown (the kit's watchHalftime).
 export const espnSummary = (league, id) => getJson(`${SITE}/${LEAGUES[league].espn}/summary?event=${encodeURIComponent(id)}`, { ttl: LIVE_TTL });
-// No meeting of the two this season yet (a series with none played): last
-// season's regular-season games between them, from one side's schedule
-// (kept a day): { season, n, wins: { teamId: n }, games: [{ id, date, home,
-// away }] }, or null. Not football's (its head-to-head is every meeting).
-const playedSeries = s => (s?.events || []).some(ev => /\d/.test(ev.score || '') && ev.done);
 // A meeting's two sides, home and away: { id, abbr, name, short, logo, score, winner }.
 // Football's head-to-head: the last five meetings at most (ESPN lists five).
 export const H2H_MAX = 5;
@@ -1637,31 +1632,11 @@ function meetingSides(list = []) {
   const a = list.find(c => c.homeAway === 'away');
   return h && a ? { home: meetingSide(h), away: meetingSide(a) } : {};
 }
-async function lastSeasonMeetings(league, data) {
-  const year = Number(data?.header?.season?.year);
-  const sides = (data?.header?.competitions?.[0]?.competitors || []).map(c => String(c.team?.id ?? ''));
-  if (!year || sides.length !== 2 || !sides.every(Boolean)) return null;
-  const sched = await getJson(`${SITE}/${LEAGUES[league].espn}/teams/${encodeURIComponent(sides[0])}/schedule?season=${year - 1}&seasontype=2`, { ttl: 24 * 3_600_000 });
-  const side = c => ({ id: String(c.team?.id ?? ''), abbr: c.team?.abbreviation || '', name: c.team?.displayName || '', short: c.team?.shortDisplayName || '', logo: logoOf(c.team), score: String(c.score?.displayValue ?? c.score ?? ''), winner: Boolean(c.winner) });
-  const games = (sched?.events || [])
-    .map(ev => ({ ev, comp: ev.competitions?.[0] }))
-    .filter(({ comp }) => comp?.status?.type?.completed && (comp.competitors || []).some(c => String(c.team?.id) === sides[1]))
-    .map(({ ev, comp }) => {
-      const [h, a] = ['home', 'away'].map(k => side(comp.competitors.find(c => c.homeAway === k) || {}));
-      return { id: String(ev.id), date: ev.date, home: h, away: a };
-    })
-    .sort((x, y) => y.date.localeCompare(x.date));
-  if (!games.length) return null;
-  const wins = {};
-  for (const g of games) for (const t of [g.home, g.away]) if (t.winner) wins[t.id] = (wins[t.id] || 0) + 1;
-  const name = sched?.requestedSeason?.displayName || String(year - 1);
-  return { season: name, n: games.length, wins, games };
-}
 // Two clubs' last meetings (H2H_MAX, the newest first) from one's schedules, season by season
 // back, before `before` (ms): soccer's 近期交手 for a game whose own ESPN page is behind (still TBD,
 // no head-to-head of its own: Jay 12-13, the MLS final). The summary's shape: { summary, kind,
 // events, games, h2h: { n, wins, draws } }, or null with none.
-export function meetingsFrom(schedules, a, b, before = Infinity) {
+export function meetingsFrom(schedules, a, b, before = Infinity, max = H2H_MAX) {
   const side = c => ({ id: String(c.team?.id ?? ''), abbr: c.team?.abbreviation || '', name: c.team?.displayName || '', short: c.team?.shortDisplayName || '', logo: logoOf(c.team), score: String(c.score?.displayValue ?? c.score ?? ''), winner: Boolean(c.winner) });
   const seen = new Set();
   const games = (schedules || [])
@@ -1674,7 +1649,7 @@ export function meetingsFrom(schedules, a, b, before = Infinity) {
       return { id: String(ev.id), date: ev.date, home, away };
     })
     .sort((x, y) => Date.parse(y.date) - Date.parse(x.date))
-    .slice(0, H2H_MAX);
+    .slice(0, max);
   if (!games.length) return null;
   const wins = {};
   let draws = 0;
@@ -1687,17 +1662,29 @@ export function meetingsFrom(schedules, a, b, before = Infinity) {
 }
 // (Five seasons at a time, back to fifteen, until the last five meetings are found: two sides of a
 // big league may not meet for years; ESPN's own list went back to 2017 for the 2026 MLS Cup.)
-export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, back = 15 } = {}) {
+// (`year`: the season ESPN files the game under, where it isn't the calendar's: NBA's 2026-27 is 2027.)
+export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, back = 15, year = new Date(before).getUTCFullYear(), max = H2H_MAX } = {}) {
   const l = LEAGUES[league];
   if (!l?.espn || !a || !b) return null;
-  const year = new Date(before).getUTCFullYear();
   const url = y => `${SITE}/${l.espn}/teams/${encodeURIComponent(a)}/schedule?season=${y}`;
   const pages = [];
   for (let from = 0; from < back; from += step) {
     pages.push(...(await Promise.all(Array.from({ length: step }, (_, i) => getJson(url(year - from - i), { ttl: 24 * 3_600_000 }).catch(() => null)))));
-    if ((meetingsFrom(pages, a, b, before)?.h2h.n || 0) >= H2H_MAX) break;
+    if ((meetingsFrom(pages, a, b, before, max)?.h2h.n || 0) >= max) break;
   }
-  return meetingsFrom(pages, a, b, before);
+  return meetingsFrom(pages, a, b, before, max);
+}
+// Every other sport's 近期交手 (Jay 12-14: NBA's "most team only play a few against each other,
+// like soccer"): a regular-season game's last ten meetings before it, across seasons (two sides
+// meet two to four times a season: about three seasons), from one side's schedules. A playoff
+// game keeps its series.
+export const MEETINGS_MAX = 10;
+export function recentMeetings(league, data) {
+  const head = data?.header;
+  const sides = (head?.competitions?.[0]?.competitors || []).map(c => String(c.team?.id ?? ''));
+  if (LEAGUES[league]?.sport === 'soccer' || !LEAGUES[league]?.espn || Number(head?.season?.type) === 3 || sides.length !== 2 || !sides.every(Boolean)) return Promise.resolve(null);
+  const before = Date.parse(head.competitions[0].date || '') || Date.now();
+  return meetingsOf(league, sides[0], sides[1], before, { year: Number(head.season?.year) || undefined, step: 3, back: 9, max: MEETINGS_MAX });
 }
 // A finished game's box score alone, for 首頁's cards of who led each side
 // (Jay 2026-11-05: "an empty space then it jump in"): the phone's copy at
@@ -1713,7 +1700,8 @@ export async function finalBox(league, id) {
 export async function summary(league, id) {
   const data = await espnSummary(league, id);
   let sm = parseSummary(data, league);
-  if (LEAGUES[league]?.sport !== 'soccer' && LEAGUES[league]?.espn && !sm.series?.some(playedSeries)) sm = { ...sm, lastSeries: await lastSeasonMeetings(league, data).catch(() => null) };
+  const meetings = await recentMeetings(league, data).catch(() => null);
+  if (meetings) sm = { ...sm, meetings };
   // MLB's 陣容: each side's whole active roster and who's in what role (MLB's box score).
   if (league === 'mlb') sm = await withMlbSquads(sm, data?.header?.competitions?.[0]?.date).catch(() => sm);
   // A game to come: no box score (ESPN's holds season totals under a game's

@@ -61,6 +61,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - 10-27 Standings card: once first is settled, the race moves to 2nd, then 3rd, down the table until every place is settled.
 - 11-01 Sides level on record or points are ordered by their league's official tiebreaks, never at random (`lib/tiebreak.mjs`); the NBA Cup's cards say why in one line. 11-06 No 同分 line under a league table.
 - 11-03 近期交手 is the last five meetings at most, each counted by its score (level is a draw, even on penalties, marked PK); one bar across the card, a piece a meeting; never padded.
+- 12-14 Every other sport's regular-season game has 近期交手 too (Jay: NBA teams "only play a few against each other"): the last ten meetings across seasons, each opened from its row (espn.mjs `recentMeetings`); a playoff game keeps its series.
 - 11-14 A face's team chip is small at its corner, on the card's colour, never a white disc over the face. A live update never draws a table anew (its scroll kept). The cup card says the group, the one 此戰 line and the table, nothing more.
 - 11-14 The NBA Cup isn't the playoffs: it lives in the NBA's 排名 (聯盟 · NBA 盃), never under 季後賽. Its groups count the games on as they stand (▲▼); 晉級 / 淘汰 only when every way the games left can go agrees (a tie the margins would settle is never sure).
 - 11-14 A 填滿空檔 game is the day's plan like his own: while one is to come or on, 首頁 stays on today. A player with no photo is a person drawn, never a flag. A competition in groups: its live groups first, a game's group on 概況 (`groupCard`). A player's 賽程 is his whole season, never 概況's five again. The reader's language changes the words, never which games: ELTA's Chinese listing is matched in Chinese from an English page too (`zhSides`, `tests/tv-sides-zh.test.mjs`).
@@ -117,7 +118,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 | `lib/leagues.mjs`, `search.mjs`, `statnames.mjs`, `stage.mjs`, `compname.mjs`, `i18n.mjs`, `text.mjs` | Leagues; search; Chinese names for stats, stages and competitions; text |
 | `lib/days.mjs`, `bounds.mjs`, `strip.mjs`, `retry.mjs` | Days on the viewer's clock; the days a league has; the date strip and 賽事's chosen day (kept across 全部 and the leagues); 首頁's way back from a sport chip (`sportBack`); failed reads tried again |
 | `lib/close.mjs`, `notice.mjs` | 拉鋸; what a change of state is for a notice; `pickFinals`: which picks' finals (今日推薦賽果) go on the Worker's list (today's and tomorrow's ahead, never one already over put on late) |
-| `lib/meetings.mjs` | The meetings card's bar (近期交手, 上季對戰, 本季對戰): a piece a meeting |
+| `lib/meetings.mjs` | The meetings card's bar (近期交手, 本季對戰, a playoff series): a piece a meeting |
 | `lib/follows.mjs` | A match followed on its own: only that game of its league (`matchOnly`), let go once over and told (`endedFollows`) |
 
 ## Run and test
