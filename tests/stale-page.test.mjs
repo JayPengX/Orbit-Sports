@@ -146,3 +146,27 @@ test('a past meeting opens only in a league the app has, inside the season it ke
   assert.equal(meetingOpens({ league: null, date: '2026-10-04T14:00Z' }, bounds), false, 'a cup the app hasn\'t');
   assert.equal(meetingOpens({ league: 'mls', date: '2019-10-04T14:00Z' }, bounds), true, 'no bounds known: as the date strip, any');
 });
+
+// Jay 12-14: "What about fucking baseball you can't ignore any sport": CPBL's and TPBL's 近期交手 too.
+test("CPBL's and TPBL's 近期交手: their own month lists back from the game, the last ten, a called-off game never", async () => {
+  const { asiaMeetings } = await import('../public/lib/espn.mjs');
+  const asked = [];
+  const team = (en, zh) => ({ en, zh });
+  const [lions, brothers, hawks] = [team('Uni-President Lions', '統一7-ELEVEn獅'), team('CTBC Brothers', '中信兄弟'), team('TSG Hawks', '台鋼雄鷹')];
+  // Four meetings a month, March to October 2026; one called off; one a tie; a game of others.
+  const month = ym => {
+    asked.push(ym);
+    const [y, m] = ym.split('-').map(Number);
+    if (y !== 2026 || m < 3 || m > 10) return [];
+    return [1, 8, 15, 22].map(d => ({ id: `${ym}-${d}`, start: `${ym}-${String(d).padStart(2, '0')}T10:35:00Z`, home: d === 8 ? brothers : lions, away: d === 8 ? lions : brothers, homeScore: d === 15 ? 3 : 5, awayScore: 3, state: ym === '2026-10' && d === 22 ? 'void' : 'post' })).concat([{ id: `${ym}-x`, start: `${ym}-02T10:35:00Z`, home: lions, away: hawks, homeScore: 1, awayScore: 0, state: 'post' }]);
+  };
+  const s = await asiaMeetings('cpbl', 'Uni-President Lions', 'CTBC Brothers', Date.parse('2026-10-25T10:35:00Z'), { monthOf: async ym => month(ym) });
+  assert.equal(s.h2h.n, 10);
+  assert.deepEqual(s.games.slice(0, 3).map(g => g.id), ['2026-10-15', '2026-10-8', '2026-10-1'], 'the newest first; the called-off one and the other sides never');
+  assert.equal(s.games[0].home.score, '3');
+  assert.ok(s.h2h.draws >= 2, 'a tie a draw');
+  assert.deepEqual(asked, ['2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05'], 'six months read, enough for ten');
+  assert.equal(s.games[0].league, 'cpbl');
+  assert.equal(await asiaMeetings('cpbl', 'Uni-President Lions', 'TSG Hawks', Date.parse('2020-01-01'), { monthOf: async () => [] }), null);
+  assert.equal(await asiaMeetings('nba', 'a', 'b'), null, "ESPN's leagues read their own way");
+});
