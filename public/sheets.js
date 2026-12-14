@@ -29,7 +29,7 @@ import { isFlag } from '#kit/photos.mjs';
 import { raceControlParts, raceControlKept } from './lib/racecontrol.mjs';
 import { raceStory } from './lib/f1story.mjs';
 import { seasonRuns, seasonSums, mateDuel } from './lib/f1driver.mjs';
-import { h2hPieces, PIECE_EACH } from './lib/meetings.mjs';
+import { h2hPieces, PIECE_EACH, meetingOpens } from './lib/meetings.mjs';
 import { lapRate, readCar, stepCar, spread, behindLeader, placeTags } from './lib/carpace.mjs';
 import { fold, surname, esc, scoreName } from './lib/text.mjs';
 import { hoopsSeason, fig } from './lib/hoops.mjs';
@@ -84,7 +84,10 @@ function h2hView({ n, wins, draws, noDraw = false }, e) {
 // Meetings, each a row (its date, both sides by logo and score, the winner
 // bold), under who won how many: last season's, this season's, a playoff
 // series; the game open now marked.
-// (`h2h`: meetings across seasons, each by its year and month; `open`: each a game of this league, opened.)
+// (`h2h`: meetings across seasons, each by its year and month, opened only in a league the app has
+// and inside the season it keeps of it (Jay 12-14: "only up to what we currently support", "also
+// the season"; the days its date strip reaches); `open`: each a game of this league, opened.)
+const opensHere = g => meetingOpens(g, ctx.bounds);
 function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = false, open = !h2h, noDraw = !h2h } = {}) {
   const team = t => [e.home, e.away].find(x => String(x?.id) === t.id) || t;
   const tally = wins || games.reduce((w, g) => (([g.home, g.away].forEach(t => t.winner && (w[t.id] = (w[t.id] || 0) + 1))), w), {});
@@ -94,11 +97,11 @@ function meetingsCard(title, sub, games, e, { wins = null, draws = 0, h2h = fals
     // (Each side by its logo and score: the names are the card's header.)
     const side = (t, right) => el('span', { class: `ls-side${right ? ' right' : ''}${t.winner ? ' win' : ''}`, title: team(t).short || t.short || t.abbr }, right ? [el('b', { class: 'num', text: t.score }), logo(team(t).logo || t.logo, t.name, 'xs')] : [logo(team(t).logo || t.logo, t.name, 'xs'), el('b', { class: 'num', text: t.score })]);
     const here = g.id === String(e.id);
-    // Football's meetings span seasons and competitions (a Serie B game among Serie A's): each by its year and month, not opened
-    // (its league isn't this one); the score in the card's middle, under the draws (an empty column matching the date's).
+    // Meetings span seasons and competitions (a Serie B game among Serie A's): each by its year and month, opened only where
+    // the app has its league and season (opensHere); the score in the card's middle, under the draws (an empty column matching the date's).
     const day = localDate(Date.parse(g.date));
-    if (!open) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: day.slice(0, 7).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
-    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: h2h ? day.slice(0, 7).replace('-', '/') : day.slice(5).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
+    if (h2h ? !opensHere(g) : !open) return el('div', { class: 'ls-game h2h-game' }, [el('span', { class: 'ls-date num', text: day.slice(0, 7).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), g.pens ? el('span', { class: 'h2h-pk', title: L() === 'en' ? 'Draw, settled on penalties (the bright side won them)' : '和局，PK 大戰分勝負（亮的一方勝）', text: 'PK' }) : el('span')]);
+    return el('button', { class: `ls-game h2h-game${here ? ' now' : ''}`, type: 'button', disabled: here ? true : null, onclick: () => ctx.openEvent({ id: g.id, league: g.league || e.league, kind: 'match', start: g.date, status: { state: 'post', detail: '', short: '', completed: true }, home: { ...team(g.home), score: g.home.score }, away: { ...team(g.away), score: g.away.score } }) }, [el('span', { class: 'ls-date num', text: h2h ? day.slice(0, 7).replace('-', '/') : day.slice(5).replace('-', '/') }), side(first), el('span', { class: 'ls-dash', text: '–' }), side(second, true), el('span', { class: 'ls-chev', 'aria-hidden': here ? null : 'true', text: here ? (L() === 'en' ? 'This' : '本場') : '›' })]);
   };
   return card(title, el('div', {}, [h2hView({ n: games.length, wins: tally, draws, noDraw }, e), el('div', { class: 'ls-games h2h-games' }, games.map(row))]), { sub });
 }
