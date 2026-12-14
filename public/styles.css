@@ -1777,11 +1777,18 @@ button.lp-person.tap:active { opacity: 0.6; }
 /* The bar across the card, a piece a meeting (Jay 2026-11-03: the pips left its middle empty). */
 .h2h-bar.each { gap: 4px; height: 10px; }
 .h2h-bar.each i { min-width: 0; border-radius: 5px; }
-/* Each meeting: its date, both sides by badge and score round the dash in the card's middle, the winner's bright; a › to open it (football's span competitions: none). */
-.h2h-games .h2h-game { grid-template-columns: 4.2em minmax(0, 1fr) 1em minmax(0, 1fr) 4.2em; }
+/* Each meeting: its date, then in the card's middle logo, score, dash, score, logo, each column one width down the
+   card (--sw: the longest score), so the logos run in two straight lines and the scores meet the dash (Jay 12-14:
+   "not aligned and look like snake"); the winner's score bright; a › to open it where the app has it. */
+.h2h-games .h2h-game { grid-template-columns: 4.6em minmax(0, 1fr) 2.2em; }
 .h2h-games div.h2h-game { cursor: default; }
-.h2h-games .ls-side { font-variant-numeric: tabular-nums; justify-self: end; }
-.h2h-games .ls-side.right { justify-self: start; }
+.h2h-line { justify-self: center; display: grid; grid-template-columns: 22px var(--sw, 3ch) 1em var(--sw, 3ch) 22px; align-items: center; column-gap: 12px; font-size: 17px; }
+.h2h-line .ls-dash { text-align: center; color: var(--q-label-2); }
+.h2h-sc { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--q-label-2); }
+.h2h-sc.right { text-align: left; }
+.h2h-sc.win { color: var(--q-label); }
+.h2h-logo { display: flex; }
+.h2h-logo .logo-wrap, .h2h-logo .logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
 .h2h-games .ls-chev { justify-self: end; }
 /* A meeting level after extra time and settled on penalties: a draw, PK at its end (the bright side won them). */
 .h2h-pk { justify-self: end; color: var(--q-label-2); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
