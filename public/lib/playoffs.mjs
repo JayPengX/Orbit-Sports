@@ -113,7 +113,8 @@ export const FORMATS = {
   // The NBA Cup's knockout: each conference's four (three group winners and a wild card) in single games, the semifinals and the championship in Las Vegas.
   nbacup: { rounds: [R('QF', '八強', 'Quarterfinals', 4), R('SF', '準決賽', 'Semifinals', 2), R('F', '冠軍賽', 'Championship', 1)] },
   // (From the first round proper, the one played in November: the third, when the top clubs come in, after it.)
-  facup: { rounds: [R('first-round', '第一輪', 'First Round', 40), R('second-round', '第二輪', 'Second Round', 20), R('third-round', '第三輪', 'Third Round', 32), R('fourth-round', '第四輪', 'Fourth Round', 16), R('fifth-round', '第五輪', 'Fifth Round', 8), R('quarterfinals', '八強', 'Quarterfinals', 4), R('semifinals', '準決賽', 'Semifinals', 2), R('final', '決賽', 'Final', 1)] },
+  // (From the second round: the first's 40 ties can't stand beside its 20, its games in 賽程.)
+  facup: { rounds: [R('second-round', '第二輪', 'Second Round', 20), R('third-round', '第三輪', 'Third Round', 32), R('fourth-round', '第四輪', 'Fourth Round', 16), R('fifth-round', '第五輪', 'Fifth Round', 8), R('quarterfinals', '八強', 'Quarterfinals', 4), R('semifinals', '準決賽', 'Semifinals', 2), R('final', '決賽', 'Final', 1)] },
   worldcup: { rounds: [R('round-of-32', '32 強', 'Round of 32', 16), R('round-of-16', '16 強', 'Round of 16', 8), R('quarterfinals', '八強', 'Quarterfinals', 4), R('semifinals', '準決賽', 'Semifinals', 2), R('final', '決賽', 'Final', 1)] }
 };
 // A CPBL club as the table has it (any of its halves).
@@ -510,10 +511,20 @@ function alignFeeders(rounds) {
     if (r.keys || r.ties.length >= next.ties.length || r.ties.some(t => !t)) continue;
     // (Each conference's "8/9 勝者" the same words: the first not taken, in order.)
     const at = [];
+    const own = [];
     for (const t of r.ties) {
       const key = t.seeds?.every(Boolean) ? `${t.seeds.join('/')} 勝者` : '';
       const j = next.ties.findIndex((x, k) => !at.includes(k) && ids(x).some(id => ids(t).includes(id)));
       at.push(j >= 0 ? j : key ? next.ties.findIndex((x, k) => !at.includes(k) && x?.labels?.includes(key)) : -1);
+      own.push(next.ties.findIndex(x => ids(x).some(id => ids(t).includes(id))));
+    }
+    // Two into one tie (an open draw: the FA Cup's third round, two of the second's winners drawn
+    // together, Jay 12-14 "the bracket line got messed up"): the second in the nearest row free,
+    // its line one row up or down.
+    for (let k = 0; k < at.length; k++) {
+      if (at[k] >= 0 || own[k] < 0) continue;
+      for (let d = 1; d < next.ties.length && at[k] < 0; d++) for (const m of [own[k] + d, own[k] - d]) if (at[k] < 0 && m >= 0 && m < next.ties.length && !at.includes(m) && !own.includes(m)) at[k] = m;
+      for (let d = 1; d < next.ties.length && at[k] < 0; d++) for (const m of [own[k] + d, own[k] - d]) if (at[k] < 0 && m >= 0 && m < next.ties.length && !at.includes(m)) at[k] = m;
     }
     if (at.some(j => j < 0) || new Set(at).size < at.length) continue;
     const col = next.ties.map(() => ({ gap: true }));
