@@ -214,3 +214,10 @@ html[data-look='native'] .standings tr.marked > :is(th.left, td.left:first-child
 html[data-look='native'] .standings tr.mine > :is(th.left, td.left:first-child) {
   background: linear-gradient(var(--q-fill-4), var(--q-fill-4)), var(--sp-pin);
 }
+
+/* A score change keeps its baseline and the two sides aligned. */
+.hero-game .hc-score { font-variant-numeric: tabular-nums; text-align: end; min-inline-size: 2ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-game .hc-score.q-bump { animation: score-change 240ms ease-out; }
+  @keyframes score-change { from { text-shadow: 0 0 8px currentColor; } to { text-shadow: none; } }
+}
