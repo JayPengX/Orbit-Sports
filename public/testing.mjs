@@ -1,5 +1,5 @@
 // Orbit Sports' own switches in the kit's 測試工具 (hidden until unlocked:
-// Orbit Pass › seven taps on 除錯紀錄). Each is read where it acts as
+// Orbit Pass › seven taps on 一般). Each is read where it acts as
 // globalThis.ORBIT_TEST?.flags?.<name>; the kit's clock, place and network
 // switches work here as everywhere. They change only what is shown: today's
 // games as read (app.js readDay → testDay), never the Pass, and the
