@@ -221,3 +221,18 @@ html[data-look='native'] .standings tr.mine > :is(th.left, td.left:first-child) 
   .hero-game .hc-score.q-bump { animation: score-change 240ms ease-out; }
   @keyframes score-change { from { text-shadow: 0 0 8px currentColor; } to { text-shadow: none; } }
 }
+
+/* A league page can still lead back to the schedule when a profile is unavailable. */
+@container q-sheet (min-width: 720px) {
+  .tabbed-page > .fx-unavailable {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 18px 24px;
+    text-align: start;
+    background: var(--q-fill-4);
+    border-radius: 20px;
+  }
+  .fx-unavailable .q-empty-tile { margin: 0; }
+  .fx-unavailable .q-btn { margin: 0 0 0 auto; }
+}

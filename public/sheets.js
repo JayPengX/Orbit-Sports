@@ -6574,7 +6574,11 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     );
     paint();
   } catch {
-    put(content, empty(T('failed')));
+    put(content, kitUI.empty({
+      cls: 'fx-unavailable',
+      title: T('failed'),
+      action: { label: T('schedule'), onTap: () => ctx.openLeague(league, 'games') }
+    }));
   }
 }
 // 數據領先 of a team or a league (lib/leaders.mjs), the regular season's.
@@ -8132,7 +8136,11 @@ export async function openPlayer(league, id, fallback = {}) {
         put(stripBox, stripOf());
       });
   } catch {
-    put(content, empty(T('failed')));
+    put(content, kitUI.empty({
+      cls: 'fx-unavailable',
+      title: T('failed'),
+      action: { label: T('schedule'), onTap: () => ctx.openLeague(league, 'games') }
+    }));
   }
 }
 
