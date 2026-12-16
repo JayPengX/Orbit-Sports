@@ -147,3 +147,7 @@ every 6 hours).
 | A session's status | Home cards, 轉播, the weekend sheet, standings, notices |
 | `trimF1Live` (Orbit-Core) | The F1 board, 數據 |
 | A saved key's meaning | Bump its version, remove the old key |
+
+## Adaptive preview
+
+Identify the winning side in words on completed head-to-head game cards.
