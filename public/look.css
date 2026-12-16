@@ -247,3 +247,10 @@ html[data-look] .hero-game.is-live { background: linear-gradient(135deg,var(--a-
 .hero-game .hc-score { letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .hero-game .hc-side.win .hc-score { font-weight: 800; }
 .hero-game .hc-side.win .hc-logo { filter: drop-shadow(0 3px 4px #1113); }
+
+
+.hero-game .hc-result { color:inherit; font:600 13px/18px var(--q-font); margin-inline-start:auto; }
+.hero-game .hc-side:has(.hc-result) { grid-template-columns:auto minmax(0,1fr) auto auto; }
+.hero-game .hc-score { min-width:2ch; text-align:end; }
+.hero-game .hc-side.win .hc-score { font-weight:700; }
+.hero-game.is-live .hc-top { padding-block-end:8px; border-bottom:1px solid var(--a-line); }
