@@ -240,7 +240,7 @@ html[data-look='native'] .standings tr.mine > :is(th.left, td.left:first-child) 
 /* Adaptive */
 
 html[data-look] .hero-game { box-shadow: var(--a-depth); }
-html[data-look] .hero-game.is-live { background: linear-gradient(135deg,var(--a-tint),var(--q-surface) 66%); }
+html[data-look] .hero-game.is-live { background: var(--q-surface); }
 .hero-game.is-live .hc-status { font-weight: 700; font-variant-numeric: tabular-nums; }
 .hero-game .hc-side { min-height: 48px; }
 .hero-game .hc-side + .hc-side { margin-top: 5px; }
