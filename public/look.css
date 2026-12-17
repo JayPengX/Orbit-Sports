@@ -236,3 +236,46 @@ html[data-look='native'] .standings tr.mine > :is(th.left, td.left:first-child) 
   .fx-unavailable .q-empty-tile { margin: 0; }
   .fx-unavailable .q-btn { margin: 0 0 0 auto; }
 }
+
+/* Adaptive */
+
+html[data-look] .hero-game { box-shadow: var(--a-depth); }
+html[data-look] .hero-game.is-live { background: var(--q-surface); }
+.hero-game.is-live .hc-status { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hero-game .hc-side { min-height: 48px; }
+.hero-game .hc-side + .hc-side { margin-top: 5px; }
+.hero-game .hc-score { letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.hero-game .hc-side.win .hc-score { font-weight: 800; }
+.hero-game .hc-side.win .hc-logo { filter: drop-shadow(0 3px 4px #1113); }
+
+
+.hero-game .hc-score { min-width:2ch; text-align:end; }
+.hero-game .hc-side.win .hc-score { font-weight:700; }
+.hero-game.is-live .hc-top { padding-block-end:8px; border-bottom:1px solid var(--a-line); }
+
+/* ---------- Adaptive (Jay 12-17: no line or dot decoration) ----------
+   我的球隊: the team's logo says which team, no coloured stripe at the row's
+   edge (it also stuck out past the card's rounded corner). */
+html[data-app] .tm-row[style*='--tc']::after { display: none; }
+html[data-app] .tm-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--q-logo-bg, #ffffff);
+}
+
+/* Adaptive: a finished game's 完賽 is a small quiet word, never as loud as the score beside it. */
+html[data-app] .event-status.post { color: var(--q-label-3, var(--q-muted)); font: 700 13px/1.2 var(--q-font); }
+
+/* Adaptive: a team's, a driver's or a player's head on its club's own colour, solid (as the lead
+   game's rows), white over it; never a faint wash of it fading into grey. */
+html[data-app] .player-hero.tinted, html[data-app] .team-hero.tinted { background: color-mix(in oklab, var(--hero) 62%, #000); border: 0; color: #fff; }
+html[data-app] :is(.player-hero, .team-hero).tinted :is(h3, strong, b) { color: #fff; }
+html[data-app] :is(.player-hero, .team-hero).tinted :is(.muted, small, p:not(.injury-tag)) { color: rgba(255, 255, 255, 0.78); }
+html[data-app] :is(.player-hero, .team-hero).tinted > .logo { background: #fff; box-shadow: none; }
+html[data-app] :is(.player-hero, .team-hero).tinted .follow-btn { background: rgba(255, 255, 255, 0.18); border-color: transparent; color: #fff; box-shadow: none; }
+
+/* Adaptive: a game's leaders and plays on the same card as the box score beside them, never a
+   second grey that reads as another kind of thing. */
+html[data-app] .live-panel { background: var(--q-surface); border-radius: var(--q-r-card, 22px); }
+html[data-app] .linescore { border-radius: var(--q-r-card, 22px); }
