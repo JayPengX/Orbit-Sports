@@ -14,3 +14,9 @@ test('every lead game card is painted in its clubs\' colours', async () => {
   assert.ok(calls.length >= 3, 'app.js draws lead cards');
   for (const c of calls) assert.ok(c.painted, `not painted: ${c.line.trim()}`);
 });
+
+test('a finished lead game marks its winner by the bright score alone, no 勝 word', async () => {
+  // (Jay 12-17: "the 勝 text is so ugly, remove it": the loser's side is already dimmed.)
+  const cards = await readFile(new URL('../public/cards.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(cards, /hc-result/);
+});

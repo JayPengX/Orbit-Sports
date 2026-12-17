@@ -74,7 +74,6 @@ export function heroGame(e, { eyebrow = '', picked = false, mine = false, onOpen
         el('div', { class: `hc-side${(side === e.home ? w.home : w.away) ? ' win' : ''}` }, [
           el('span', { class: 'hc-logo' }, [sidePic({ ...side, league: e.league })]),
           homeName(el('strong', { class: 'hc-name', text: side.short || side.name }), e, side),
-          post && (side === e.home ? w.home : w.away) ? el('span', {class:'hc-result', text:en() ? 'Won' : '勝'}) : null,
           live || post ? el('b', { class: 'hc-score num', 'data-q-live': live ? `sc:${e.league}:${e.id}:${side.id}` : null, text: scoreText(side.score) }) : null
         ])
       );
