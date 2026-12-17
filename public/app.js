@@ -2696,7 +2696,7 @@ function renderLive() {
   const order = liveOrder(state.prefs.leagues);
   const ranked = list.filter(e => !e.status.void).map(e => ({ e, on: onAir(e, now), mine: isFollowedEvent(e), score: scoreMatch(e, c).score })).sort((x, y) => y.on - x.on || y.mine - x.mine || (x.on && x.mine && order(x.e, y.e)) || y.score - x.score);
   const top = ranked[0]?.e || null;
-  // (Each club's row on its own colour here too, as on 首頁: it was left grey.)
+  // Each club's row on its own colour, as on 首頁 (it was left grey).
   const hero = top ? look.paintHero(heroGame(top, { mine: isFollowedEvent(top), eyebrow: top.status.state === 'pre' ? dayLabel(d, { long: true }) : '', onOpen: openEvent }), top) : null;
   const rest = list.filter(e => e !== top);
   const gap = dayUnknown([slot], tvUnread());
