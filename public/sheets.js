@@ -536,29 +536,13 @@ export async function openMatch(e) {
     paint();
   };
   setTimeout(settle, 3_000);
-  // A live refresh never moves the page (Jay 11-29: every live game scrolled back to the top at each
-  // refresh): where it was read before the drawing and put back if the drawing knocked it up, the
-  // same view only (a tab picked starts where it starts).
-  // (The sheet itself is what scrolls, the kit's dialog, not its body: the body's was always 0, nothing
-  // was ever put back; Jay 12-01, a live game still went back to the top.)
-  // (Jay 12-03: still moving every few seconds, only once scrolled a bit: the drawing came while the
-  // page was moving and put it back where it had been. Now a redraw waits till the page is still (ui.js
-  // stillThen); what's at the top of the screen is held by the kit's keeper alone (Jay 12-08: a second
-  // keeper here pulled Safari's sheet back up near a tab's end); a view picked starts at its top.)
-  // (A tab, 球隊/球員 or 排名's switch picked or swiped to is drawn at once, `now`: only a live
-  // redraw waits for the page to be still. Jay 12-08, "not smooth and flicker and lag": a pick waited
-  // out its own tap, 0.4-0.7 s, and a swipe slid the old tab in before the new one popped over it.)
+  // Background reads can replace whole sections. Keep the sheet's own
+  // offset, including near its end. A user-selected tab draws immediately.
   const paint = (now = false) => {
-    const draw = () => {
-      const y = s.dialog.scrollTop;
-      const was = view;
-      paintNow();
-      if (view !== was || y < 40) return;
-      // (The part read was drawn anew, not changed: its place by the number, as before.)
-      if (s.dialog.scrollTop < y - 40) s.dialog.scrollTop = y;
-    };
-    if (now) draw();
-    else stillThen(draw);
+    if (now) return paintNow();
+    stillThen(() => {
+      if (s.dialog.open) kitUI.preserveScrollPosition(s.dialog, paintNow);
+    });
   };
   const paintNow = () => {
     if (data?.kits && Object.keys(data.kits).length) gameKits.set(`${e.league}|${e.id}`, data.kits);
