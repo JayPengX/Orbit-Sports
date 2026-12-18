@@ -213,6 +213,9 @@ export function settleBoard(board) {
   const main = board.querySelector('.hb-main');
   const low = board.querySelector('.hb-low');
   const side = board.querySelector('.hb-side');
+  // (Measured afresh: what sat under the lead game back in the side first.)
+  main?.classList.remove('under');
+  for (const x of main ? main.querySelectorAll(':scope > .hb-drop') : []) side?.append(x);
   // A list paired with a taller lead piece: stretched level with it only
   // while that's no more than a little room under its rows, never a tall
   // empty box under one row (Jay 2026-11-11, 我的比賽 beside 下一場).
@@ -252,6 +255,35 @@ export function settleBoard(board) {
   const best = tries.reduce((a, b) => (b.empty < a.empty - 1 ? b : a));
   drops.forEach(x => (best.drop ? low : side).append(x));
   board.classList.toggle('wide', best.wide);
+  // The lead game beside a far longer list (推薦, 我的比賽) stood over a hole
+  // as tall as itself: 我的球隊 goes in its track, under it, when that leaves
+  // the board less empty (Jay 12-18, an iPad: "the UI's weakness").
+  const hero = main?.querySelector(':scope > .q-hero-card:not(.hb-full)');
+  const mate = hero?.nextElementSibling;
+  if (drops.length !== 1 || !mate?.classList.contains('q-section') || mate.classList.contains('hb-full')) return;
+  if (mate.getBoundingClientRect().bottom - hero.getBoundingClientRect().bottom < 2 * SHORT_ROOM) return;
+  const before = slack(board);
+  const [drop] = drops;
+  const home = drop.parentElement;
+  mate.after(drop);
+  main.classList.add('under');
+  if (slack(board) < before - 1) return;
+  main.classList.remove('under');
+  home.append(drop);
+}
+// The board's empty area: each of its three tracks down to the board's foot,
+// less what its pieces cover (a hole between pieces counts as one under them).
+function slack(board) {
+  const b = board.getBoundingClientRect();
+  const track = b.width / 3;
+  let covered = 0;
+  for (const n of board.querySelectorAll(':scope :is(.hb-main, .hb-side, .hb-low) > *')) {
+    const r = n.getBoundingClientRect();
+    const a = Math.max(0, Math.floor((r.left - b.left + 2) / track));
+    const z = Math.min(2, Math.floor((r.right - b.left - 2) / track));
+    if (r.height && z >= a) covered += r.height * (z - a + 1);
+  }
+  return 3 * b.height - covered;
 }
 // Like cards of a list (a day's leagues, the teams followed) in as many
 // columns as the screen has room for, each card to the shortest so far, so
