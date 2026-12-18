@@ -1684,9 +1684,11 @@ export async function meetingsOf(league, a, b, before = Date.now(), { step = 5, 
   if (!l?.espn || !a || !b) return null;
   // (A club's every competition, its league's, cups' and Europe's: soccer/all. A league's own was its league games only.)
   const url = y => `${SITE}/${l.sport === 'soccer' ? 'soccer/all' : l.espn}/teams/${encodeURIComponent(a)}/schedule?season=${y}`;
+  // (A season over doesn't change: kept a week; this one and the last, a day.)
+  const ttlOf = y => (y < year - 1 ? 7 : 1) * 24 * 3_600_000;
   const pages = [];
   for (let from = 0; from < back; from += step) {
-    pages.push(...(await Promise.all(Array.from({ length: step }, (_, i) => getJson(url(year - from - i), { ttl: 24 * 3_600_000 }).catch(() => null)))));
+    pages.push(...(await Promise.all(Array.from({ length: step }, (_, i) => getJson(url(year - from - i), { ttl: ttlOf(year - from - i) }).catch(() => null)))));
     if ((meetingsFrom(pages, a, b, before, max)?.h2h.n || 0) >= max) break;
   }
   // (A league's own schedule is its own games: theirs, where ESPN doesn't name it; soccer/all's each names its own.)
@@ -1753,7 +1755,10 @@ export async function soccerMeetings(league, data, sm) {
   if (!full && !own.games.some(g => g.friendly)) return sm;
   const start = Date.parse(data.header.competitions[0].date || '') || Date.now();
   const self = String(data.header.id ?? '');
-  const more = full ? await meetingsOf(league, sides[0], sides[1], start, { year: Number(data.header.season?.year) || undefined, step: 3, back: 9 }).catch(() => null) : null;
+  // (Eighteen seasons back, six at a time: two clubs of a big league may meet once a year or less. The
+  // 2026 MLS Cup's ESPN five went back to 2017, and nine seasons found nothing older: five shown where
+  // they had met ten times since 2012, Jay 12-18. Three reads of six at most, as three of three were.)
+  const more = full ? await meetingsOf(league, sides[0], sides[1], start, { year: Number(data.header.season?.year) || undefined, step: 6, back: 18 }).catch(() => null) : null;
   const seen = new Set();
   const games = [...own.games, ...(more?.games || [])]
     .filter(g => !g.friendly && g.id !== self && !seen.has(g.id) && seen.add(g.id))

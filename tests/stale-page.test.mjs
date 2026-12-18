@@ -131,6 +131,29 @@ test("soccer's 近期交手 the last ten: ESPN's five, then the clubs' older mee
   assert.ok(isFriendly({ uid: 's:600~l:19834~e:735610' }) && isFriendly({ league: { slug: 'friendly.emirates_cup' } }) && !isFriendly({ league: { slug: 'eng.league_cup', id: '3920' } }));
 });
 
+// Jay 12-18: the 2026 MLS Cup showed five meetings back to 2017, "such an old data": ESPN's own five, and
+// nothing older found in nine seasons, where the clubs had met ten times since 2012.
+test("soccer's 近期交手 reaches back far enough for two clubs that meet once a year or less", async () => {
+  const at = { 2024: '06-15', 2022: '06-27', 2019: '07-17', 2018: '05-26', 2017: '08-13', 2016: '06-18', 2015: '06-27', 2014: '03-22', 2013: '06-16', 2012: '05-12' };
+  const by = Object.fromEntries(Object.entries(at).map(([y, d]) => [y, [meet(`v${y}`, `${y}-${d}T23:00Z`, ['189', '1'], ['9727', '0'])]]));
+  const asked = [];
+  globalThis.fetch = async url => {
+    const u = new URL(url);
+    const answer = t => (asked.push(t), JSON.stringify({ events: by[/season=(\d{4})/.exec(t)?.[1]] || [] }));
+    if (u.searchParams.get('batch')) return new Response(`${u.searchParams.getAll('u').map((t, i) => JSON.stringify({ i, s: 200, b: answer(t) })).join('\n')}\n`);
+    return new Response(answer(u.searchParams.get('url') || String(url)));
+  };
+  const { soccerMeetings } = await import('../public/lib/espn.mjs');
+  const g = y => ({ id: `v${y}`, date: `${y}-${at[y]}T23:00Z`, home: { id: '189', score: '1' }, away: { id: '9727', score: '0' } });
+  const espn5 = [2024, 2022, 2019, 2018, 2017].map(g);
+  const data = { header: { id: 'cup', season: { year: 2026 }, competitions: [{ date: '2026-12-19T02:00Z', competitors: [{ team: { id: '9727' } }, { team: { id: '189' } }] }] } };
+  const s = (await soccerMeetings('mls', data, { series: [{ summary: '', events: [], games: espn5, h2h: { n: 5, wins: { 189: 5 }, draws: 0 } }] })).series[0];
+  assert.equal(s.games.length, 10, 'ten, back to 2012');
+  assert.equal(s.games.at(-1).id, 'v2012');
+  // (No more than three rounds of reads: the sheet waits on them.)
+  assert.ok(new Set(asked.map(t => /season=(\d{4})/.exec(t)?.[1])).size <= 18);
+});
+
 // Jay 12-14: a meeting opens to its sheet "only up to what we currently support", "also the season".
 test('a past meeting opens only in a league the app has, inside the season it keeps', async () => {
   const { meetingOpens } = await import('../public/lib/meetings.mjs');
