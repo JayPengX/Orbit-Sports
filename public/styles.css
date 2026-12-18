@@ -2687,6 +2687,11 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 /* A list far shorter than the lead game beside it keeps its own height (one
    row of 我的比賽 was a tall empty box beside 下一場, Jay 2026-11-11; settleBoard). */
 .home-board .hb-main > .q-section.hb-short > .q-card:last-child { flex: 0 0 auto; }
+/* 我的球隊 under a lead game far shorter than the list beside it, in its
+   track (settleBoard .under; Jay 12-18, an iPad: the lead game over a hole). */
+.home-board .hb-main.under > .q-hero-card { grid-row: 1; }
+.home-board .hb-main.under > .q-hero-card + .q-section { grid-row: 1 / span 2; }
+.home-board .hb-main.under > .hb-drop { grid-column: 1; grid-row: 2; }
 /* A list of games as tiles side by side (賽事's day, a race series' weekends). */
 :root.q-wide .q-card.list.game-grid { overflow: visible; border-radius: 0; background: none; }
 /* (A card's own grey, --row-bg: a day of picks only drops a pick's tint, never the card, Jay 12-10.) */

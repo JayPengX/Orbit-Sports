@@ -71,6 +71,7 @@ const layout = async (page, { width, lead, low = [], side }) =>
         board: b.width,
         wide: board.classList.contains('wide'),
         dropped: s.slice(1).some(n => n.parentElement.classList.contains('hb-low')),
+        under: s.slice(1).map(n => ({ inMain: n.parentElement.classList.contains('hb-main'), left: Math.round(rect(n).left - b.left), top: Math.round(rect(n).top - b.top) })),
         tracks: [...l, ...s.slice(0, 1)].map(n => ({ left: Math.round(rect(n).left - b.left), width: Math.round(rect(n).width) })),
         cards: [...l, ...s.slice(0, 1)].map(n => ({ top: Math.round(rect(cardOf(n)).top - b.top), bottom: Math.round(rect(cardOf(n)).bottom - b.top) })),
         low: w.flatMap(x => [...x.querySelector('.q-rail').children].map(c => ({ left: Math.round(rect(c).left - b.left), width: Math.round(rect(c).width) })))
@@ -131,6 +132,29 @@ test('a lone lead game is its own width (up to 720px), centred; a short list bes
     // A list nearly as tall: level with the lead game at the foot, as before (Jay 2026-11-06).
     const near = await layout(page, { width: 1040, lead: [380, 330], side: [] });
     assert.equal(near.cards[0].bottom, near.cards[1].bottom, 'a list nearly as tall stretched level');
+  } finally {
+    await browser.close();
+  }
+});
+
+// Jay's iPad on its side, 12-18 ("iPad is still the UI's weakness"): the lead
+// game beside 推薦's long list stood over a hole as tall as itself, 我的球隊
+// under 我的比賽 in the side. Now 我的球隊 goes under the lead game, in its track.
+test('a lead game far shorter than the list beside it has 我的球隊 under it, not a hole', { skip: !chromium && 'no browser here' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    await page.setContent(`<style>.q-rail{display:grid}${boardCss}</style><div id="wrap"></div>`);
+    await page.evaluate(() => document.documentElement.classList.add('q-wide'));
+    const day = await layout(page, { width: 1040, lead: [540, 940], side: [700, 360] });
+    const [teams] = day.under;
+    assert.ok(teams.inMain, `我的球隊 under the lead game: ${JSON.stringify(day)}`);
+    assert.equal(teams.left, day.tracks[0].left, 'in the lead game’s track');
+    assert.ok(teams.top > day.cards[0].bottom && teams.top - day.cards[0].bottom < 60, 'right under it');
+    assert.equal(day.cards[1].top, day.cards[0].top, 'the list still level with the lead game');
+    // A list about as tall as the lead game: nothing moves under it.
+    const even = await layout(page, { width: 1040, lead: [540, 560], side: [700, 360] });
+    assert.ok(!even.under[0].inMain, 'no hole, nothing under the lead game');
   } finally {
     await browser.close();
   }
