@@ -12,6 +12,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - Injuries with return dates — `public/sheets.js`: `回歸待定`
 - A player's injury card: what and its side, when he's back (Taiwan's day), the report's facts read by code, never machine-translated (the game he's out of and against whom, surgery, how long) — `public/lib/injurynote.mjs`: `injuryFacts`, `backDay`
 - A game's page holds every part still being read in its shape (先發陣容, 本季數據領先 as tall as its league's last, 傷兵, the table's rows) — `public/sheets.js`, `public/lib/espn.mjs`, `public/lib/leaders.mjs`: `later(`, `holdShape`, `asksLineups`, `leadRows`
+- A live game's sheet changes only what changed at each refresh: the cards drawn the same stay on screen, untouched, never taken out and put back — `public/ui.js`, `public/sheets.js`: `keepSame`, `flowPut`
 - Basketball's plays read by stoppage: a free-throw trip one row (兩罰一中) with the foul under it, an and-one on its basket, a stoppage's changes one row (過程, 最新, the closing stretch) — `public/lib/plays.mjs`, `public/sheets.js`: `foldPlays`, `tripZh`, `加罰`
 - A basket the other side answered at once with as much is not a key moment — `public/lib/moments.mjs`: `answered(`
 - A game over: the win chart says each side's chance before it, an upset and the winner's lowest (賽前勝率 · 爆冷勝出 · 最低曾剩) — `public/lib/wpline.mjs`, `public/sheets.js`: `gameArc`, `賽前勝率`, `爆冷勝出`

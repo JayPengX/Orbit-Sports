@@ -607,16 +607,21 @@ export async function openMatch(e) {
     // dealt with the rest (Jay 2026-11-06, an iPad: beside 最新 the line
     // score left half the row empty above the cards); on a phone, one
     // column, first as before. Any other view: back in their own place, hidden.
-    if (view === 'overview' && next?.classList?.contains('q-flow')) next.prepend(top);
-    else if (top.nextElementSibling !== content) content.before(top);
     // The same view again (a live refresh): its cards changed inside the
     // stack already there, so a card kept from the last drawing (the win
     // chance chart, a finger on it) never leaves the page.
     const was = content.firstElementChild;
+    const again = was !== next && was?.classList.contains('stack') && next?.classList?.contains('stack') && was.dataset.view === shownView && content.childElementCount === 1 && !keep;
+    // (Drawn again: the header stays where it is in the stack, first, never
+    // moved into the new drawing first: the stack on the page and the new one
+    // no longer lined up, and every card was taken out and put back, Jay 12-18.)
+    const lead = view === 'overview' && next?.classList?.contains('q-flow');
+    if (lead && !again) next.prepend(top);
+    else if (!lead && top.nextElementSibling !== content) content.before(top);
     // (A kept card comes as a stand-in, __keep: the card itself never put in the new stack.)
     if (was === next) {
       // (過程 kept: already on the page.)
-    } else if (was?.classList.contains('stack') && next?.classList?.contains('stack') && was.dataset.view === shownView && content.childElementCount === 1 && !keep) put(was, ...[...next.childNodes].map(n => n.__keep || n));
+    } else if (again) put(was, ...(lead ? [top] : []), ...[...next.childNodes].map(n => n.__keep || n));
     else put(content, next);
     if (content.firstElementChild?.classList.contains('stack')) content.firstElementChild.dataset.view = shownView;
     // (What's on the page now: a live refresh's rows go into the list already there.)

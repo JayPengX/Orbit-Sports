@@ -41,6 +41,28 @@ export const el = kitUI.h;
 // moves). Matched by its card's class and title.
 const SCROLLERS = '.table-wrap';
 const cardSig = n => (n.nodeType === 1 ? `${n.className}|${n.querySelector('.card-h, .mini-h, .box-head, h3, h4')?.textContent || ''}` : '');
+// A part drawn again exactly as it was drawn before (the same HTML out of
+// el()): the one on screen kept, untouched, the new one never put in. Every
+// live beat (a game's sheet every 5 s) drew every card anew: in 30 s of a
+// live NBA game 291 parts came out and went back in, each one's names fitted
+// again, its pictures and charts drawn again, the page a moment shorter and
+// back: on an iPhone the sheet jumped every few seconds (Jay 12-18: "fix it
+// for good"). Compared with what the part was when drawn (`built`), not with
+// what it is now (a name fitted, a chart drawn after it went in). Only the
+// parts that changed are swapped.
+const built = new WeakMap();
+function keepSame(node, list) {
+  const olds = [...node.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c])).filter(o => built.has(o));
+  const used = new Set(list);
+  list.forEach((k, i) => {
+    if (k.nodeType !== 1 || k.parentNode === node || k.parentNode?.parentNode === node || built.has(k)) return;
+    const html = k.outerHTML;
+    const o = olds.find(x => !used.has(x) && built.get(x) === html);
+    if (!o) return void built.set(k, html);
+    used.add(o);
+    list[i] = o;
+  });
+}
 function keepScrollers(node, list) {
   const olds = [...node.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c]));
   if (!olds.some(o => o.querySelector(SCROLLERS))) return;
@@ -51,6 +73,7 @@ function keepScrollers(node, list) {
     const o = olds.find(x => !used.has(x) && cardSig(x) === sig);
     if (!o || attrs(o) !== attrs(k) || o.childNodes.length !== k.childNodes.length) return;
     used.add(o);
+    if (built.has(k)) built.set(o, built.get(k));
     const [a, b] = [[...o.childNodes], [...k.childNodes]];
     a.forEach((n, j) => morph(n, b[j]));
     list[i] = o;
@@ -83,10 +106,13 @@ export function morph(old, neu) {
 }
 export function put(node, ...kids) {
   const list = kids.flat().filter(k => k != null && k !== false).map(k => (typeof k === 'string' ? document.createTextNode(k) : k));
+  keepSame(node, list);
   keepScrollers(node, list);
   // (Kept too: one already here inside a column of a laid-out .q-flow, as a live game's 概況 on a wide screen.)
   const keep = new Set(list.filter(k => k.parentNode === node || (k.parentNode?.parentNode === node && k.parentNode.classList?.contains('q-flow-col'))));
   keepPictures(node, list, keep);
+  // (A flow's parts: the kit's, the ones kept never taken out of their columns and put back.)
+  if (kitUI.flowPut && node.classList?.contains('q-flow') && list.every(k => k.nodeType === 1)) return kitUI.flowPut(node, list);
   if (!keep.size) node.replaceChildren(...list);
   else {
     for (const c of [...node.childNodes]) if (!keep.has(c)) c.remove();
