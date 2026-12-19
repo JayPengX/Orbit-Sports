@@ -125,6 +125,10 @@ test('ESPN words in Chinese: pitches, series, injuries, groups, positions, leade
   assert.equal(m.groupZh('American League'), '美國聯盟');
   assert.equal(m.groupZh('AL East'), '美聯東區');
   assert.equal(m.standingZh('1st in English Premier League'), '英超第 1 名');
+  // A club's own league outside ours, in Taiwan's words; one with none, set apart (Jay 12-19: "Danish Superliga第 5 名").
+  assert.equal(m.standingZh('5th in Danish Superliga'), '丹超第 5 名');
+  assert.equal(m.standingZh('4th in Austrian Bundesliga'), '奧地利甲級第 4 名');
+  assert.equal(m.standingZh('7th in Foo League'), 'Foo League 第 7 名');
   assert.equal(m.posZh('G', 'soccer'), '門將');
   assert.equal(m.posZh('G', 'basketball'), '後衛');
   assert.equal(m.leaderValue('Matches: 5, Goals: 5'), '出賽 5、進球 5');

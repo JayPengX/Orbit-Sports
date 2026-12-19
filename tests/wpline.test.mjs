@@ -315,3 +315,17 @@ test("過程 and the key moments say what VAR decided, in plain words (every phr
   assert.equal(varDecision('VAR Decision: Card Changed.'), 'VAR：改判出牌');
   assert.equal(soccerLineZh({ text: 'VAR Decision: No Penalty Liverpool.', kind: 'var---referee-decision-cancelled' }, '利物浦'), 'VAR：取消利物浦的 12 碼罰球');
 });
+
+test("a team card's colour: its own, a screen's neon eased off (Jay 12-19: Brøndby's #ffff00 glared)", async () => {
+  const { heroColor, heroDark } = await import('../public/lib/wpline.mjs');
+  // The Warriors' blue carries white text, as it is.
+  assert.equal(heroColor('#1d428a', '#ffc72c'), '#1d428a');
+  // A pure yellow: still a yellow, with black text, no longer full saturation.
+  const y = heroColor('#ffff00', null);
+  assert.notEqual(y, '#ffff00');
+  assert.equal(heroDark(y), true);
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(y.slice(i, i + 2), 16));
+  assert.ok(r > 200 && g > 180 && b < 60, y);
+  // A black, white or grey club: none.
+  assert.equal(heroColor('#000000', '#ffffff'), null);
+});

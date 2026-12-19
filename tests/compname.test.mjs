@@ -50,9 +50,10 @@ test("a competition's qualifying in Taiwan's words, every confederation's: the c
 
 test("a league's name inside another's is never it (Austrian Bundesliga is no 德甲, CONCACAF's Nations League no 歐國聯)", () => {
   assert.equal(compName('German Bundesliga'), '德甲');
-  assert.equal(compName('Austrian Bundesliga'), null);
+  // (Each its own name: Jay 12-19, a club's own league outside ours named on its page.)
+  assert.equal(compName('Austrian Bundesliga'), '奧地利甲級');
   assert.equal(compName('2. Bundesliga'), null);
-  assert.equal(compName('Brazilian Serie A'), null);
+  assert.equal(compName('Brazilian Serie A'), '巴西甲級');
   assert.equal(compName('CONCACAF Nations League'), '中北美國家聯賽');
   assert.equal(compName('AFC Champions League'), '亞冠');
   assert.equal(compName('UEFA Europa Conference League'), '歐協聯');
