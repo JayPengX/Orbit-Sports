@@ -2292,6 +2292,7 @@ export function parseTeam(data) {
     abbr: t.abbreviation || '',
     logo: logoOf(t),
     color: t.color ? `#${t.color}` : null,
+    alt: t.alternateColor ? `#${t.alternateColor}` : null,
     record: t.record?.items?.[0]?.summary || '',
     standing: t.standingSummary || '',
     // A club's own league (a soccer club opened from a cup plays in it): its roster is that league's.

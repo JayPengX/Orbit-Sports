@@ -122,6 +122,18 @@ export const hasHue = c => {
   const [, sat, l] = toHsl(rgb(c));
   return sat >= 0.25 && l > 0.08 && l < 0.92;
 };
+// A team's card in its own colour, as it is: the first of its two colours
+// that carries white text (the Warriors' blue, not their gold), else a light
+// one that carries black (Dortmund's yellow, never darkened to an olive),
+// else its colour deepened just enough; none for a black, white or grey club.
+// (Jay 12-19: the gold mixed with black was "plain" and "ugly".)
+const WHITE = [255, 255, 255];
+export function heroColor(color, alt) {
+  const hued = [color, alt].filter(hasHue);
+  return hued.find(c => contrast(rgb(c), WHITE) >= 4) || hued.find(c => contrast(rgb(c), [0, 0, 0]) >= 9) || hued.map(c => readableOn(c, '#ffffff', 4)).find(Boolean) || null;
+}
+// (Black text on it, not white.)
+export const heroDark = c => Boolean(rgb(c)) && contrast(rgb(c), WHITE) < 4;
 // A side's spare colours, far from each other and from a draw's grey: a blue, a red, a teal, an amber, a purple.
 const SPARE = ['#2f6fdf', '#d9443a', '#0f9d8a', '#e08a00', '#8b5cf6'];
 export function sideColors(home, away, bg = '#ffffff') {

@@ -17,7 +17,7 @@ import { tableStarted } from './lib/picks.mjs';
 import { onCourt, onPitch, pitchSpots, minutesPlayed } from './lib/onfield.mjs';
 import { playPeriod, withNewest } from './lib/live.mjs';
 import { personKey, pitcherRole } from './lib/mlb.mjs';
-import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc } from './lib/wpline.mjs';
+import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc, heroColor as cardColor, heroDark } from './lib/wpline.mjs';
 import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
 import { nameScore } from '#kit/sports-winprob.mjs';
@@ -6541,20 +6541,23 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
         put(body, home || g ? el('div', { class: 'stack' }, [home, g ? standingsTables([home ? { ...g, name: g.name || leagueName(league, L()) } : g], league, { mark: [String(id)], compact: true }) : null]) : empty(T('noStandings')));
       }
     };
+    // (Its own colour, bold, white on it: wpline heroColor.)
+    const tint = cardColor(info.color, info.alt);
     put(
       content,
-      el('div', { class: `team-hero${info.color ? ' tinted' : ''}`, style: info.color ? `--hero:${info.color}` : null }, [
+      el('div', { class: `team-hero${tint ? ' tinted' : ''}${heroDark(tint) ? ' ink-dark' : ''}`, style: tint ? `--hero:${tint}` : null }, [
         logo(info.logo, info.name, 'xl'),
         el('div', { class: 'team-hero-text' }, [
           el('h3', { text: info.name }),
           info.en && info.en !== info.name ? el('small', { class: 'muted', text: info.en }) : null,
           outside && !away ? el('small', { class: 'muted team-home' }, [compWord(home.name, en) || zhLater(home.name, 'en')]) : null,
-          el('p', { class: 'team-hero-sub' }, joinNodes([record, place ? el('span', { class: 'nowrap', text: W(`${leagueName(league, L())}${groups.length > 1 && place.group ? ` ${groupName(place.group, 'zh')} · ` : ''}第 ${place.pos} 名`, `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]} in ${groups.length > 1 && place.group ? groupName(place.group, 'en') : `the ${leagueName(league, L())}`}`) }) : !groups || groups.some(tableStarted) ? standingZh(info.standing, L()) : ''].filter(Boolean), ' · ')),
+          el('p', { class: 'team-hero-sub' }, joinNodes([form.length ? '' : record, place ? el('span', { class: 'nowrap', text: W(`${leagueName(league, L())}${groups.length > 1 && place.group ? ` ${groupName(place.group, 'zh')} · ` : ''}第 ${place.pos} 名`, `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]} in ${groups.length > 1 && place.group ? groupName(place.group, 'en') : `the ${leagueName(league, L())}`}`) }) : !groups || groups.some(tableStarted) ? standingZh(info.standing, L()) : ''].filter(Boolean), ' · ')),
           domBox,
           awayBox,
-          form.length ? el('div', { class: 'hero-form', 'aria-label': formFrom === inLeague ? W(`${leagueName(league, L())}近 ${form.length} 場`, `Last ${form.length} in the ${leagueName(league, L())}`) : W(`近 ${form.length} 場`, `Last ${form.length}`) }, [resultPills(form)]) : null
         ]),
-        followBtn
+        followBtn,
+        // (Under the name and 追蹤 both, so the record and the last games fit whole.)
+        form.length ? el('div', { class: 'hero-form', 'aria-label': formFrom === inLeague ? W(`${leagueName(league, L())}近 ${form.length} 場`, `Last ${form.length} in the ${leagueName(league, L())}`) : W(`近 ${form.length} 場`, `Last ${form.length}`) }, [record ? el('span', { class: 'hero-record num', text: record }) : null, resultPills(form)]) : null
       ]),
       strip,
       compBox,
@@ -7995,7 +7998,7 @@ export async function openPlayer(league, id, fallback = {}) {
     }
     put(
       content,
-      el('div', { class: `team-head player-hero${heroColor ? ' tinted' : ''}`, style: heroColor ? `--hero:${heroColor}` : null }, [
+      el('div', { class: `team-head player-hero${cardColor(heroColor) ? ' tinted' : ''}${heroDark(cardColor(heroColor)) ? ' ink-dark' : ''}`, style: cardColor(heroColor) ? `--hero:${cardColor(heroColor)}` : null }, [
         pic,
         el('div', { class: 'team-head-text' }, [
           // The name a little smaller where long (fitNumbers on .team-head h3); a long
@@ -8202,7 +8205,7 @@ export async function openConstructor(row) {
     const followBtn = followButton(() => ctx.isFollowed(league, side.id), () => ctx.toggleFollow(league, side));
     put(
       content,
-      el('div', { class: 'team-head player-hero tinted wide-sub', style: `--hero:${c.color}` }, [
+      el('div', { class: `team-head player-hero wide-sub${cardColor(c.color) ? ' tinted' : ''}${heroDark(cardColor(c.color)) ? ' ink-dark' : ''}`, style: cardColor(c.color) ? `--hero:${cardColor(c.color)}` : null }, [
         constructorBadge(c.name, 'xl'),
         el('div', { class: 'team-head-text' }, [
           el('h3', { text: en ? c.name : c.zh }),
