@@ -269,11 +269,16 @@ html[data-app] .event-status.post { color: var(--q-label-3, var(--q-muted)); fon
 
 /* Adaptive: a team's, a driver's or a player's head on its club's own colour, solid (as the lead
    game's rows), white over it; never a faint wash of it fading into grey. */
-html[data-app] .player-hero.tinted, html[data-app] .team-hero.tinted { background: color-mix(in oklab, var(--hero) 62%, #000); border: 0; color: #fff; }
+/* (The club's own colour, bold and solid, white on it: sheets.js picks one that carries white, wpline heroColor; mixed with black it was a muddy plain colour, Jay 12-19.) */
+html[data-app] .player-hero.tinted, html[data-app] .team-hero.tinted { background: var(--hero); border: 0; color: #fff; }
 html[data-app] :is(.player-hero, .team-hero).tinted :is(h3, strong, b) { color: #fff; }
 html[data-app] :is(.player-hero, .team-hero).tinted :is(.muted, small, p:not(.injury-tag)) { color: rgba(255, 255, 255, 0.78); }
 html[data-app] :is(.player-hero, .team-hero).tinted > .logo { background: #fff; box-shadow: none; }
 html[data-app] :is(.player-hero, .team-hero).tinted .follow-btn { background: rgba(255, 255, 255, 0.18); border-color: transparent; color: #fff; box-shadow: none; }
+/* (A light club colour, Dortmund's yellow: black on it.) */
+html[data-app] :is(.player-hero, .team-hero).tinted.ink-dark, html[data-app] :is(.player-hero, .team-hero).tinted.ink-dark :is(h3, strong, b) { color: #111; }
+html[data-app] :is(.player-hero, .team-hero).tinted.ink-dark :is(.muted, small, p:not(.injury-tag)) { color: rgba(0, 0, 0, 0.7); }
+html[data-app] :is(.player-hero, .team-hero).tinted.ink-dark .follow-btn { background: rgba(0, 0, 0, 0.12); color: #111; }
 
 /* Adaptive: a game's leaders and plays on the same card as the box score beside them, never a
    second grey that reads as another kind of thing. */

@@ -1305,6 +1305,10 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .team-hero-text small { font-size: 12.5px; }
 .team-hero-sub { font-size: 13.5px; color: var(--q-text-2); margin-top: 2px; }
 .team-hero .hero-form { margin-top: 6px; }
+.team-hero > :first-child { grid-row: 1 / span 2; }
+.team-hero > .hero-form { grid-column: 2 / -1; grid-row: 2; margin-top: -6px; }
+/* (The season's record leads its last games, never a lone · at a line's end, Jay 12-19.) */
+.hero-record { flex: none; margin-right: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .team-strip { display: flex; margin: 0 0 14px; border-radius: 16px; background: var(--q-surface); border: 1px solid transparent; overflow: hidden; }
 .ts-cell { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-left: 1px solid var(--q-divider, var(--q-border)); }
 .ts-cell:first-child { border-left: 0; }
@@ -2837,6 +2841,8 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
   .team-hero > :first-child { grid-row: 1 / 3; }
   .team-hero > .team-hero-text { grid-column: 2; grid-row: 1; }
   .team-hero > .follow-btn { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; }
+  .team-hero > .hero-form { grid-column: 2; grid-row: 3; margin-top: 0; }
+  .team-hero > :first-child { grid-row: 1 / 4; }
   .team-hero .logo.xl { width: 52px; height: 52px; }
 }
 
