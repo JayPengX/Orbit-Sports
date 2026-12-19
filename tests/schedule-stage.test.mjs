@@ -12,3 +12,13 @@ test("a team's schedule marks a cup game as a day's board does", () => {
   const [plain] = parseSchedule({ events: [ev([])] }, 'nba');
   assert.equal(stageTag(plain, 'zh'), '');
 });
+
+// Jay 12-19: New England's preseason friendly at Brøndby was Matt Turner's 下一場.
+test("a team's schedule marks a friendly, never a league game", () => {
+  const side = (id, homeAway) => ({ id, homeAway, team: { id, abbreviation: id, displayName: id } });
+  const ev = league => ({ id: '9', date: '2027-02-07T13:00Z', name: 'NE at BRO', league, competitions: [{ status: { type: { state: 'pre' } }, competitors: [side('1', 'home'), side('2', 'away')] }] });
+  const [friendly] = parseSchedule({ events: [ev({ slug: 'club.friendly', name: 'Club Friendly' })] }, 'mls');
+  assert.equal(friendly.friendly, true);
+  const [game] = parseSchedule({ events: [ev({ slug: 'usa.1', name: 'MLS' })] }, 'mls');
+  assert.equal(game.friendly, undefined);
+});

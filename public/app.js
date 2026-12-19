@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, SESSION_NAMES } from './lib/espn.mjs';
+import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders } from './lib/leaders.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
@@ -1608,7 +1608,10 @@ function seasonOf(k) {
   // day, at the back of 賽事 and gone from 首頁, Jay 12-05. Each weekend counts to its Sunday.)
   // (Kept to its season's bounds: a round's games not listed yet, leagues.mjs seasonWithin.)
   const listed = LEAGUES[k]?.sport === 'racing' ? [...new Set([...days].flatMap(d => [d, addDays(d, 1), addDays(d, 2)]))] : days;
-  const s = seasonWithin(seasonState(listed, today()), leagueBounds(k), today(), listed);
+  let s = seasonWithin(seasonState(listed, today()), leagueBounds(k), today(), listed);
+  // (Its final played, over from that day: MLS led 賽事 the day of its MLS Cup final, its season's
+  // bounds to the year's end, Jay 12-19. Asked only once no game is listed after today.)
+  if (s !== 'over' && finalOver(k, listed)) s = 'over';
   if (seasonKept[k] !== s) {
     seasonKept[k] = s;
     try {
@@ -1616,6 +1619,19 @@ function seasonOf(k) {
     } catch {}
   }
   return s;
+}
+const finals = new Map();
+function finalOver(k, days) {
+  if (!LEAGUES[k]?.espn || [...days].some(d => d > today())) return false;
+  // (Asked again every 10 minutes till it's played: the app left open through the final.)
+  const got = finals.get(k);
+  if (!got || (!got.done && Date.now() - got.at > 10 * 60_000)) {
+    finals.set(k, { done: got?.done || false, at: Date.now() });
+    finalPlayed(k)
+      .then(done => (finals.set(k, { done, at: Date.now() }), done && redrawForSeason()))
+      .catch(() => {});
+  }
+  return finals.get(k).done;
 }
 const inSeasonFirst = keys => bySeason(keys, seasonOf);
 // 首頁's sport chips: the sports of their leagues, those in season first.
@@ -4371,7 +4387,7 @@ function renderScores() {
   const poFailed = !shown?.model && shown?.failed && shown.fails > 1 && !shown.loading;
   const tableView = !knockView && sc.view === 'table' && hasStandings(sc.league);
   // The NBA's 排名: the league's table or the NBA Cup's, a chip each.
-  const cupChips = tableView && sc.league === 'nba' ? segmented([['league', L({ zh: '聯盟', en: 'League' })], ['cup', L({ zh: 'NBA 盃', en: 'NBA Cup' })]], cupShown(sc) ? 'cup' : 'league', v => ((sc.stand = v), renderScores()), '', { chips: true }) : null;
+  const cupChips = tableView && sc.league === 'nba' ? segmented([['league', L({ zh: '聯盟', en: 'League' })], ['cup', L({ zh: 'NBA 盃', en: 'NBA Cup' })]], cupShown(sc) ? 'cup' : 'league', v => ((state.scores.stand = v), renderScores()), '', { chips: true }) : null;
   if (cupShown(sc)) loadBracket(CUP);
   const leadersView = !knockView && !tableView && sc.view === 'leaders' && leagueStats(sc.league);
   if (leadersView) list = leadersOf(sc.league);
@@ -4404,7 +4420,7 @@ function renderScores() {
             // 接下來 or 已結束, one at a time (a season's every weekend in one
             // list put the finished ones a long scroll down); the one on, in both.
             const part = sc.racePart === 'past' && wkPast.length ? 'past' : wkNext.length ? 'next' : 'past';
-            const pick = wkNext.length && wkPast.length ? segmented([['next', t('upcomingEvents')], ['past', t('pastEvents')]], part, v => ((sc.racePart = v), renderScores()), 'views race-part') : null;
+            const pick = wkNext.length && wkPast.length ? segmented([['next', t('upcomingEvents')], ['past', t('pastEvents')]], part, v => ((state.scores.racePart = v), renderScores()), 'views race-part') : null;
             // (Each its own part of the page: a swipe slides the weekends, never the switch.)
             return [wkNow.length ? wkBlock(t('liveNow'), wkNow) : null, pick, pick ? el('div', { class: 'wk-cards' }, (part === 'next' ? wkNext : wkPast).map(weekendCard)) : part === 'next' ? wkBlock(t('upcomingEvents'), wkNext) : wkBlock(t('pastEvents'), wkPast)].filter(Boolean);
           })()
@@ -4435,7 +4451,7 @@ function renderScores() {
     const keys = [...new Set(games.map(e => stageOf(e).key).filter(Boolean))];
     if (!keys.includes(sc.stage)) sc.stage = 'all';
     if (keys.length > 1) {
-      stages = segmented([['all', t('f_all')], ...keys.map(k => [k, stageOf(games.find(e => stageOf(e).key === k))[locale === 'en' ? 'en' : 'zh']])], sc.stage, v => ((sc.stage = v), renderScores()), 'scroll stage-filter');
+      stages = segmented([['all', t('f_all')], ...keys.map(k => [k, stageOf(games.find(e => stageOf(e).key === k))[locale === 'en' ? 'en' : 'zh']])], sc.stage, v => ((state.scores.stage = v), renderScores()), 'scroll stage-filter');
     }
     const shown = sc.stage === 'all' ? games : games.filter(e => stageOf(e).key === sc.stage);
     // A football league's day: its matchweek (第 6 輪, or 第 6–7 輪 across a
@@ -4462,7 +4478,9 @@ function renderScores() {
   if (name.length > (locale === 'en' ? 14 : 7)) head.classList.add('long');
   const viewList = [['games', t('schedule')], ...(hasStandings(sc.league) ? [['table', t('table')]] : []), ...(rounds.length || reading ? [['bracket', LEAGUES[sc.league].cup ? L({ zh: '淘汰賽', en: 'Knockouts' }) : L({ zh: '季後賽', en: 'Playoffs' })]] : []), ...(leagueStats(sc.league) ? [['leaders', L({ zh: '數據', en: 'Stats' })]] : [])];
   const viewNow = knockView ? 'bracket' : tableView ? 'table' : leadersView ? 'leaders' : 'games';
-  const views = viewList.length > 1 ? segmented(viewList, viewNow, v => ((sc.view = v), renderScores()), 'views') : null;
+  // (Its picks set on the page's state as it is then, never this drawing's: replaced meanwhile (a read on
+  // coming back to the app), a tap on 排名 or 季後賽 set the old one and nothing moved, Jay 12-19.)
+  const views = viewList.length > 1 ? segmented(viewList, viewNow, v => ((state.scores.view = v), renderScores()), 'views') : null;
   const other = tableView || knockView || leadersView;
   // (For the page's swipe: days only, on 賽程 with its date strip; a race series has none.)
   sc.views = { list: viewList.map(([k]) => k), now: viewNow, strip: !other && LEAGUES[sc.league].kind === 'match' };

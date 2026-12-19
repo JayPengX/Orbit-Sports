@@ -174,9 +174,14 @@ export function standingZh(text, lang = 'zh') {
   const t = String(text || '').trim();
   if (lang === 'en' || !t) return t;
   const m = /^(\d+)(?:st|nd|rd|th) in (.+)$/i.exec(t);
-  if (m) return `${groupZh(m[2], lang)}第 ${m[1]} 名`;
+  // (A league's name kept in English is set apart: "Danish Superliga第 5 名", Jay 12-19.)
+  const of = g => {
+    const n = compName(g, false) || groupZh(g, lang);
+    return /[A-Za-z0-9]$/.test(n) ? `${n} ` : n;
+  };
+  if (m) return `${of(m[2])}第 ${m[1]} 名`;
   const tie = /^T-(\d+)(?:st|nd|rd|th) in (.+)$/i.exec(t);
-  if (tie) return `${groupZh(tie[2], lang)}並列第 ${tie[1]} 名`;
+  if (tie) return `${of(tie[2])}並列第 ${tie[1]} 名`;
   return t;
 }
 // An injury list's status in Chinese ("15-Day-IL" → 15 天傷兵名單), or null.

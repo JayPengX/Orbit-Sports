@@ -6229,7 +6229,9 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     // 2026-10-22: every club's page shows its own league).
     const infoP = espn ? team(league, id) : null;
     const homeP = espn ? homeLeague(league, id).catch(() => null) : null;
-    const abroadP = espn ? Promise.all([infoP, homeP]).then(([i, h]) => (LEAGUES[league]?.cup && !(h?.key && h.key !== league && LEAGUES[h.key] && !LEAGUES[h.key].cup) ? clubAbroad(league, i, h) : null)).catch(() => null) : null;
+    // (Opened from a league's friendly too: Brøndby from New England's preseason game, MLS's page with
+    // "本季還沒有比賽", Jay 12-19. Its own league, Danish Superliga, is the one shown.)
+    const abroadP = espn ? Promise.all([infoP, homeP]).then(([i, h]) => ((LEAGUES[league]?.cup && !(h?.key && h.key !== league && LEAGUES[h.key] && !LEAGUES[h.key].cup)) || (h?.slug && !h.key) ? clubAbroad(league, i, h) : null)).catch(() => null) : null;
     const [info, all, groups, hurt = null, home, abroad = null] = espn
       ? await Promise.all([infoP, teamSchedule(league, id).catch(() => []), hasStandings(league) ? freshStandings(league).catch(() => null) : null, leagueInjuries(league).catch(() => null), homeP, abroadP])
       : await ownTeam(league, id, fallback);
@@ -6259,6 +6261,8 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     const compOf = x => (x.abroad ? 'abroad' : x.league);
     const compKeys = [...new Set(every.map(compOf))];
     if (!compKeys.includes(league) && !away) compKeys.unshift(league);
+    // (No game of the league it's opened from, a friendly's guest: its own league's shown.)
+    if (away && scope === league && !compKeys.includes(league)) scope = 'abroad';
     const sched = scope === 'all' ? every : every.filter(x => compOf(x) === (scope === 'abroad' ? 'abroad' : league));
     const now = Date.now();
     const played = sched.filter(x => x.status.state === 'post' && !x.status.void);
@@ -6551,7 +6555,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
           el('h3', { text: info.name }),
           info.en && info.en !== info.name ? el('small', { class: 'muted', text: info.en }) : null,
           outside && !away ? el('small', { class: 'muted team-home' }, [compWord(home.name, en) || zhLater(home.name, 'en')]) : null,
-          el('p', { class: 'team-hero-sub' }, joinNodes([form.length ? '' : record, place ? el('span', { class: 'nowrap', text: W(`${leagueName(league, L())}${groups.length > 1 && place.group ? ` ${groupName(place.group, 'zh')} · ` : ''}第 ${place.pos} 名`, `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]} in ${groups.length > 1 && place.group ? groupName(place.group, 'en') : `the ${leagueName(league, L())}`}`) }) : !groups || groups.some(tableStarted) ? standingZh(info.standing, L()) : ''].filter(Boolean), ' · ')),
+          el('p', { class: 'team-hero-sub' }, joinNodes([form.length ? '' : record, place ? el('span', { class: 'nowrap', text: W(`${leagueName(league, L())}${groups.length > 1 && place.group ? ` ${groupName(place.group, 'zh')} · ` : ''}第 ${place.pos} 名`, `${place.pos}${['th', 'st', 'nd', 'rd'][place.pos % 10 < 4 && Math.floor(place.pos / 10) !== 1 ? place.pos % 10 : 0]} in ${groups.length > 1 && place.group ? groupName(place.group, 'en') : `the ${leagueName(league, L())}`}`) }) : !away && (!groups || groups.some(tableStarted)) ? standingZh(info.standing, L()) : ''].filter(Boolean), ' · ')),
           domBox,
           awayBox,
         ]),
@@ -7868,7 +7872,10 @@ export async function openPlayer(league, id, fallback = {}) {
     // footballer still in its side, his career's: Haaland's Norway in the
     // Nations League while City wait, Jay 11-12), each its competition said.
     let box2 = null;
-    const paintNext = (list, country = []) => {
+    const paintNext = (clubGames, country = []) => {
+      // (His club's never a friendly, as the club's own page: New England's preseason game at Brøndby his 下一場
+      // in December, Jay 12-19. His country's friendlies are its games.)
+      const list = clubGames.filter(x => !x.friendly);
       const soon = l => l.filter(x => x.status.state !== 'post' && !x.status.void && Date.parse(x.start) > Date.now() - 4 * 3_600_000);
       const club = soon(list)[0];
       const all = [...soon(country).filter(x => !club || Date.parse(x.start) < Date.parse(club.start)), club].filter(Boolean).sort((x, y) => Date.parse(x.start) - Date.parse(y.start));

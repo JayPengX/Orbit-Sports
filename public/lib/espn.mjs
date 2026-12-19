@@ -874,12 +874,28 @@ export function monthsBetween(fromMs, toMs) {
 // ESPN can leave a season at its regular season once its playoffs are over, the
 // scoreboard's latest games all postseason ones (MLB, 11-12: the World Series
 // its latest game, the bracket drawn as a prediction from the table): the games say.
+// (MLS's last stage is named only "MLS Cup" once the final is on: last season's bracket
+// was shown in its place, Jay 12-19.)
 export function seasonPhase(data) {
   const t = data?.leagues?.[0]?.season?.type || {};
   const name = `${t.name || ''} ${t.abbreviation || ''}`;
   const types = (data?.events || []).map(e => Number(e?.season?.type)).filter(Boolean);
   if (types.length && types.every(x => x === 3)) return 'post';
-  return t.type === 3 || t.type === 5 || /post|playoff|play-?in|final|knockout/i.test(name) ? 'post' : t.type === 2 || /regular|league phase|group/i.test(name) ? 'regular' : t.type === 1 || /^\s*pre/i.test(name) ? 'pre' : t.type === 4 || /off/i.test(name) ? 'off' : '';
+  return t.type === 3 || t.type === 5 || /post|playoff|play-?in|final|knockout|^\s*mls cup\b/i.test(name) ? 'post' : t.type === 2 || /regular|league phase|group/i.test(name) ? 'regular' : t.type === 1 || /^\s*pre/i.test(name) ? 'pre' : t.type === 4 || /off/i.test(name) ? 'off' : '';
+}
+// A season whose final is played: its board at its last stage (MLS's "MLS Cup", a "Final"),
+// every game on it over (Jay 12-19: MLS first on 賽事's rail the day of its final, its season's
+// bounds still to the year's end).
+const FINAL_STAGE = /^\s*(mls cup|finals?|championship)\s*$/i;
+export function seasonDone(data) {
+  const t = data?.leagues?.[0]?.season?.type || {};
+  const events = data?.events || [];
+  return FINAL_STAGE.test(t.name || '') && events.length > 0 && events.every(e => e?.status?.type?.completed || e?.status?.type?.state === 'post');
+}
+export async function finalPlayed(league) {
+  const l = LEAGUES[league];
+  if (!l?.espn) return false;
+  return seasonDone(await getJson(`${SITE}/${l.espn}/scoreboard`, { ttl: 10 * 60_000 }));
 }
 export async function seasonInfo(league, date = null) {
   const l = LEAGUES[league];
@@ -2313,12 +2329,17 @@ const BY_PATH = Object.fromEntries(Object.entries(LEAGUES).filter(([, l]) => l.e
 // (Omonia Aradippou: "Cypriot First Division", not ours). A league's own
 // clubs are its own; a cup's (a national side's player's club) asked of
 // ESPN (the team's defaultLeague).
+// (A league's club too, its guest in a friendly: Brøndby opened from New England's preseason game,
+// Jay 12-19. Another country's own league only ("den.1"): never a cup ESPN files a club under.)
 export async function homeLeague(league, id) {
-  if (!LEAGUES[league]?.cup) return { key: league, name: '' };
+  const soccer = (LEAGUES[league]?.espn || '').startsWith('soccer/');
+  if (!LEAGUES[league]?.cup && !soccer) return { key: league, name: '' };
   const sport = (LEAGUES[league].espn || '').split('/')[0];
   const data = await getJson(`${SITE}/${clubPath(league)}/teams/${encodeURIComponent(id)}`, { ttl: 24 * 3_600_000 }).catch(() => null);
   const home = data?.team?.defaultLeague;
-  return { key: home?.slug ? BY_PATH[`${sport}/${home.slug}`] || null : null, name: home?.name || '', short: home?.shortName || '', slug: home?.slug || '', logo: home?.logos?.[0]?.href || '' };
+  const key = home?.slug ? BY_PATH[`${sport}/${home.slug}`] || null : null;
+  if (!LEAGUES[league].cup && (key || !/^[a-z]{3}\.\d$/.test(home?.slug || ''))) return { key: league, name: '' };
+  return { key, name: home?.name || '', short: home?.shortName || '', slug: home?.slug || '', logo: home?.logos?.[0]?.href || '' };
 }
 // A footballer's own league: ESPN's search places a player by the last
 // competition they played in (a Nations League in an international break,
@@ -2389,7 +2410,7 @@ export function parseSchedule(data, league) {
       stage: stageFrom({ seasonType: Number(e.seasonType?.type ?? e.season?.type) || 0, seasonSlug: e.season?.slug || '', typeAbbr: comp?.type?.abbreviation, note: comp?.notes?.[0]?.headline || '', name: e.name, cup: LEAGUES[lg]?.cup }),
       series: parseSeries(comp?.series, comp),
       round: knockoutRound(e, comp, lg),
-      ...(e.season?.year ? { seasonYear: Number(e.season.year), seasonName: e.season.displayName || '' } : {}), ...(own ? {} : { other: e.league?.name || e.league?.abbreviation || '', otherSlug: e.league?.slug || '' }) };
+      ...(e.season?.year ? { seasonYear: Number(e.season.year), seasonName: e.season.displayName || '' } : {}), ...(own ? {} : { other: e.league?.name || e.league?.abbreviation || '', otherSlug: e.league?.slug || '' }), ...(isFriendly(e) ? { friendly: true } : {}) };
   });
 }
 // Where a team's games to come cross into its league's next season (Jay
@@ -2707,14 +2728,14 @@ const HOME_ZH = {
   'esp.2': '西乙', 'por.1': '葡超', 'ned.1': '荷甲', 'bel.1': '比甲', 'tur.1': '土超', 'gre.1': '希超', 'aut.1': '奧甲', 'den.1': '丹超', 'nor.1': '挪超', 'swe.1': '瑞典超',
   'cyp.1': '賽普勒斯甲', 'isr.1': '以超', 'eng.2': '英冠', 'eng.3': '英甲', 'eng.4': '英乙', 'eng.5': '英格蘭全國聯賽', 'ger.2': '德乙', 'ita.2': '義乙', 'fra.2': '法乙'
 };
-// A club opened from a cup whose own league isn't one of ours (Braga's Liga
+// A club opened from a cup (or a friendly) whose own league isn't one of ours (Braga's Liga
 // Portugal, Oxford City's National League North): that league from ESPN (the
 // club's defaultLeague: its table, the club's games in it). `home`: homeLeague's.
 // { league: { id, name, logo, dark }, place, group (its table, as a league's
 // standings), games (the club's there, as a schedule's) }; null when ESPN has
 // no table for it this season.
 export async function clubAbroad(league, side, home, lang = detectLocale(), now = Date.now()) {
-  if (!LEAGUES[league]?.cup || LEAGUES[league].sport !== 'soccer' || !home?.slug || home.key) return null;
+  if (LEAGUES[league]?.sport !== 'soccer' || !home?.slug || home.key) return null;
   const [data, sched] = await Promise.all([getJson(`${STANDINGS}/soccer/${home.slug}/standings`, { ttl: 10 * 60_000 }), teamSchedule(league, side.id).catch(() => [])]);
   // (A season over, last year's table all ESPN has: none.)
   if (!(Date.parse(data?.season?.endDate) > now)) return null;

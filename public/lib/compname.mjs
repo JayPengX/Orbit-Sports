@@ -33,7 +33,25 @@ const OTHER_ZH = [
   [/asian cup/i, '亞洲盃'],
   [/africa cup of nations|afcon/i, '非洲國家盃'],
   [/copa am[eé]rica/i, '美洲盃'],
-  [/friendly|friendlies/i, '友誼賽']
+  [/friendly|friendlies/i, '友誼賽'],
+  // (A club's own league from outside ours, its page's 第 5 名: Brøndby's "Danish Superliga", Jay 12-19.)
+  [/danish superliga|^superliga$/i, '丹超'],
+  [/eredivisie/i, '荷甲'],
+  [/primeira liga|liga portugal/i, '葡超'],
+  [/belgian pro league|jupiler/i, '比甲'],
+  [/swiss super league/i, '瑞士超'],
+  [/austrian bundesliga/i, '奧地利甲級'],
+  [/turkish super lig|s[üu]per lig/i, '土超'],
+  [/greek super league/i, '希臘超'],
+  [/eliteserien/i, '挪超'],
+  [/allsvenskan/i, '瑞典超'],
+  [/saudi pro league|saudi professional league/i, '沙烏地職業聯賽'],
+  [/liga mx|mexican liga/i, '墨西哥甲級'],
+  [/brazilian serie a|brasileir[aã]o/i, '巴西甲級'],
+  [/argentine (primera|liga)|liga profesional/i, '阿根廷甲級'],
+  [/english league championship|^championship$|efl championship/i, '英冠'],
+  [/j1 league|j\.league/i, '日職'],
+  [/k league 1/i, '韓職']
 ];
 export const otherName = (name, en) => (en ? name : compName(name, false) || name);
 

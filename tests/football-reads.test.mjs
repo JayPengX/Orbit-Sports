@@ -49,7 +49,8 @@ test("a cup club's own league that isn't ours (Braga's Liga Portugal): ESPN's ta
   assert.deepEqual(d.games.map(g => [g.id, g.abroad, g.other]), [['9', true, '葡超']]);
   assert.equal(await clubAbroad('uecl', { id: '7672', name: 'FC Lugano' }, { key: null, slug: 'sui.1', name: 'Swiss Super League' }, 'zh', Date.parse('2026-12-13T00:00Z')), null, "last season's table: none");
   assert.equal(await clubAbroad('uecl', { id: '1', name: 'X' }, { key: 'laliga', slug: 'esp.1' }), null, 'a league of ours: its own page');
-  assert.equal(await clubAbroad('epl', { id: '359' }, home), null, 'not a cup');
+  // (A league's guest from outside ours, a friendly's, its own league too: Brøndby from MLS, Jay 12-19.)
+  assert.ok((await clubAbroad('epl', { id: '359' }, home))?.group.rows.length, "a league's friendly guest");
 });
 
 test("a cup's badges from its file, once a session", async () => {

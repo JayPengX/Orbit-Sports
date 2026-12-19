@@ -128,9 +128,18 @@ export const hasHue = c => {
 // else its colour deepened just enough; none for a black, white or grey club.
 // (Jay 12-19: the gold mixed with black was "plain" and "ugly".)
 const WHITE = [255, 255, 255];
+// (A screen's own neon, full saturation, eased off: Brøndby's #ffff00 glared, Jay 12-19. A
+// lemon yellow turned to its gold, as Dortmund's.)
+function eased(c) {
+  const [h, sat, l] = toHsl(rgb(c));
+  if (sat < 0.95) return c;
+  const deg = h * 360;
+  return hex(fromHsl([deg >= 50 && deg <= 64 ? 52 / 360 : h, 0.88, Math.min(l, 0.52)]));
+}
 export function heroColor(color, alt) {
   const hued = [color, alt].filter(hasHue);
-  return hued.find(c => contrast(rgb(c), WHITE) >= 4) || hued.find(c => contrast(rgb(c), [0, 0, 0]) >= 9) || hued.map(c => readableOn(c, '#ffffff', 4)).find(Boolean) || null;
+  const light = hued.find(c => contrast(rgb(c), [0, 0, 0]) >= 9);
+  return hued.find(c => contrast(rgb(c), WHITE) >= 4) || (light && eased(light)) || hued.map(c => readableOn(c, '#ffffff', 4)).find(Boolean) || null;
 }
 // (Black text on it, not white.)
 export const heroDark = c => Boolean(rgb(c)) && contrast(rgb(c), WHITE) < 4;
