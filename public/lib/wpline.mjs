@@ -122,11 +122,10 @@ export const hasHue = c => {
   const [, sat, l] = toHsl(rgb(c));
   return sat >= 0.25 && l > 0.08 && l < 0.92;
 };
-// A team's card in its own colour, as it is: the first of its two colours
-// that carries white text (the Warriors' blue, not their gold), else a light
-// one that carries black (Dortmund's yellow, never darkened to an olive),
-// else its colour deepened just enough; none for a black, white or grey club.
-// (Jay 12-19: the gold mixed with black was "plain" and "ugly".)
+// A team's card's colour, for its gradient (styles.css .team-hero.tinted): the
+// first of its two colours deep enough for white (the Warriors' blue, not their
+// gold), else a light one (Dortmund's yellow, never darkened to an olive), else
+// its colour deepened just enough; none for a black, white or grey club.
 const WHITE = [255, 255, 255];
 // (A screen's own neon, full saturation, eased off: Brøndby's #ffff00 glared, Jay 12-19. A
 // lemon yellow turned to its gold, as Dortmund's.)
@@ -141,8 +140,6 @@ export function heroColor(color, alt) {
   const light = hued.find(c => contrast(rgb(c), [0, 0, 0]) >= 9);
   return hued.find(c => contrast(rgb(c), WHITE) >= 4) || (light && eased(light)) || hued.map(c => readableOn(c, '#ffffff', 4)).find(Boolean) || null;
 }
-// (Black text on it, not white.)
-export const heroDark = c => Boolean(rgb(c)) && contrast(rgb(c), WHITE) < 4;
 // A side's spare colours, far from each other and from a draw's grey: a blue, a red, a teal, an amber, a purple.
 const SPARE = ['#2f6fdf', '#d9443a', '#0f9d8a', '#e08a00', '#8b5cf6'];
 export function sideColors(home, away, bg = '#ffffff') {

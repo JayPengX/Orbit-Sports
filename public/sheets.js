@@ -17,7 +17,7 @@ import { tableStarted } from './lib/picks.mjs';
 import { onCourt, onPitch, pitchSpots, minutesPlayed } from './lib/onfield.mjs';
 import { playPeriod, withNewest } from './lib/live.mjs';
 import { personKey, pitcherRole } from './lib/mlb.mjs';
-import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc, heroColor as cardColor, heroDark } from './lib/wpline.mjs';
+import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc, heroColor as cardColor } from './lib/wpline.mjs';
 import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
 import { nameScore } from '#kit/sports-winprob.mjs';
@@ -6549,7 +6549,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
     const tint = cardColor(info.color, info.alt);
     put(
       content,
-      el('div', { class: `team-hero${tint ? ' tinted' : ''}${heroDark(tint) ? ' ink-dark' : ''}`, style: tint ? `--hero:${tint}` : null }, [
+      el('div', { class: `team-hero${tint ? ' tinted' : ''}`, style: tint ? `--hero:${tint}` : null }, [
         logo(info.logo, info.name, 'xl'),
         el('div', { class: 'team-hero-text' }, [
           el('h3', { text: info.name }),
@@ -8005,7 +8005,7 @@ export async function openPlayer(league, id, fallback = {}) {
     }
     put(
       content,
-      el('div', { class: `team-head player-hero${cardColor(heroColor) ? ' tinted' : ''}${heroDark(cardColor(heroColor)) ? ' ink-dark' : ''}`, style: cardColor(heroColor) ? `--hero:${cardColor(heroColor)}` : null }, [
+      el('div', { class: `team-head player-hero${cardColor(heroColor) ? ' tinted' : ''}`, style: cardColor(heroColor) ? `--hero:${cardColor(heroColor)}` : null }, [
         pic,
         el('div', { class: 'team-head-text' }, [
           // The name a little smaller where long (fitNumbers on .team-head h3); a long
@@ -8212,7 +8212,7 @@ export async function openConstructor(row) {
     const followBtn = followButton(() => ctx.isFollowed(league, side.id), () => ctx.toggleFollow(league, side));
     put(
       content,
-      el('div', { class: `team-head player-hero wide-sub${cardColor(c.color) ? ' tinted' : ''}${heroDark(cardColor(c.color)) ? ' ink-dark' : ''}`, style: cardColor(c.color) ? `--hero:${cardColor(c.color)}` : null }, [
+      el('div', { class: `team-head player-hero wide-sub${cardColor(c.color) ? ' tinted' : ''}`, style: cardColor(c.color) ? `--hero:${cardColor(c.color)}` : null }, [
         constructorBadge(c.name, 'xl'),
         el('div', { class: 'team-head-text' }, [
           el('h3', { text: en ? c.name : c.zh }),
