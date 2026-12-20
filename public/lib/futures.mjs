@@ -51,6 +51,19 @@ export const FUTURES = {
   nfl: { title: ['Pro Football Champion', like('Pro Football Champion', 'Super Bowl Champion', 'NFL Champion', 'Super Bowl Winner')], final: true, awards: [['mvp', 'MVP', 'MVP', 'Pro Football MVP', like('Pro Football MVP Winner', 'Pro Football MVP', 'NFL MVP', 'NFL MVP Winner')]] }
 };
 export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&events_status=active&limit_per_type=20`;
+// A league's own list of markets, by Polymarket's tag for it: its relegation market isn't in the
+// search's answers (Jay 12-20 found "Premier League: Teams relegated (2026-27)" by hand).
+export const tagUrl = tag => `https://gamma-api.polymarket.com/events?tag_slug=${encodeURIComponent(tag)}&closed=false&limit=200`;
+// Who goes down (排名's 降級機率, the odds card's second page, Jay 12-20): [its tag, its title].
+const down = (tag, ...names) => [tag, like(...names.flatMap(n => [`${n}: Teams relegated`, `${n} Teams relegated`, `${n}: Relegated Teams`]))];
+export const RELEGATED = {
+  epl: down('premier-league', 'Premier League', 'EPL', 'English Premier League'),
+  laliga: down('la-liga', 'LaLiga', 'La Liga'),
+  seriea: down('serie-a', 'Serie A'),
+  bundesliga: down('bundesliga', 'Bundesliga'),
+  ligue1: down('ligue-1', 'Ligue 1'),
+  scotland: down('scottish-premiership', 'Scottish Premiership', 'SPFL Premiership')
+};
 
 // Only those with a chance worth saying (2% and up), at most `most`, an even count; never
 // Polymarket's empty places ("Team A", "Player B", "Other"), a market closed,
@@ -71,16 +84,18 @@ const priceOf = m => {
 // was played: the one ending first, this season's; next season's once this one's is settled. One whose
 // end has passed a week ago and still not closed is waiting to be settled, never shown.)
 const WEEK = 7 * 86_400_000;
-export function pickFuture(data, re, { most = 6, least = 2, now = Date.now() } = {}) {
+// (`decided`: a race whose first is all but sure says nothing, the table says it; not who goes down,
+// where the first sure still leaves the others' places open. `data`: the search's, or a tag's list.)
+export function pickFuture(data, re, { most = 6, least = 2, now = Date.now(), decided = true } = {}) {
   const ends = e => Date.parse(e.endDate || '') || Infinity;
-  const ev = (data?.events || []).filter(e => re.test(String(e.title || '').trim()) && !e.closed && ends(e) > now - WEEK).sort((a, b) => ends(a) - ends(b))[0];
+  const ev = (Array.isArray(data) ? data : data?.events || []).filter(e => re.test(String(e.title || '').trim()) && !e.closed && ends(e) > now - WEEK).sort((a, b) => ends(a) - ends(b))[0];
   if (!ev) return null;
   const all = (ev.markets || [])
     .filter(m => m.groupItemTitle && !PLACEHOLDER.test(m.groupItemTitle.trim()) && !m.closed && m.active !== false && Number(m.volumeNum ?? m.volume ?? 1) > 0)
     .map(m => ({ name: m.groupItemTitle.trim(), pct: Math.round(priceOf(m) * 100) }))
     .filter(x => Number.isFinite(x.pct))
     .sort((a, b) => b.pct - a.pct);
-  if (!all.length || all[0].pct >= 98) return null;
+  if (!all.length || (decided && all[0].pct >= 98)) return null;
   let n = Math.min(most, all.filter(x => x.pct >= least).length);
   // (Two to a row, so an even count, Jay 12-08: five left a hole. The next one in when it has a
   // chance at all, else one fewer.)

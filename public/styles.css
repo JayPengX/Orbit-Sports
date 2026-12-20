@@ -3305,6 +3305,15 @@ button.fo-team:active { opacity: 0.6; }
 .fo-pct.fav { color: var(--q-text); }
 .fo-pct > small { font-size: 0.72em; margin-left: 1px; opacity: 0.8; }
 /* (A phone under 360: the names the room, the chances smaller, so a long name isn't made tiny: Jay 12-14.) */
+.fo-head { justify-content: flex-start; gap: 16px; }
+.fo-tabs { display: flex; gap: 16px; min-width: 0; }
+.fo-tab { padding: 0; border: 0; background: none; font: inherit; color: var(--q-label-3, var(--q-muted)); cursor: pointer; }
+.fo-tab[aria-pressed='true'] { color: var(--q-text); }
+.fo-head .fo-next { margin-left: auto; }
+/* (Its pages a swipe apart, each the card's whole width, the one in view named in the head: Jay 12-20.) */
+.fo-pages { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 24px; align-items: start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.fo-pages::-webkit-scrollbar { display: none; }
+.fo-page { min-width: 0; scroll-snap-align: start; }
 @media (max-width: 359px) { .fo-strip { column-gap: 12px; } .fo-team { gap: 6px; } .fo-title .fo-pct { font-size: 14px; } }
 .fo-skel-logo { width: 22px; height: 22px; border-radius: 50%; }
 .fo-skel-name { width: 45%; }

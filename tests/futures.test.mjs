@@ -66,3 +66,19 @@ test('two seasons open at once: the one ending first; one past its end a week an
   both.events[1].closed = false;
   assert.equal(pickFuture(both, FUTURES.mlb.title[1], { now: Date.parse('2026-11-20T00:00:00Z') })[0].pct, 18);
 });
+
+test("who goes down: each league's 'Teams relegated' market from its tag's list, a team all but sure kept (Jay 12-20)", async () => {
+  const { RELEGATED, pickFuture } = await import('../public/lib/futures.mjs');
+  const m = (name, p) => ({ groupItemTitle: name, outcomePrices: JSON.stringify([String(p), String(1 - p)]), volumeNum: 10 });
+  const list = [
+    { title: 'Premier League: 17th Place (Relegation Survivor) 2026-27', endDate: '2027-07-01T03:59:00Z', markets: [m('Fulham', 0.5)] },
+    { title: 'Premier League: Teams relegated (2026-27)', endDate: '2027-07-01T03:59:00Z', markets: [m('Ipswich Town', 0.99), m('Coventry City', 0.515), m('Crystal Palace', 0.39), m('Manchester City', 0.442), m('Fulham', 0.26), m('Sunderland', 0.315), m('Arsenal', 0.0035)] }
+  ];
+  const got = pickFuture(list, RELEGATED.epl[1], { decided: false, now: Date.parse('2026-12-20T00:00Z') });
+  assert.deepEqual(got.map(x => x.name), ['Ipswich Town', 'Coventry City', 'Manchester City', 'Crystal Palace', 'Sunderland', 'Fulham']);
+  assert.equal(got[0].pct, 99);
+  // Every big league's own title read, never another's.
+  assert.ok(RELEGATED.laliga[1].test('LaLiga: Teams relegated (2026-27)'));
+  assert.ok(RELEGATED.bundesliga[1].test('Bundesliga: Teams relegated (2027-28)'));
+  assert.ok(!RELEGATED.epl[1].test('UEFA Nations League A: Teams relegated (2026-27)'));
+});

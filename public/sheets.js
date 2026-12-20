@@ -6617,20 +6617,31 @@ const bestMatch = (name, list, namesOf) => {
 // (`off`: between seasons, leagues.mjs offSeason: the market is next season's, said in the head, Jay
 // 12-09. Never a start date: a list's first game is spring training's, not opening day's.)
 export const nextSeasonTag = (off, en) => (off ? el('small', { class: 'fo-next', text: en ? 'Next season' : '下季' }) : null);
-export function titleOddsCard(list, rows, league, { held = false, final = false, off = false } = {}) {
+// (Who goes down on a second page, a swipe across, or a tap on its name in the head: Jay 12-20,
+// "make this a swipable card and let user swipe to the relegation rate". Each page its own list.)
+export function titleOddsCard(list, rows, league, { held = false, final = false, off = false, relegated = [] } = {}) {
   const en = L() === 'en';
-  const head = el('div', { class: 'card-h row' }, [el('span', { text: final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率' }), nextSeasonTag(off, en)]);
-  if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [head, el('div', { class: 'fo-strip' }, Array.from({ length: 6 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
-  const top = list[0]?.pct;
-  return el('div', { class: 'q-card pad fx-card fo-card fo-title' }, [
-    head,
+  const titleWord = final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率';
+  if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [el('div', { class: 'card-h row' }, [el('span', { text: titleWord }), nextSeasonTag(off, en)]), el('div', { class: 'fo-strip' }, Array.from({ length: 6 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
+  const strip = items => {
+    const top = items[0]?.pct;
     // (Every name one size, the longest's, a long one wrapping at it: kit .q-fit-same, Jay 12-14.)
-    el('div', { class: 'fo-strip q-fit-same', 'data-fit-min': '0.9' }, list.map(x => {
+    return el('div', { class: 'fo-strip q-fit-same', 'data-fit-min': '0.9' }, items.map(x => {
       const r = bestMatch(x.name, rows, r => [r.en, r.name, r.short]);
       const kids = [r ? logo(r.logo, r.name, 'sm') : el('span', { class: 'logo sm fo-nologo', text: x.name.slice(0, 1) }), el('span', { class: 'fo-name q-fit-wrap', text: nameWords(r ? r.short || r.name : x.name).join('\u200b') }), pmPct(x.pct, x.pct === top ? ' fav' : '')];
       return r?.id ? el('button', { class: 'fo-team', type: 'button', onclick: () => ctx.openTeam(league, String(r.id), r) }, kids) : el('div', { class: 'fo-team' }, kids);
-    }))
-  ]);
+    }));
+  };
+  const pages = [list.length ? [titleWord, strip(list)] : null, relegated.length ? [en ? 'Relegation odds' : '降級機率', strip(relegated)] : null].filter(Boolean);
+  if (pages.length < 2) return el('div', { class: 'q-card pad fx-card fo-card fo-title' }, [el('div', { class: 'card-h row' }, [el('span', { text: pages[0]?.[0] || titleWord }), nextSeasonTag(off, en)]), pages[0]?.[1] || null]);
+  const box = el('div', { class: 'fo-pages', 'data-noswipe': '', 'data-no-sheet-swipe': '' }, pages.map(([, body]) => el('div', { class: 'fo-page' }, [body])));
+  const tabs = pages.map(([word], i) => el('button', { class: 'fo-tab', type: 'button', 'aria-pressed': String(i === 0), text: word, onclick: () => box.scrollTo({ left: box.children[i].offsetLeft - box.children[0].offsetLeft, behavior: 'smooth' }) }));
+  // The page in view: its name lit in the head.
+  box.addEventListener('scroll', () => {
+    const at = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(i === at)));
+  }, { passive: true });
+  return el('div', { class: 'q-card pad fx-card fo-card fo-title fo-paged' }, [el('div', { class: 'card-h row fo-head' }, [el('span', { class: 'fo-tabs' }, tabs), nextSeasonTag(off, en)]), box]);
 }
 // 數據's 獎項機率: each award (MVP, 新人王, 金靴) its likeliest three, a
 // column each as 本季數據領先's; a player the league's lists know has his

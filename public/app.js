@@ -29,7 +29,7 @@ import { familyOfSport } from '#kit/catalog.mjs';
 import { detectLocale, makeT } from './lib/i18n.mjs';
 import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
 import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
-import { FUTURES } from './lib/futures.mjs';
+import { FUTURES, RELEGATED } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun, tableBehind } from './lib/f1.mjs';
@@ -5038,7 +5038,7 @@ const leagueStats = league => hasLeaders(LEAGUES[league]?.sport, LEAGUES[league]
 // A league's season-long markets (lib/futures.mjs): undefined while read, null where none.
 const futures = new Map();
 function futuresOf(league) {
-  if (!FUTURES[league]) return null;
+  if (!FUTURES[league] && !RELEGATED[league]) return null;
   if (!futures.has(league)) {
     futures.set(league, undefined);
     leagueFutures(league)
@@ -5160,7 +5160,8 @@ function tableOf(league) {
   const f = futuresOf(league);
   // (Between seasons the market is next season's, said so: Jay 12-09.)
   const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
-  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title ? S.titleOddsCard(f.title, now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off }) : null;
+  // (Who goes down too, its second page, a swipe across: Jay 12-20.)
+  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title || f?.relegated ? S.titleOddsCard(f.title || [], now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off, relegated: f.relegated || [] }) : null;
   const over = seasonOver(league);
   return el('div', {}, [
     over ? overBanner(over, '最終排名', 'the final standings') : null,

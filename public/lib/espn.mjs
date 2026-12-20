@@ -19,7 +19,7 @@ import { mlbDate, mlbScheduleUrl, mlbBoxUrl, mlbLiveGames, mlbGameOf, mlbBoxTabl
 import { CORE_LINEUPS, coreRosterUrl, coreStarters, withRoster, mlbLineupsUrl, mlbLineups, byRosterName, rotowireUrl, rotowireGame } from './lineups.mjs';
 import { LEAGUES, hasTeams } from './leagues.mjs';
 import { ESPN_LEAGUE_ID } from './search.mjs';
-import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture } from './futures.mjs';
+import { FUTURES, FUTURES_TRIM, futuresUrl, pickFuture, RELEGATED, tagUrl } from './futures.mjs';
 import { courtStop } from './onfield.mjs';
 import { nbaTimeouts } from './plays.mjs';
 import { athleteAverages, boxSeasonPage, hasLeaders, leagueLeadersUrl, athletesUrls, parseLeagueLeaders, parseAthleteLeaders, parseTeamAthletes, teamFromLeague, teamFromRoster, f1ResultsUrl, f1PolesUrl, parseF1Leaders, footballFile, parseFootball, noteBadges } from './leaders.mjs';
@@ -1889,10 +1889,12 @@ const PM_TTL = { game: 6 * 3_600_000, now: 5 * 60_000 };
 // each null or left out where Polymarket has none. Half an hour old at most.
 export async function leagueFutures(league) {
   const f = FUTURES[league];
-  if (!f) return null;
+  const down = RELEGATED[league];
+  if (!f && !down) return null;
   const read = ([q, re]) => getJson(futuresUrl(q), { ttl: 30 * 60_000, trim: FUTURES_TRIM }).then(d => pickFuture(d, re), () => null);
-  const [title, ...awards] = await Promise.all([f.title ? read(f.title) : null, ...f.awards.map(([, , , q, re]) => read([q, re]))]);
-  return { title, awards: f.awards.map(([key, zh, en], i) => (awards[i] ? { key, zh, en, list: awards[i].slice(0, 3) } : null)).filter(Boolean) };
+  const relegated = down ? getJson(tagUrl(down[0]), { ttl: 30 * 60_000, trim: FUTURES_TRIM }).then(d => pickFuture(d, down[1], { decided: false }), () => null) : null;
+  const [title, rel, ...awards] = await Promise.all([f?.title ? read(f.title) : null, relegated, ...(f?.awards || []).map(([, , , q, re]) => read([q, re]))]);
+  return { title, relegated: rel, awards: (f?.awards || []).map(([key, zh, en], i) => (awards[i] ? { key, zh, en, list: awards[i].slice(0, 3) } : null)).filter(Boolean) };
 }
 // A game to come: Polymarket's chance for each side now, null where there's no market.
 export async function winNow(e) {
