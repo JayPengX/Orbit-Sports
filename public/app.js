@@ -5161,7 +5161,7 @@ function tableOf(league) {
   // (Between seasons the market is next season's, said so: Jay 12-09.)
   const off = offSeason(leagueDays(league, redrawForSeason), today(), leagueBounds(league));
   // (Who goes down too, its second page, a swipe across: Jay 12-20.)
-  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title || f?.relegated ? S.titleOddsCard(f.title || [], now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off, relegated: f.relegated || [] }) : null;
+  const odds = f === undefined ? S.titleOddsCard([], [], league, { held: true, final: FUTURES[league]?.final, off }) : f?.title || f?.relegated ? S.titleOddsCard(f.title || [], now.flatMap(g => g.rows || []), league, { final: FUTURES[league]?.final, off, relegated: f.relegated || [], down: RELEGATED[league]?.[2] }) : null;
   const over = seasonOver(league);
   return el('div', {}, [
     over ? overBanner(over, '最終排名', 'the final standings') : null,

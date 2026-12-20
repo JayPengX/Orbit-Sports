@@ -6619,20 +6619,21 @@ const bestMatch = (name, list, namesOf) => {
 export const nextSeasonTag = (off, en) => (off ? el('small', { class: 'fo-next', text: en ? 'Next season' : '下季' }) : null);
 // (Who goes down on a second page, a swipe across, or a tap on its name in the head: Jay 12-20,
 // "make this a swipable card and let user swipe to the relegation rate". Each page its own list.)
-export function titleOddsCard(list, rows, league, { held = false, final = false, off = false, relegated = [] } = {}) {
+export function titleOddsCard(list, rows, league, { held = false, final = false, off = false, relegated = [], down = 1 } = {}) {
   const en = L() === 'en';
   const titleWord = final ? (en ? 'Championship odds' : '總冠軍機率') : en ? 'Title odds' : '奪冠機率';
   if (held) return el('div', { class: 'q-card pad fx-card fo-card fo-title', 'aria-hidden': 'true' }, [el('div', { class: 'card-h row' }, [el('span', { text: titleWord }), nextSeasonTag(off, en)]), el('div', { class: 'fo-strip' }, Array.from({ length: 6 }, () => el('div', { class: 'fo-team' }, [el('span', { class: 'q-skel fo-skel-logo' }), el('span', { class: 'q-skel q-skel-line fo-skel-name' }), el('span', { class: 'q-skel q-skel-line fo-skel-pct' })])))]);
-  const strip = items => {
+  // (Lit: the favourite, or for 降級機率 as many as go straight down, Jay 12-20.)
+  const strip = (items, lit = 0) => {
     const top = items[0]?.pct;
     // (Every name one size, the longest's, a long one wrapping at it: kit .q-fit-same, Jay 12-14.)
     return el('div', { class: 'fo-strip q-fit-same', 'data-fit-min': '0.9' }, items.map(x => {
       const r = bestMatch(x.name, rows, r => [r.en, r.name, r.short]);
-      const kids = [r ? logo(r.logo, r.name, 'sm') : el('span', { class: 'logo sm fo-nologo', text: x.name.slice(0, 1) }), el('span', { class: 'fo-name q-fit-wrap', text: nameWords(r ? r.short || r.name : x.name).join('\u200b') }), pmPct(x.pct, x.pct === top ? ' fav' : '')];
+      const kids = [r ? logo(r.logo, r.name, 'sm') : el('span', { class: 'logo sm fo-nologo', text: x.name.slice(0, 1) }), el('span', { class: 'fo-name q-fit-wrap', text: nameWords(r ? r.short || r.name : x.name).join('\u200b') }), pmPct(x.pct, (lit ? items.indexOf(x) < lit : x.pct === top) ? ' fav' : '')];
       return r?.id ? el('button', { class: 'fo-team', type: 'button', onclick: () => ctx.openTeam(league, String(r.id), r) }, kids) : el('div', { class: 'fo-team' }, kids);
     }));
   };
-  const pages = [list.length ? [titleWord, strip(list)] : null, relegated.length ? [en ? 'Relegation odds' : '降級機率', strip(relegated)] : null].filter(Boolean);
+  const pages = [list.length ? [titleWord, strip(list)] : null, relegated.length ? [en ? 'Relegation odds' : '降級機率', strip(relegated, down)] : null].filter(Boolean);
   if (pages.length < 2) return el('div', { class: 'q-card pad fx-card fo-card fo-title' }, [el('div', { class: 'card-h row' }, [el('span', { text: pages[0]?.[0] || titleWord }), nextSeasonTag(off, en)]), pages[0]?.[1] || null]);
   const box = el('div', { class: 'fo-pages', 'data-noswipe': '', 'data-no-sheet-swipe': '' }, pages.map(([, body]) => el('div', { class: 'fo-page' }, [body])));
   const tabs = pages.map(([word], i) => el('button', { class: 'fo-tab', type: 'button', 'aria-pressed': String(i === 0), text: word, onclick: () => box.scrollTo({ left: box.children[i].offsetLeft - box.children[0].offsetLeft, behavior: 'smooth' }) }));

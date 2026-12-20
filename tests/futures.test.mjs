@@ -80,5 +80,6 @@ test("who goes down: each league's 'Teams relegated' market from its tag's list,
   // Every big league's own title read, never another's.
   assert.ok(RELEGATED.laliga[1].test('LaLiga: Teams relegated (2026-27)'));
   assert.ok(RELEGATED.bundesliga[1].test('Bundesliga: Teams relegated (2027-28)'));
+  assert.deepEqual(['epl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'scotland'].map(k => RELEGATED[k][2]), [3, 3, 3, 2, 2, 1]);
   assert.ok(!RELEGATED.epl[1].test('UEFA Nations League A: Teams relegated (2026-27)'));
 });

@@ -54,15 +54,16 @@ export const futuresUrl = q => `${GAMMA_SEARCH}?q=${encodeURIComponent(q)}&event
 // A league's own list of markets, by Polymarket's tag for it: its relegation market isn't in the
 // search's answers (Jay 12-20 found "Premier League: Teams relegated (2026-27)" by hand).
 export const tagUrl = tag => `https://gamma-api.polymarket.com/events?tag_slug=${encodeURIComponent(tag)}&closed=false&limit=200`;
-// Who goes down (排名's 降級機率, the odds card's second page, Jay 12-20): [its tag, its title].
-const down = (tag, ...names) => [tag, like(...names.flatMap(n => [`${n}: Teams relegated`, `${n} Teams relegated`, `${n}: Relegated Teams`]))];
+// Who goes down (排名's 降級機率, the odds card's second page, Jay 12-20): [its tag, its title,
+// how many go straight down (lit on the card; a play-off place isn't sure to)].
+const down = (tag, places, ...names) => [tag, like(...names.flatMap(n => [`${n}: Teams relegated`, `${n} Teams relegated`, `${n}: Relegated Teams`])), places];
 export const RELEGATED = {
-  epl: down('premier-league', 'Premier League', 'EPL', 'English Premier League'),
-  laliga: down('la-liga', 'LaLiga', 'La Liga'),
-  seriea: down('serie-a', 'Serie A'),
-  bundesliga: down('bundesliga', 'Bundesliga'),
-  ligue1: down('ligue-1', 'Ligue 1'),
-  scotland: down('scottish-premiership', 'Scottish Premiership', 'SPFL Premiership')
+  epl: down('premier-league', 3, 'Premier League', 'EPL', 'English Premier League'),
+  laliga: down('la-liga', 3, 'LaLiga', 'La Liga'),
+  seriea: down('serie-a', 3, 'Serie A'),
+  bundesliga: down('bundesliga', 2, 'Bundesliga'),
+  ligue1: down('ligue-1', 2, 'Ligue 1'),
+  scotland: down('scottish-premiership', 1, 'Scottish Premiership', 'SPFL Premiership')
 };
 
 // Only those with a chance worth saying (2% and up), at most `most`, an even count; never
