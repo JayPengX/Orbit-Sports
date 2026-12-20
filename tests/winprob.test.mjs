@@ -30,12 +30,15 @@ const getJson = async url => {
   return { history: p.map((v, i) => ({ t: t0 + i * 120, p: v })) };
 };
 
-test('teams by name: "AFC Bournemouth" is "Bournemouth", "Hamburg SV" "Hamburger SV", United more like United than City', () => {
+test('teams by name: "AFC Bournemouth" is "Bournemouth", "Hamburg SV" "Hamburger SV", "FC Cologne" "1. FC Köln", United more like United than City', () => {
   assert.ok(nameScore('AFC Bournemouth', 'Bournemouth') > 0);
   assert.ok(nameScore('CTBC Brothers', 'Chinatrust Brothers') > 0);
   assert.ok(nameScore('Red Bull New York', 'New York Red Bulls') > 0);
   assert.ok(nameScore('Hamburg SV', 'Hamburger SV') > 0);
-  assert.equal(nameScore('FC Cologne', '1. FC Köln'), 0);
+  assert.ok(nameScore('FC Cologne', '1. FC Köln') >= 4);
+  assert.ok(nameScore('Bayern Munich', 'FC Bayern München') >= 4);
+  assert.ok(nameScore('Hamburg SV', 'Hamburger SV') >= 4);
+  assert.equal(nameScore('1. FC Köln', '1. FC Union Berlin'), 0);
   assert.ok(nameScore('Manchester United', 'Manchester United FC') > nameScore('Manchester United', 'Manchester City FC'));
 });
 
@@ -48,7 +51,7 @@ test("an MLB game's market: the game at its start most like it, the home side's 
   assert.ok(asked.includes(historyUrl('R', '2026-10-06T00:00Z')));
 });
 
-test("soccer's three ways: home, draw and away as shares of one; one side's name enough (Köln is not Cologne)", async () => {
+test("soccer's three ways: home, draw and away as shares of one; one side's name enough", async () => {
   const line = await polymarketLine('bundesliga', { start: '2026-09-19T13:30Z', home: 'Hamburg SV', away: 'FC Cologne' }, getJson);
   assert.equal(line.points[0].home, 0.3);
   assert.equal(line.points[0].draw, 0.3);
