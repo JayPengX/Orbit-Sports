@@ -224,7 +224,6 @@ img { max-width: 100%; }
 .watch-btn.wide + .q-card, .watch-btn.wide + .card, .match-head > .watch-btn.wide:last-child { margin-bottom: 12px; }
 @media (hover: hover) { .watch-btn:hover { filter: brightness(1.08); } }
 .tie-game .event-row { border-top: 0; }
-.q-section .q-seg, .sheet-body .q-seg, .sheet-body > .q-chips { margin-block: 12px; }
 
 /* ==== 首頁: what to watch today ==== */
 /* The hero: the one game, on the app's colour. */
@@ -271,7 +270,7 @@ img { max-width: 100%; }
 .score-card { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px; border: 0; border-radius: var(--q-r-card, 22px); background: var(--q-surface); color: var(--q-label); font: inherit; text-align: left; }
 .sc-top { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--q-label-2); font: 600 12px/1 var(--q-font); white-space: nowrap; }
 .sc-top .league-badge { --s: 18px; }
-.sc-top small { margin-left: auto; font: inherit; }
+.sc-top small { font: inherit; }
 .sc-side { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--q-label); }
 .score-card:has(.sc-side.win) .sc-side:not(.win) { color: var(--q-label-2); }
 .sc-side .logo:not(.round):not(.logo-fallback):not(.logo-flag) { width: 26px; height: 26px; padding: 2px; border-radius: 8px; background: var(--q-fill-4); object-fit: contain; }
@@ -399,7 +398,6 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tf-name strong { font: 600 18px/1.25 var(--q-font); overflow-wrap: anywhere; }
 .tf-name small { color: var(--q-label-2); font: var(--q-t-footnote); }
 .tf-name .form-pills { margin-top: 4px; }
-.pill.sm { width: 20px; height: 20px; border-radius: 6px; font-size: 10.5px; }
 .tf-injury { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--live-wash); color: var(--live); font: 600 11px/1.2 var(--q-font); }
 .tf-games { display: grid; padding: 0; }
 .tf-games > * { border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
@@ -454,7 +452,6 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
   :is(.tf-game, .pf-head) > .tf-opp { grid-column: 2; grid-row: 2; }
   .tf-game > .tf-when > :is(small, .result-pill), .tf-game > .tf-score, .pf-head > .result-pill { grid-column: 3; grid-row: 2; }
   .tf-game > .tf-when > .tf-tv, .tf-game > .tf-score.live.no-score { grid-column: 2 / 4; grid-row: 3; }
-  .live-faces { display: none; }
 }
 
 /* ==== Sheets: a match, a race weekend, a team, a player, the tables ==== */
@@ -497,7 +494,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .race-flag.emoji { display: inline-grid; place-items: center; font-size: 15px; line-height: 1; }
 .race-flag.emoji.big { font-size: 24px; }
 /* ---- Sheets ---- */
-.fx-sheet { max-height: 94vh; max-height: 94dvh; }
+.fx-sheet { max-height: 94dvh; }
 .sheet-body { padding-bottom: 8px; }
 .match-head { display: grid; gap: 16px; padding: 8px 0 2px; }
 /* A game's sections and their cards with room between them (the sheet had read as packed: 2 px over the chips, none under). */
@@ -552,14 +549,13 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 @container q-sheet (max-width: 599px) {
   .match-head { --mh-logo: clamp(56px, 18cqi, 76px); --mh-score: clamp(30px, 10.5cqi, 44px); }
   .mh-team .logo.lg { width: var(--mh-logo); height: var(--mh-logo); }
-  .mh-team { gap: 6px; }
-  .mh-team strong { font-size: 16px; font-weight: 700; }
+  .mh-team strong { font-weight: 700; }
   .mh-side { gap: 2px; }
   .mh-side > small { font-size: 12.5px; }
   .mh-score { font-size: var(--mh-score); line-height: 1; }
   .mh-time { font-size: calc(var(--mh-score) * 0.8); line-height: 1.25; }
   .mh-mid { padding-top: calc((var(--mh-logo) - var(--mh-score)) / 2); gap: 6px; }
-  .mh-side .follow-btn { margin-top: 6px; min-height: 28px; padding: 0 12px; font-size: 13px; }
+  .mh-side .follow-btn { min-height: 28px; padding: 0 12px; font-size: 13px; }
 }
 /* (Its own stacking: the pinned column stays over the table's columns, never over a sheet's sticky title.) */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; isolation: isolate; }
@@ -719,7 +715,7 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .mh-status.in { background: var(--live-wash); color: var(--live); }
 .compare { display: grid; gap: 2px; }
 .cmp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 6px; }
-.cmp-team { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; font-size: 14px; }
+.cmp-team { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
 .cmp-team span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .cmp-team { font-size: 13.5px; }
 .cmp-team.home { flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
@@ -800,7 +796,7 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .wp-labels .home { color: var(--home-ink, var(--q-text-2)); }
 .wp-labels span { font-variant-numeric: tabular-nums; }
 /* An F1 race: a line per driver, the drivers' chips (each one's chance at the finger) above. */
-.rc-chips { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; font-weight: 600; color: var(--q-text-2); }
+.rc-chips { display: flex; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: var(--q-text-2); }
 .rc-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .rc-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .rc-chip.mate i { box-sizing: border-box; border: 2px dashed; background: none; width: 10px; height: 10px; }
@@ -887,8 +883,8 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .wp-glyph.sc { color: #f2b705; }
 .wp-why-text { flex: 1; min-width: 0; color: var(--q-text); }
 .wp-why-text b { font-weight: 600; color: var(--q-text-2); }
-.wp-gain { flex: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--q-text-2); background: color-mix(in srgb, var(--q-text-2) 14%, transparent); }
-.wp-gain.home { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.wp-gain { flex: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--q-text-2) 14%, transparent); }
+.wp-gain.home { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .wp-moments { margin-top: 10px; display: grid; gap: 2px; }
 .wp-moments .mini-h { margin: 0 0 4px; }
 .wp-mo { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--q-border); font-size: 13px; }
@@ -986,7 +982,7 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .driver-badge.lg, .driver-badge.xl, .driver-badge.xxl { font-size: 24px; }
 /* ---- Live: the line under a game, the match sheet's panel ---- */
 .live-line { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--live); }
-.live-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .diamond { flex: none; width: 32px; height: 32px; }
 .diamond.bare { height: 17px; }
 .diamond.big { width: 76px; height: 54px; }
@@ -994,7 +990,7 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .diamond rect.on { fill: #f59e0b; }
 .diamond circle { fill: color-mix(in srgb, var(--q-muted) 30%, transparent); stroke: none; }
 .diamond circle.on { fill: var(--live); }
-.live-line.base { gap: 7px; color: var(--q-text-2); font-weight: 600; }
+.live-line.base { color: var(--q-text-2); font-weight: 600; }
 .live-line .live-count { flex: none; font-weight: 600; color: var(--q-text); }
 .live-line .live-who { color: var(--q-muted); }
 .live-panel { display: grid; gap: 12px; margin: 12px 0 4px; padding: 14px 16px; border-radius: 14px; background: var(--q-fill, var(--q-surface-2)); border: 1px solid transparent; color: var(--q-text); }
@@ -1009,7 +1005,7 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .lp-dots.ball i.on { background: #22c55e; }
 .lp-dots.strike i.on { background: #f59e0b; }
 .lp-dots.out i.on { background: var(--live); }
-.lp-who { display: grid; gap: 4px; min-width: 0; }
+.lp-who { display: grid; min-width: 0; }
 .lp-who p { margin: 0; display: grid; min-width: 0; }
 .lp-who small, .lp-last small { font-size: 11px; color: var(--q-muted); font-weight: 600; }
 .lp-who strong { font-size: 13.5px; overflow-wrap: break-word; color: var(--q-text); }
@@ -1200,18 +1196,18 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 /* F1: a retirement. */
 .pos-pill.out { background: color-mix(in srgb, var(--q-bad) 18%, transparent); color: var(--q-bad); }
 /* An F1 result: driver over team, time over gained places and points. */
-.f1-field li { position: relative; grid-template-columns: 26px 36px minmax(0, 1fr) auto; gap: 10px; padding: 10px 14px 10px 18px; }
+.f1-field li { position: relative; grid-template-columns: 26px 36px minmax(0, 1fr) auto; }
 /* The team's colour down the row's edge, as F1's timing tower has it. */
-.f1-field li::before { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--team, transparent); }
+.f1-field li::before { content: ''; position: absolute; left: 6px; width: 3px; border-radius: 2px; background: var(--team, transparent); }
 .f1-field li.gone { opacity: .5; }
-.f1-field .pos { text-align: center; font-size: 15px; font-weight: 600; }
-.f1-field .field-name { font-size: 15px; font-weight: 600; display: block; }
+.f1-field .pos { text-align: center; font-weight: 600; }
+.f1-field .field-name { display: block; }
 .f1-field .pos.out { font-size: 11px; color: var(--q-bad); }
 .f1-who { display: grid; min-width: 0; }
 .f1-team { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--q-muted); min-width: 0; text-align: left; }
 .f1-team .logo.xxs { width: 14px; height: 14px; font-size: 7px; }
-.f1-res { display: grid; justify-items: end; gap: 4px; min-width: 0; }
-.f1-main { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.f1-res { display: grid; justify-items: end; min-width: 0; }
+.f1-main { letter-spacing: -0.01em; white-space: nowrap; }
 .f1-pill { font-size: 11px !important; font-weight: 600 !important; line-height: 1.6; padding: 0 7px; border-radius: 999px; background: var(--q-fill, var(--q-sunken)); color: var(--q-text-2, var(--q-text)); }
 .f1-pill.fl { color: #a855f7; background: color-mix(in srgb, #a855f7 16%, transparent); }
 .f1-pill.bad { color: var(--q-bad); background: color-mix(in srgb, var(--q-bad) 14%, transparent); }
@@ -1348,12 +1344,11 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .live-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 /* (The views' chips scroll in their row: six of them never widen the board past the screen.) */
 .f1-views { min-width: 0; }
-.lb-head { display: flex; align-items: center; gap: 8px; }
 /* A team's 隊內排行: its heading right over its chips (the stack's gap and the chips' own had left a hole, Jay 10-27). */
 .lb-team > .lb-head { margin: 4px 2px 0; }
-.lb-part { font-size: 18px; font-weight: 600; }
+.lb-part { font-weight: 600; }
 .lb-clock { font-weight: 600; color: var(--q-muted); }
-.lb-flag { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--q-sunken); }
+.lb-flag { margin-left: auto; font-size: 12px; font-weight: 600; border-radius: 999px; background: var(--q-sunken); }
 .lb-flag.green { background: color-mix(in srgb, #16a34a 18%, transparent); color: #15803d; }
 .lb-flag.yellow { background: color-mix(in srgb, #eab308 24%, transparent); color: #a16207; }
 .lb-flag.red { background: color-mix(in srgb, #dc2626 18%, transparent); color: #b91c1c; }
@@ -1433,7 +1428,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .playoffs { display: grid; gap: 10px; margin-top: 4px; }
 .po-banner { margin: 0; padding: 9px 12px; border-radius: 12px; background: var(--q-fill-4); font-size: 13px; line-height: 1.4; color: var(--q-text-2); }
 .po-banner strong { color: var(--q-text); }
-.bracket { position: relative; display: flex; gap: 18px; overflow-x: auto; margin: 0 calc(-1 * var(--q-margin, 16px)); padding: 2px var(--q-margin, 16px) 14px; scroll-padding-inline: var(--q-margin, 16px); scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.bracket { position: relative; display: flex; overflow-x: auto; margin: 0 calc(-1 * var(--q-margin, 16px)); padding: 2px var(--q-margin, 16px) 14px; scroll-padding-inline: var(--q-margin, 16px); -webkit-overflow-scrolling: touch; }
 .br-col { flex: 0 0 184px; display: flex; flex-direction: column; scroll-snap-align: start; }
 .br-head { position: sticky; top: 0; display: grid; gap: 1px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--q-border); }
 .br-head strong { font-size: 15px; font-weight: 600; }
@@ -1442,7 +1437,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-col.live .br-head small { color: var(--live); }
 .br-col.done .br-head small::before { content: '✓ '; }
 .br-ties { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
-.br-tie { position: relative; display: grid; gap: 6px; width: 100%; padding: 10px 11px; text-align: left; font: inherit; color: inherit; background: var(--q-surface); border: 1px solid transparent; border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.br-tie { position: relative; display: grid; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--q-surface); border: 1px solid transparent; border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
 /* The lines between the ties (linkTies): under the cards, a decided tie's stronger. */
 .br-links { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
 /* (--q-border is clear on cards now: the lines in the muted text colour, faint.) */
@@ -1456,9 +1451,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-tie.live { border-color: color-mix(in srgb, var(--live) 55%, var(--q-border)); }
 .br-tie.projected { border-style: dashed; background: color-mix(in srgb, var(--q-surface) 70%, var(--q-surface-2)); box-shadow: none; }
 .br-tie.tbd { border-style: dashed; background: transparent; box-shadow: none; }
-.br-side { display: grid; grid-template-columns: 16px auto minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 14.5px; }
+.br-side { display: grid; grid-template-columns: 16px auto minmax(0, 1fr) auto; align-items: center; }
 .br-seed { font-size: 11px; font-weight: 600; color: var(--q-muted); text-align: center; }
-.br-side .logo { width: 22px; height: 22px; }
 .br-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .br-score { font-size: 16px; font-weight: 600; min-width: 14px; text-align: right; }
 /* (A game to come: each side's market chance in its score's place, quiet.) */
@@ -1481,7 +1475,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-tie.bye { align-content: center; }
 /* A place still being played for: the two sides that could take it, each logo by its name. */
 .br-tie.pending { border-style: dashed; border-color: var(--q-border); box-shadow: none; }
-.br-maybe { grid-column: 2 / 5; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.br-maybe { display: flex; align-items: center; min-width: 0; }
 /* Two whole rounds across the screen, a swipe snapping to the next. */
 .bracket { gap: 14px; scroll-snap-type: x mandatory; }
 .br-col { flex-basis: calc((100% - 14px) / 2); }
@@ -1677,7 +1671,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .game-follow.on { background: color-mix(in srgb, #d4a017 20%, transparent); }
 .game-follow.on .gf-star { color: #d4a017; }
 /* A player's name may take two lines rather than be cut ("Enrique Hernandez…"). */
-.player-hero .team-head-text h3 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: normal; }
+.player-hero .team-head-text h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: normal; }
 /* 過程, the whole game: a header at each period, the chart's key moments marked, a run on a line of its own. */
 .plays li.period-head { display: block; padding: 7px 14px; font-size: 12.5px; font-weight: 600; color: var(--q-text-2); background: var(--q-sunken); }
 .plays li.key { box-shadow: inset 3px 0 var(--side, var(--accent)); }
@@ -1704,7 +1698,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 }
 .plays li.period-head { scroll-margin-top: 150px; }
 /* A player's team in their head: its logo and name, a tap to its page. */
-.hero-team { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 0 2px; padding: 3px 10px 3px 4px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--hero, var(--q-text)) 16%, var(--q-sunken)); color: var(--q-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.hero-team { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 0 2px; padding: 3px 10px 3px 4px; border: 0; background: color-mix(in srgb, var(--hero, var(--q-text)) 16%, var(--q-sunken)); color: var(--q-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .hero-team:disabled { cursor: default; }
 /* Its name, and a club's league under it (歐協聯資格賽), each on one line: the short name where the whole one doesn't fit, never a pill of three lines (Jay 11-17). */
 .hero-team-text { display: grid; min-width: 0; line-height: 1.25; }
@@ -1723,7 +1717,7 @@ span.hero-team { cursor: default; }
 .hero-team-league { display: block; font-size: 11.5px; font-weight: 600; color: var(--q-text-2); }
 /* What a table's coloured bars mean, under it: a swatch and its zone, wrapping as whole keys. */
 .zone-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--q-muted); }
-.zone-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.zone-key { display: inline-flex; align-items: center; white-space: nowrap; }
 .zone-key i { width: 3px; height: 12px; border-radius: 2px; flex: none; }
 /* The faded rows' key: the word itself faded as they are; the lock as in the # column. */
 .zone-key.out-key { gap: 0; }
@@ -1749,7 +1743,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 /* The follow row under the score: the match and, in a guest club's game, the league side, side by side. */
 .mh-follow { flex-wrap: wrap; gap: 8px; }
 /* 近期交手: two sides and the draws, a bar split by them. */
-.h2h { display: grid; gap: 10px; }
+.h2h { display: grid; }
 .h2h-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .h2h-side { display: grid; gap: 4px; min-width: 0; }
 .h2h-side.home { justify-items: end; text-align: right; }
@@ -1760,7 +1754,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 .h2h-side.home .h2h-n { order: 1; }
 .h2h-side.home small { order: 2; }
 /* A long name ("Bournemouth" at 375 px) fits at 13px, or takes a second line, never cut. */
-.h2h-name { min-width: 0; overflow-wrap: break-word; line-height: 1.2; font-weight: 600; font-size: 13px; }
+.h2h-name { min-width: 0; line-height: 1.2; font-weight: 600; font-size: 13px; }
 .h2h-side.away .h2h-name { text-align: left; }
 .h2h-n { font-size: 20px; font-weight: 600; line-height: 1; }
 .h2h small { color: var(--q-muted); font-size: 12px; }
@@ -1847,12 +1841,12 @@ button.lp-person.tap:active { opacity: 0.6; }
 .lb-msg .rc-who { display: inline-flex; align-items: center; gap: 4px; margin: 0 .2em; padding: 1px 8px 1px 1px; border: 0; border-radius: 999px; background: var(--q-sunken); color: inherit; font: inherit; font-weight: 600; vertical-align: -0.3em; cursor: pointer; }
 .lb-msg .rc-who .logo { width: 18px; height: 18px; }
 /* ---- F1's live board as a timing tower (2026-10-10) ---- */
-.lb-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--q-sunken); }
-.lb-head { display: flex; align-items: baseline; gap: 10px; }
+.lb-top { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
+.lb-head { display: flex; gap: 10px; }
 .lb-part { font-size: 20px; letter-spacing: -0.01em; }
 .lb-flag { align-self: center; }
-.lb-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--q-text) 10%, transparent); overflow: hidden; }
-.lb-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.9s linear; }
+.lb-bar { background: color-mix(in srgb, var(--q-text) 10%, transparent); overflow: hidden; }
+.lb-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.9s linear; }
 .lb-views { margin: 4px 0 8px; }
 /* 數據: grouped cards as a native app's stats screen. Every name whole: the
    name column is made for the grid's longest surname (Verstappen, Hülkenberg). */
@@ -1943,7 +1937,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 .lb-flag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; white-space: nowrap; }
 .lb-flag i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .lb-top .lb-msg { padding: 10px 0 0; }
-.f1-sub { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.f1-sub { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
 .f1-tyre { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 12px; color: var(--q-muted); }
 .f1-tyre .tyre { width: 15px; height: 15px; }
 /* A practice's long runs (f1PracticePace): place, driver, tyre, the average and its detail. */
@@ -1968,7 +1962,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 /* ---- F1 數據, live: the head's race control, the compare, the stop window, the weather ---- */
 .lb-msg { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--q-divider, rgba(127,127,127,.2)); font-size: 13.5px; line-height: 1.4; }
 .lb-msg-h { font-size: 12px; font-weight: 600; color: var(--q-muted); }
-.lb-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lb-msgs { list-style: none; margin: 0; padding: 0; display: grid; }
 /* Race control, a row a word (Jay 2026-11-21: "ugly and simple"): its kind
    an icon in its colour, the driver over the words, when at the right. */
 .lb-msgs { gap: 12px; margin-top: 2px; }
@@ -2002,12 +1996,12 @@ button.lp-person.tap:active { opacity: 0.6; }
 .dc-table.n4 .dc-label { width: 46px; }
 .dc-table tbody tr > * { border-top: 1px solid var(--q-divider, rgba(127,127,127,.18)); }
 .dc-table th.dc-head { display: table-cell; padding: 0 2px 8px; vertical-align: bottom; }
-.dc-who { position: relative; display: grid; justify-items: center; gap: 4px; width: 100%; padding: 6px 2px 0; border: 0; border-radius: 12px; background: none; color: var(--q-text); font: inherit; cursor: pointer; }
+.dc-who { width: 100%; padding: 6px 2px 0; border: 0; border-radius: 12px; background: none; color: var(--q-text); font: inherit; cursor: pointer; }
 .dc-who::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -8px; height: 3px; border-radius: 2px; background: var(--team, var(--accent)); }
 .dc-who .logo { box-shadow: 0 0 0 2px var(--team, transparent); }
 .dc-name { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
 .dc-table.n4 .dc-name { font-size: 13px; }
-.dc-x { position: absolute; top: 0; right: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--q-sunken); color: var(--q-muted); font-size: 12px; font-style: normal; line-height: 16px; }
+.dc-x { font-style: normal; }
 .dc-table td.dc-big { font-size: 15px; font-weight: 600; }
 .dc-table.n4 td { font-size: 12px; letter-spacing: -0.02em; }
 .dc-table.n4 td.dc-big { font-size: 13.5px; }
@@ -2409,7 +2403,7 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
    empty or not, so the icons stand in one line; a tag (進站) beside the name,
    never under it, so no row is taller: Jay 11-21, "ugly". The stewards' rare
    tags under it: beside, they covered the name, Jay 12-06.) */
-.f1-field li.tower { grid-template-columns: 22px 24px minmax(0, 1fr) var(--tw-tyre, 44px) 76px; gap: 8px; padding: 6px 12px 6px 16px; min-height: 44px; align-items: center; }
+.f1-field li.tower { grid-template-columns: 22px 24px minmax(0, 1fr) var(--tw-tyre, 44px) 76px; gap: 8px; padding: 6px 12px 6px 16px; align-items: center; }
 .f1-field li.tower::before { top: 8px; bottom: 8px; left: 5px; }
 .f1-field li.tower .pos { font-size: 14px; }
 .f1-field li.tower .field-name { font-size: 15px; }
@@ -2838,7 +2832,6 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 /* A team's head on a narrow phone: 追蹤 under the name, so the name has the row (洛杉磯湖人 broke in two at 320). */
 @media (max-width: 360px) {
   .team-hero { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
-  .team-hero > :first-child { grid-row: 1 / 3; }
   .team-hero > .team-hero-text { grid-column: 2; grid-row: 1; }
   .team-hero > .follow-btn { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; }
   .team-hero > .hero-form { grid-column: 2; grid-row: 3; margin-top: 0; }
@@ -2928,14 +2921,13 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
    crest, name, record and 追蹤 beside the score), 追蹤這場比賽 and 觀看
    on the line under it, so the tabs and the first cards are on the first screen. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .q-sheet-wide .match-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 0 0 8px; }
+  .q-sheet-wide .match-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; }
   .q-sheet-wide .match-head > .mh-row { flex: 1 0 100%; align-items: center; gap: 12px; }
   .q-sheet-wide .match-head > :not(.mh-row) { margin: 0; }
   .q-sheet-wide .mh-row > .mh-side { display: flex; align-items: center; justify-content: flex-start; gap: 4px 10px; align-self: center; }
   .q-sheet-wide .mh-row > .mh-side:first-child { flex-direction: row-reverse; }
   .q-sheet-wide .mh-side > .mh-team { display: flex; align-items: center; gap: 8px; width: auto; flex: none; max-width: 60%; }
   .q-sheet-wide .mh-side:first-child > .mh-team { flex-direction: row-reverse; }
-  .q-sheet-wide .mh-team .logo.lg { width: 36px; height: 36px; }
   .q-sheet-wide .mh-side strong { font-size: 16px; }
   .q-sheet-wide .mh-side small { flex: none; }
   .q-sheet-wide .mh-side .q-chip { margin: 0; flex: none; }
@@ -3147,9 +3139,7 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 /* A narrow card (a 320 phone): each face over its name, so both names stay whole. */
 @container duel (max-width: 330px) {
   .duel .duel-who, .duel .duel-who.them { flex-direction: column; align-items: center; gap: 6px; text-align: center; flex: 1 1 0; }
-  .duel-who .logo.round { width: 40px; height: 40px; }
   .duel-name { justify-items: center; }
-  .duel-name strong { font-size: 15px; }
 }
 .duel-head { display: flex; justify-content: space-between; gap: 12px; }
 .duel-who { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
@@ -3544,7 +3534,7 @@ html[data-app] .standings tr.mine > :is(th.left, td.left:first-child) {
 }
 
 /* A score change keeps its baseline and the two sides aligned. */
-.hero-game .hc-score { font-variant-numeric: tabular-nums; text-align: end; min-inline-size: 2ch; }
+.hero-game .hc-score { min-inline-size: 2ch; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-game .hc-score.q-bump { animation: score-change 240ms ease-out; }
   @keyframes score-change { from { text-shadow: 0 0 8px currentColor; } to { text-shadow: none; } }
@@ -3573,7 +3563,6 @@ html[data-app] .hero-game.is-live { background: var(--q-surface); }
 .hero-game .hc-side { min-height: 48px; }
 .hero-game .hc-side + .hc-side { margin-top: 5px; }
 .hero-game .hc-score { letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.hero-game .hc-side.win .hc-score { font-weight: 800; }
 .hero-game .hc-side.win .hc-logo { filter: drop-shadow(0 3px 4px #1113); }
 
 
