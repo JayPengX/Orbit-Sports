@@ -45,7 +45,7 @@ import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
 import { teamsByZh } from '#kit/names.mjs';
 import { icon, pageHead, heroGame, scoreCard, sportRow, leagueTile } from './cards.js';
-// Orbit's own look (Jay 2026-11-03, RULEBOOK §3; index.html's data-look and look.css): the lead game's clubs on their own colours, 我的球隊.
+// Orbit's own look (Jay 2026-11-03, RULEBOOK §3; styles.css): the lead game's clubs on their own colours, 我的球隊.
 import * as look from './look.js';
 import { testDay, dayTested } from './testing.mjs';
 

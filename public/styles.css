@@ -2680,9 +2680,9 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 :root.q-wide .home-board.wide .hb-low .q-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :root.q-wide .home-board.solo .hb-low .q-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* (我的球隊 under the lead pieces: a tile a team on the same tracks, never one long row across.) */
-html[data-look] .home-board .hb-low .tm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px var(--hb-gap); overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-html[data-look] .home-board.wide .hb-low .tm-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: var(--q-r-card); background: var(--nv-card, var(--q-surface)); box-shadow: inset 0 0 0 0.5px var(--nv-edge, transparent), var(--nv-lift, none); }
+html[data-app] .home-board .hb-low .tm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px var(--hb-gap); overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+html[data-app] .home-board.wide .hb-low .tm-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: var(--q-r-card); background: var(--nv-card, var(--q-surface)); box-shadow: inset 0 0 0 0.5px var(--nv-edge, transparent), var(--nv-lift, none); }
 .home-board .hb-low .tm-row::before { display: none; }
 /* (Alone on the board, no side: the day's lead pieces read as wide as a pair, never a stretched single card.) */
 /* (Its own width up to 720px: auto margins in a grid shrink a card to its
@@ -3325,3 +3325,281 @@ button.fo-team:active { opacity: 0.6; }
 .fo-one .fo-person .fo-pct { display: inline; font-size: 16px; }
 .fo-one .fo-person:first-child { border-top: 0; }
 
+/* ==== Orbit's own look (DESIGN §11), once look.css: the app's pages, sheets and cards in the family look ==== */
+/* Orbit's own look for Sports (look.js; RULEBOOK §3, Jay 2026-11-03), linked
+   after styles.css on a page with <html data-look="native">. The lead game as the first Native sample drew it: graphite,
+   each club's row on its own colour, never two blended. 我的球隊: a row a
+   team, its colour as a thin mark, its next game at the end. */
+
+/* ---------- The lead game: graphite, a row a club on its own colour ---------- */
+html[data-app] .q-hero-card.hero-game {
+  gap: 6px;
+  padding: 14px;
+  background: var(--nv-card);
+  color: var(--q-label);
+  box-shadow: inset 0 0 0 0.5px var(--nv-edge), inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--nv-lift);
+}
+html[data-app][data-app] .q-hero-card.hero-game :is(.q-hc-eyebrow, .q-hc-sub, .hc-foot) {
+  color: var(--q-label-2);
+}
+html[data-app] .hero-game .hc-top {
+  margin-bottom: 4px;
+}
+html[data-app] .hero-game .hc-dot {
+  background: var(--q-live, #ff3b30);
+}
+html[data-app][data-app] .hero-game .hc-side {
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tc, #3a3a3c) 92%, #000) 0%, color-mix(in srgb, var(--tc, #3a3a3c) 62%, #000) 100%);
+  color: #fff;
+}
+/* (Each club's logo on the tile every logo in the app sits on, never a see-through
+   one over the club's colour: the Rockets' red mark vanished on their red row. In
+   dark the kit then draws ESPN's dark version and lifts a dark mark, as on any tile.) */
+html[data-app][data-app] .hero-game .hc-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--q-logo-bg, #ffffff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+html[data-app] .hero-game .hc-name {
+  font: 600 21px/26px var(--q-font);
+  letter-spacing: -0.015em;
+}
+html[data-app][data-app] .hero-game .hc-score {
+  color: #fff;
+}
+html[data-app] .hero-game .hc-foot {
+  margin-top: 6px;
+}
+html[data-app][data-app] .hero-game .hc-status {
+  background: color-mix(in srgb, var(--q-label) 9%, transparent);
+  color: var(--q-label);
+  font-weight: 600;
+}
+html[data-app][data-app] .hero-game .hc-mark {
+  background: color-mix(in srgb, var(--q-label) 9%, transparent);
+  color: var(--q-label);
+}
+/* (The old card's white words, on the graphite card in light: the league's name,
+   a race's session tag, F1's brief.) */
+html[data-app][data-app] .hero-game .hc-comp b {
+  color: var(--q-label);
+}
+html[data-app][data-app] .hero-game .hc-event .sess-tag {
+  background: color-mix(in srgb, var(--q-label) 9%, transparent);
+  color: var(--q-label);
+}
+html[data-app][data-app] .hero-game .hc-brief {
+  background: var(--q-fill-4);
+}
+html[data-app][data-app] .hero-game .hc-brief :is(.f1-brief-head, .f1-brief-top li) {
+  color: var(--q-label);
+}
+html[data-app][data-app] .hero-game .hc-brief :is(.f1-brief-top .pos, .f1-brief-v) {
+  color: var(--q-label-2);
+}
+html[data-app][data-app] .q-hero-card.hero-game .q-hc-btn {
+  background: var(--q-label);
+  color: var(--q-bg);
+}
+html[data-app][data-app] .q-hero-card.hero-game .q-hc-btn small {
+  color: color-mix(in srgb, var(--q-bg) 60%, transparent);
+}
+/* (A phone on its side puts the two clubs side by side: the row tighter, the
+   page's own 18 px names and 38 px tile, so 加拉塔薩雷 stays on one line.) */
+@media (max-height: 520px) {
+  html[data-app][data-app] .hero-game .hc-side {
+    gap: 10px;
+    padding: 6px 10px 6px 6px;
+  }
+  html[data-app][data-app] .hero-game .hc-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  html[data-app][data-app] .hero-game .hc-name {
+    font-size: 18px;
+    line-height: 22px;
+  }
+}
+
+/* ---------- 我的球隊: a row a team, its next game at the end ---------- */
+.tm-row {
+  --tc: var(--q-label-3);
+  position: relative;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* (::after: the kit's ::before is the hairline between rows; none without a colour.) */
+.tm-row[style*='--tc']::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--tc);
+}
+.tm-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+.tm-next {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  max-width: 44%;
+  text-align: right;
+}
+.tm-next small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--q-label-2);
+  font: 500 11.5px/15px var(--q-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tm-next b {
+  font: 600 14px/18px var(--q-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* (Its game on now: 進行中 in the live colour, as every live score.) */
+.tm-next.is-live small:first-child {
+  color: var(--live);
+}
+
+
+/* ---------- Tables on a graphite card: one surface, no grey blocks ----------
+   The pinned rank and name columns had the old surface's grey on the new
+   card's graphite: a lighter block down the names and a darker corner over
+   them (Jay 2026-11-03, "the grey is just weirdly looking"). A table that
+   fits shows the card through them; one that scrolls sideways pins them on
+   the card's own colour, so the columns still pass under them. (:where keeps
+   these as specific as styles.css's own, so a marked or followed row's wash
+   still wins.) */
+:where(html[data-app]) {
+  --sp-pin: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :where(html[data-app]:not([data-theme='light'])) {
+    --sp-pin: #171719;
+  }
+}
+:where(html[data-app][data-theme='dark']) {
+  --sp-pin: #171719;
+}
+/* On a sheet the card is the lifted shade (kit --nv-card-up, #252528 to
+   #202023): the pin is its middle, or the names stood in a darker block
+   than the numbers beside them (Jay 2026-11-04, a game's season averages). */
+@media (prefers-color-scheme: dark) {
+  :where(html[data-app]:not([data-theme='light']) :is(.q-sheet, .q-raised)) {
+    --sp-pin: #232326;
+  }
+}
+:where(html[data-app][data-theme='dark'] :is(.q-sheet, .q-raised)) {
+  --sp-pin: #232326;
+}
+/* Every row's line drawn the same across the pinned cells and the rest: a
+   collapsed border under a sticky cell is painted by the table, so it went
+   by under the pin a pixel off (Safari). Each cell owns its own line. */
+html[data-app] .table-wrap > table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+/* (Each as specific as styles.css's own rule for that cell.) */
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list)) tbody th.left,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list)) thead th.left:first-child,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list)) tbody td.left:first-child,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list)) table.box tfoot th.left {
+  background: var(--sp-pin);
+}
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list) .table-wrap:not(.scrolls)) tbody th.left,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list) .table-wrap:not(.scrolls)) thead th.left:first-child,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list) .table-wrap:not(.scrolls)) tbody td.left:first-child,
+:where(html[data-app] :is(.q-card, .q-rowcard, .q-list) .table-wrap:not(.scrolls)) table.box tfoot th.left {
+  background: transparent;
+}
+/* A marked or followed row's wash runs the whole row, the pinned cells too
+   (the rank's cell kept its grey: the West's first row). Over the pin's
+   colour, so a row scrolled under it never shows through. */
+html[data-app] .standings tr.marked > :is(th.left, td.left:first-child) {
+  background: linear-gradient(var(--q-sunken), var(--q-sunken)), var(--sp-pin);
+}
+html[data-app] .standings tr.mine > :is(th.left, td.left:first-child) {
+  background: linear-gradient(var(--q-fill-4), var(--q-fill-4)), var(--sp-pin);
+}
+
+/* A score change keeps its baseline and the two sides aligned. */
+.hero-game .hc-score { font-variant-numeric: tabular-nums; text-align: end; min-inline-size: 2ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-game .hc-score.q-bump { animation: score-change 240ms ease-out; }
+  @keyframes score-change { from { text-shadow: 0 0 8px currentColor; } to { text-shadow: none; } }
+}
+
+/* A league page can still lead back to the schedule when a profile is unavailable. */
+@container q-sheet (min-width: 720px) {
+  .tabbed-page > .fx-unavailable {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 18px 24px;
+    text-align: start;
+    background: var(--q-fill-4);
+    border-radius: 20px;
+  }
+  .fx-unavailable .q-empty-tile { margin: 0; }
+  .fx-unavailable .q-btn { margin: 0 0 0 auto; }
+}
+
+/* Adaptive */
+
+html[data-app] .hero-game { box-shadow: var(--a-depth); }
+html[data-app] .hero-game.is-live { background: var(--q-surface); }
+.hero-game.is-live .hc-status { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hero-game .hc-side { min-height: 48px; }
+.hero-game .hc-side + .hc-side { margin-top: 5px; }
+.hero-game .hc-score { letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.hero-game .hc-side.win .hc-score { font-weight: 800; }
+.hero-game .hc-side.win .hc-logo { filter: drop-shadow(0 3px 4px #1113); }
+
+
+.hero-game .hc-score { min-width:2ch; text-align:end; }
+.hero-game .hc-side.win .hc-score { font-weight:700; }
+.hero-game.is-live .hc-top { padding-block-end:8px; border-bottom:1px solid var(--a-line); }
+
+/* ---------- Adaptive (Jay 12-17: no line or dot decoration) ----------
+   我的球隊: the team's logo says which team, no coloured stripe at the row's
+   edge (it also stuck out past the card's rounded corner). */
+html[data-app] .tm-row[style*='--tc']::after { display: none; }
+html[data-app] .tm-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--q-logo-bg, #ffffff);
+}
+
+/* Adaptive: a finished game's 完賽 is a small quiet word, never as loud as the score beside it. */
+html[data-app] .event-status.post { color: var(--q-label-3, var(--q-muted)); font: 700 13px/1.2 var(--q-font); }
+
+/* A team's, a driver's or a player's head: its club's colour as a gradient fading into the card, as
+   before the flat look (styles.css .team-hero.tinted, .player-hero.tinted); never a solid fill, Jay 12-20:
+   "ugly as fuck, bring back the original 漸層". */
+
+/* Adaptive: a game's leaders and plays on the same card as the box score beside them, never a
+   second grey that reads as another kind of thing. */
+html[data-app] .live-panel { background: var(--q-surface); border-radius: var(--q-r-card, 22px); }
+html[data-app] .linescore { border-radius: var(--q-r-card, 22px); }

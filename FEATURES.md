@@ -57,7 +57,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - A football day's round on 賽程 (第 16 輪, 第 2 比賽日) drawn with the day, from the season's count kept on the phone (fx.rounds), counted again behind it (Jay 12-13: it came a second late) — `public/lib/espn.mjs`: `weekOf`
 - Official tiebreaks order level sides — `public/lib/tiebreak.mjs`: `TIEBREAKS`, `tableKey`
 - Picks for you on 首頁, learning from what's opened and passed over (the kit's one engine, kept on the Pass); a final tagged 冠軍戰, a play-off game 關鍵戰, never by its places in the table (Jay 12-14) — `public/lib/picks.mjs`, `public/app.js`: `scoreMatch`, `feedback.keep`, `whyOf`, `finalGame`
-- Every lead game (首頁, 轉播) with each club on its own colour, its logo on the solid tile — `public/look.js`, `public/look.css`: `paintHero`, `hc-logo`
+- Every lead game (首頁, 轉播) with each club on its own colour, its logo on the solid tile — `public/look.js`, `public/styles.css`: `paintHero`, `hc-logo`
 - Two of theirs on at once: the league put higher in 設定 leads (首頁's and 轉播's top card), then the one ending sooner — `public/lib/picks.mjs`, `public/app.js`: `export const liveOrder`, `liveOrder(state.prefs.leagues)`
 - 我的球隊 on 首頁: each followed team's place and its next game — `public/look.js`, `public/app.js`: `function teams`, `teamsShelf`
 - 首頁 reads the days either side ahead, so a swipe lands on a day already in — `public/app.js`: `function readAround`
