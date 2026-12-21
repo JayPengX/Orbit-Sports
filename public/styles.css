@@ -79,7 +79,7 @@ img { max-width: 100%; }
 
 /* ==== The frame: the page, its head, sections ==== */
 /* The page: the phone's 16 px in. */
-.page { --q-margin: 16px; padding: 4px var(--q-margin) calc(40px + var(--q-nav)); }
+.page { padding: 4px var(--q-margin) calc(40px + var(--q-nav)); }
 /* One head per tab: the small line over the large title, an action at the right. */
 .sp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 /* The title close over what it names (Jay 2026-11-03, 追蹤: "what's that weird gap for": the head's 16 px, the title's 8 and the section's 24 stacked into 48). */
