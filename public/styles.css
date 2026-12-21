@@ -3124,7 +3124,7 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 .f1f-read-text strong { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f1f-read-text small, .f1f-read-fin small { font-size: 12px; white-space: nowrap; }
 .f1f-read-fin { justify-items: end; }
-.f1f-read-fin strong { font: 300 22px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; }
+.f1f-read-fin strong { font: 600 22px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; }
 .f1f-read-fin strong.out { font-size: 15px; font-weight: 600; color: var(--q-bad, #ff453a); }
 .f1f-chev { color: var(--q-label-3, var(--q-muted)); font-size: 18px; line-height: 1; }
 .f1f-box { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
@@ -3160,7 +3160,7 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 .duel-name small { font-size: 12.5px; white-space: nowrap; }
 .duel-who.them .duel-name strong::after { content: ' ›'; color: var(--q-label-3, var(--q-muted)); }
 .duel-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: end; gap: 10px; }
-.duel-v { font: 300 24px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; color: var(--q-label-2, var(--q-muted)); }
+.duel-v { font: 600 24px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; color: var(--q-label-2, var(--q-muted)); }
 .duel-v.more { color: var(--q-label, var(--q-text)); }
 .duel-row > .duel-v:last-child { text-align: right; }
 .duel-mid { display: grid; gap: 6px; min-width: 0; }
@@ -3181,7 +3181,7 @@ html[data-look] .home-board .hb-low .tm-row { overflow: hidden; border-radius: v
 .f1-run-moved.up { color: var(--q-good, #22c55e); }
 .f1-run-moved.down { color: var(--q-bad, #ef4444); }
 .f1-run-fin { display: grid; justify-items: end; gap: 2px; min-width: 52px; }
-.f1-run-fin strong { font: 300 22px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; }
+.f1-run-fin strong { font: 600 22px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; }
 .f1-run-fin strong.win { color: #d4a017; font-weight: 400; }
 .f1-run-fin strong.out { font-size: 14px; font-weight: 600; color: var(--q-bad, #ff453a); }
 .f1-run-fin small { font-size: 12px; white-space: nowrap; }
@@ -3227,7 +3227,7 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 .hp-highs .row-chev { color: var(--q-muted); font-size: 18px; line-height: 1; align-self: center; }
 .hp-high-when { display: flex; align-items: center; gap: 5px; }
 .hp-high-when .logo { width: 16px; height: 16px; }
-.hp-high { font: 300 24px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; color: var(--q-text); }
+.hp-high { font: 600 24px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; color: var(--q-text); }
 
 /* 問比賽 (ask.js): its way in on 追蹤, then the sheet: the starters, each question and its answer (the kit's aiAnswer). */
 .ask-card { margin: 0 0 16px; }
