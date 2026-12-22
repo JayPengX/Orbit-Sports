@@ -1729,7 +1729,9 @@ export function recentMeetings(league, data) {
 export async function finalBox(league, id) {
   if (!LEAGUES[league]?.espn) return summary(league, id);
   const url = `${SITE}/${LEAGUES[league].espn}/summary?event=${encodeURIComponent(id)}`;
-  const kept = await peekJson(url).catch(() => null);
+  // (peekJson gives the copy, { at, data }: the summary is its data. Read as the summary, it was never
+  // of a game over, so every finished game's card waited for a read, 12-22.)
+  const kept = (await peekJson(url).catch(() => null))?.data;
   const over = kept?.header?.competitions?.[0]?.status?.type?.completed === true;
   return parseSummary(over ? kept : await espnSummary(league, id), league);
 }
