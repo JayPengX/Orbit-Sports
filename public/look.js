@@ -42,7 +42,7 @@ export function teams(rows, onOpen) {
         : null;
       return el('button', { class: 'q-ritem tm-row', type: 'button', style: tc ? `--tc:${tc}` : null, onclick: () => onOpen(f) }, [
         el('span', { class: 'tm-logo' }, [logo(f.logo, f.name, 'sm')]),
-        el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title q-fit', text: f.shown }), el('small', { class: 'q-fit', text: [sub, pos ? L({ zh: `第 ${pos} 名`, en: `#${pos}` }) : ''].filter(Boolean).join(' · ') })]),
+        el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title q-fit', text: f.shown }), el('small', { class: 'tm-sub' }, [...String(sub || '').split(' · '), pos ? L({ zh: `第 ${pos} 名`, en: `#${pos}` }) : ''].filter(Boolean).flatMap((x, i) => [i ? ' · ' : null, el('span', { class: 'nowrap', text: x })]))]),
         nextEl
       ]);
     })

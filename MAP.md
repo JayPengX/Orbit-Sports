@@ -30,6 +30,7 @@ never off it (11-26).
 Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RULEBOOK.md`.
 
 **What's shown.**
+- 12-22 Every tab opens on its hero (Orbit-Core DESIGN §11): 首頁 the lead game; 賽事's 全部 the day's biggest game, whatever its league (`worth`; still in its league's list); 轉播 what's on now or next; 追蹤 the next of theirs, on TV here or not, its place held while their teams' games are read (`nextHero`). A title says its facts (全部賽事: the day, how many, how many on; 追蹤: what's followed, counted). 我的聯賽 are tiles, a logo and today's count (replaces 11-04's short list); 球隊's rows each on their club's gradient; 愛爾達節目表 a tile saying what's on; 問比賽 a field (the kit's `.q-ai-tap.field`).
 - 11-26 More leagues, the big ones never buried: Taiwan's own on their YouTube, others with no TV here shown without a service (no other streaming service yet), placed and shown as any other league, never a lesser kind (Jay 11-26). Code and data only for the leagues Sports shows (kit `BROADCAST`); nothing kept, built or read for another league (replaces 11-04's ELTA and Apple TV only). What players' pages need stays (clubs' Chinese and old names, an NBA player's college, LaLiga's photos).
 - 10-20 Every break gets a countdown, timeouts too. 10-21 Two sports' games clash only within 30 minutes of each other.
 - 10-22 賽事 opens on 全部, never on the first followed league.
@@ -85,7 +86,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 
 ## How it works
 
-- **Tabs:** 首頁 (what to watch: the day strip, the lead game, 正在進行, 我的比賽 as the day's plan from `dayPlan`, with 填滿空檔 the free hours filled by `picks.mjs worth`; 更多賽事, 我的球隊, 已結束; on a wide screen a board of three even tracks, `homeBoard`, 我的球隊 under the lead game when the list beside it runs far longer, Jay 12-18) · 賽事 (a league: 賽程, 排名, 季後賽, 數據; the NBA's 排名 also its cup, 聯盟 · NBA 盃; F1's weekends as cards) · 轉播 (when and where, ELTA's whole guide) · 追蹤 (我的聯賽, teams, players, matches, drivers, 設定, 問比賽). Look: `look.js`, `look.css` (the lead game's club colours, `sideColors`; a team's, player's or constructor's card is its club colour as it is, solid, white on it or black on a light one, never mixed with black: `heroColor`, Jay 12-19 "plain color it's ugly").
+- **Tabs:** 首頁 (what to watch: the day strip, the lead game, 正在進行, 我的比賽 as the day's plan from `dayPlan`, with 填滿空檔 the free hours filled by `picks.mjs worth`; 更多賽事, 我的球隊, 已結束; on a wide screen a board of three even tracks, `homeBoard`, 我的球隊 under the lead game when the list beside it runs far longer, Jay 12-18) · 賽事 (全部: the day's biggest game, then each league's; a league: 賽程, 排名, 季後賽, 數據; the NBA's 排名 also its cup, 聯盟 · NBA 盃; F1's weekends as cards) · 轉播 (what's on now or next, 愛爾達節目表's tile, the day's list) · 追蹤 (問比賽, the next of theirs, 我的聯賽's tiles, matches, teams, players, drivers, 設定). Look: `look.js`, the end of `styles.css` (the lead game's club colours, `sideColors`; a team's, player's or constructor's card is its club colour as it is, solid, white on it or black on a light one, never mixed with black: `heroColor`, Jay 12-19 "plain color it's ugly").
 - **A day is drawn once:** its first drawing waits in its shape until every league of theirs is read (`dayWaits`, `holdDay`, `liveShape`), the days either side read ahead (`readAround`); finished games' top players (`gameRecap`) read with it.
 - **Sheets** (`sheets.js`): a match (header, live panel, then 概況, 數據, 球員, 過程, 先發, 場上球員, 陣容, 傷兵, 本季數據領先, 排名, 比賽資訊 in the moment's order), a race weekend, a team, a player (career from ESPN (football: its season log, read by the phone), Jolpica: `lib/career.mjs`), an F1 driver (`lib/f1driver.mjs`), a constructor. Wide sheets deal cards with the kit's `flowColumns` (never CSS columns: Safari put them all on the left).
 - **Win chance:** ESPN's line, else Polymarket's; a game to come: the sportsbook's moneylines (margin removed), else Polymarket's, else ESPN's model. Soccer's own model (`lib/soccerwp.mjs`: Poisson over the time left from the pre-game odds, the score, the minute, reds). Key moments (`moments.mjs`).
@@ -152,7 +153,3 @@ every 6 hours).
 | A session's status | Home cards, 轉播, the weekend sheet, standings, notices |
 | `trimF1Live` (Orbit-Core) | The F1 board, 數據 |
 | A saved key's meaning | Bump its version, remove the old key |
-
-## Adaptive preview
-
-Identify the winning side in words on completed head-to-head game cards.

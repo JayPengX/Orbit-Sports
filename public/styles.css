@@ -336,7 +336,7 @@ img { max-width: 100%; }
 .pic-tile .league-badge { --s: 30px; }
 
 /* ==== 轉播: when and where ==== */
-.q-rowcard.guide-link { margin-top: 16px; }
+.guide-link { margin-top: 16px; }
 /* ELTA's guide (its sheet): a day at a time, a showing a row. */
 .tv-guide { padding: 0; }
 /* 愛爾達節目表: the body fills the sheet, so its empty space under a short day swipes too. */
@@ -376,14 +376,18 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .team-cards { display: grid; gap: 12px; }
 /* 球隊: one card a league, a row a team (Jay 11-30: many follows at a glance). */
 .tfc-groups { display: grid; gap: 12px; }
-.tfc-list { padding: 4px 16px; }
-.tfc-head { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; color: var(--q-label-2); font: 600 13px/1.2 var(--q-font); }
+/* (Each row runs to the card's edges: its club's gradient starts at the edge, app.js teamLine.) */
+.tfc-list { padding: 4px 0; overflow: hidden; }
+.tfc-head { display: flex; align-items: center; gap: 8px; padding: 10px 16px 6px; color: var(--q-label-2); font: 600 13px/1.2 var(--q-font); }
 .tfc-head > :first-child { width: 20px; height: 20px; flex: none; }
-.tfc-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: var(--q-hairline, 0.5px) solid var(--q-sep); cursor: pointer; }
+.tfc-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; border-top: var(--q-hairline, 0.5px) solid var(--q-sep); cursor: pointer; }
 .tfc-logo, .tfc-row > .logo { width: 36px; height: 36px; }
+/* A team's row on its club's colour, a gradient from its logo fading into the card: its head, as its page's (Jay 12-20 漸層, 12-22). */
+.tfc-row.tinted { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, transparent), transparent 64%); }
 .tfc-main { display: grid; gap: 3px; min-width: 0; }
 .tfc-main strong { font: 600 16px/1.25 var(--q-font); overflow-wrap: anywhere; }
-.tfc-sub { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--q-label-2); font: var(--q-t-footnote); white-space: nowrap; }
+/* (Each piece on one line, the next piece under it where the row is narrow: the replay's channel at 320.) */
+.tfc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; color: var(--q-label-2); font: var(--q-t-footnote); white-space: nowrap; }
 .tfc-sub .tf-when { display: inline-flex; align-items: center; gap: 6px; }
 .tfc-sub .result-pill.sm { padding: 1px 6px; font-size: 12px; }
 .tfc-next { display: grid; justify-items: end; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; max-width: 46vw; }
@@ -2350,9 +2354,8 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
 .all-league .q-section-head { align-items: center; justify-content: flex-start; gap: 8px; }
 .all-league .q-section-head > .league-badge { --s: 24px; }
 .all-league .q-section-head h2 { flex: 1; min-width: 0; }
-.all-day > .day-head:first-child { margin-top: 0; }
-/* (The day's line names what follows: the first league sits right under it, Jay 2026-10-27 "so much gap".) */
-.all-day > .day-head + .q-section { margin-top: 8px; }
+/* (The hero heads the day; the first league right under it, Jay 2026-10-27 "so much gap".) */
+.all-day .hero-game + .q-section { margin-top: 24px; }
 .tv-guide + .section-sub { margin-top: 12px; }
 /* A light day's games over on 首頁: the row, then who led each side, a line each under the scores (as a race's top three). */
 .recap-list { display: grid; gap: 12px; container-type: inline-size; }
@@ -2711,7 +2714,7 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 .tv-split > .tv-cols { display: grid; grid-template-columns: repeat(var(--tv-n, 2), minmax(0, 1fr)); gap: var(--q-s-5, 24px); align-items: start; }
 .tv-split .tv-col { display: grid; gap: 16px; min-width: 0; }
 .tv-lead { display: grid; gap: 16px; }
-.tv-lead > *, .tv-lead > .q-rowcard.guide-link, .tv-split .tv-col > * { margin: 0; }
+.tv-lead > *, .tv-lead > .guide-link, .tv-split .tv-col > * { margin: 0; }
 /* (On TV, the channel is what matters: a row's stage is the tag that gives way.) */
 .tv-day .ev-tags > .q-tag { order: 1; }
 /* A race series' weekends, alike in height: a grid in date order. */
@@ -2785,6 +2788,8 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 :root.q-wide .following-settings .q-ritem + .q-ritem::before { display: none; }
 :root.q-wide .following-settings .q-ritem + .q-ritem { box-shadow: inset var(--q-hairline, 0.5px) 0 0 var(--q-sep); }
 /* 我的聯賽 at the top of 追蹤: on a wide page its rows side by side, not one long narrow list. */
+:root.q-wide .fl-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+:root.q-wide .fl-board > .q-section { margin-top: 0; }
 :root.q-wide .following-leagues .my-leagues-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; }
 :root.q-w3 .following-leagues .my-leagues-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :root.q-wide .following-leagues .ml-row { border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
@@ -3028,7 +3033,8 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
   .plays li:not(.period-head):not(.run-mark) > .play-when + * { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* 我的聯賽: a short list (Jay 2026-11-04). */
+/* 我的聯賽: a tile a league (Jay 12-22), its mark on the kit's logo tile; the list before as the fallback. */
+.ml-tiles .league-badge.ml-mark { --s: 40px; background: none; box-shadow: none; }
 .my-leagues-list { display: grid; }
 .ml-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 14px; align-items: center; gap: 12px; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .ml-row + .ml-row { border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
@@ -3221,7 +3227,8 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 
 /* 問比賽 (ask.js): its way in on 追蹤, then the sheet: the starters, each question and its answer (the kit's aiAnswer). */
 .ask-card { margin: 0 0 16px; }
-.ask-tile { --t: var(--q-accent, var(--q-orange)); }
+/* 追蹤's hero held in its place while their teams' games are read (app.js nextHero). */
+.sp-hero-wait { height: 176px; border-radius: var(--q-r-card, 22px); }
 .sp-ask-hint { margin: 0 0 12px; color: var(--q-label-2); font: var(--q-t-subhead); text-wrap: pretty; }
 .sp-ask-err { color: var(--q-red, #ff3b30); }
 .sp-ask-starters { margin: 0 0 12px; }
@@ -3440,6 +3447,8 @@ html[data-app][data-app] .q-hero-card.hero-game .q-hc-btn small {
   border-radius: 0 2px 2px 0;
   background: var(--tc);
 }
+/* (Its league, group and place: each whole on its line, the next under it where the row is narrow, at 320.) */
+.tm-row .q-ritem-text small.tm-sub { display: block; }
 .tm-logo {
   display: grid;
   flex: none;
