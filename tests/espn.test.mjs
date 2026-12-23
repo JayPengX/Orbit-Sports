@@ -493,6 +493,14 @@ test("a side's tally counts what the league's table counts: never the NBA Cup's 
   // (The table's own 2-1 stands; the final counted, it read 2-2.)
   assert.equal(caughtUp('2-1', tallyOf(cupSide, '24')), '2-1');
 });
+test("a side's kept schedule answers for a game it has over, never for one it hasn't", async () => {
+  const { overIn } = await import('../public/lib/espn.mjs');
+  assert.equal(overIn(cupSide, '3'), true);
+  assert.equal(overIn(cupSide, 3), true);
+  assert.equal(overIn(cupSide, '4'), false);
+  assert.equal(overIn(cupSide, '99'), false);
+  assert.equal(overIn(null, '3'), false);
+});
 test("a final is counted again from the schedules only while ESPN's table can still trail it", async () => {
   const { justOver, CATCH_UP_MS } = await import('../public/lib/espn.mjs');
   const start = Date.parse('2026-12-22T01:00Z');

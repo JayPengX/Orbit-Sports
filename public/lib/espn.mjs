@@ -2123,11 +2123,18 @@ export function tallyOf(sched, teamId) {
   }
   return { w, l: n - w, n };
 }
-// A team's finished regular-season games this season: { w, l, n }.
-export async function regularTally(league, teamId) {
+// Whether a schedule has the game over.
+export const overIn = (sched, gameId) => (sched?.events || []).some(ev => String(ev.id) === String(gameId) && ev.competitions?.[0]?.status?.type?.completed === true);
+// A team's finished regular-season games this season: { w, l, n }. With `after`, the game it has
+// just played: the phone's copy of its schedule answers if it has that game over (read since,
+// it counts every game up to it, and no side plays again in the hours a table trails). Each
+// reopen until the evening read the same seasons again, a second and more before 首頁, 12-23.
+export async function regularTally(league, teamId, after = null) {
   const espn = LEAGUES[league]?.espn;
   if (!espn || !teamId) return null;
-  const sched = await getJson(`${SITE}/${espn}/teams/${encodeURIComponent(teamId)}/schedule?seasontype=2`, { ttl: 60_000 });
+  const url = `${SITE}/${espn}/teams/${encodeURIComponent(teamId)}/schedule?seasontype=2`;
+  const kept = after == null ? null : (await peekJson(url).catch(() => null))?.data;
+  const sched = kept && overIn(kept, after) ? kept : await getJson(url, { ttl: 60_000 });
   if (Number(sched?.requestedSeason?.type) !== 2) return null;
   return tallyOf(sched, teamId);
 }
@@ -2145,9 +2152,11 @@ async function withLatest(league, data) {
   const year = data?.season?.year ?? data?.children?.[0]?.standings?.season?.year ?? null;
   if (BY_RECORD.has(sport)) {
     const recent = (await scoreboard(league).catch(() => [])).filter(e => e.kind === 'match' && justOver(e));
-    const ids = new Set(recent.flatMap(e => [e.home?.id, e.away?.id]).filter(Boolean).map(String));
-    const rowIds = parsed.flatMap(g => g.rows.map(r => r.id)).filter(id => ids.has(id));
-    const tallies = Object.fromEntries(await Promise.all(rowIds.map(id => regularTally(league, id).then(t => [id, t], () => [id, null]))));
+    // (Each side's last game of them: a doubleheader's second.)
+    const last = {};
+    for (const e of recent.sort((a, b) => a.start.localeCompare(b.start))) for (const x of [e.home, e.away]) if (x?.id) last[String(x.id)] = e.id;
+    const rowIds = parsed.flatMap(g => g.rows.map(r => r.id)).filter(id => id in last);
+    const tallies = Object.fromEntries(await Promise.all(rowIds.map(id => regularTally(league, id, last[id]).then(t => [id, t], () => [id, null]))));
     for (const g of parsed) {
       let moved = false;
       g.rows = g.rows.map(r => {

@@ -325,7 +325,7 @@ export async function openMatch(e) {
       // (Only while it can be: a game over hours ago is in ESPN's count, CATCH_UP_MS.)
       if (st.state === 'post' && sm?.seasonType === 2 && LEAGUES[e.league]?.espn && !(raw.id in tallies) && justOver({ ...e, status: st })) {
         tallies[raw.id] = null;
-        regularTally(e.league, raw.id).then(t => t && ((tallies[raw.id] = t), headSm === sm && header.isConnected && paintHeader(sm)), () => {});
+        regularTally(e.league, raw.id, e.id).then(t => t && ((tallies[raw.id] = t), headSm === sm && header.isConnected && paintHeader(sm)), () => {});
       }
       return caughtUp(now, tallies[raw.id]);
     };
