@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, meetingsOf, asiaMeetings, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
+import { freshGame, meetingsOf, asiaMeetings, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, justOver, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -322,7 +322,8 @@ export async function openMatch(e) {
       if (st.state !== 'post') seenRecord[raw.id] = r;
       const now = recordNow(r, x, String(x.id) === String(home.id) ? away : home, { state: st.state, seasonType: sm?.seasonType, before: seenRecord[raw.id] });
       // Opened after the final, ESPN's still behind: counted from the team's finished games.
-      if (st.state === 'post' && sm?.seasonType === 2 && LEAGUES[e.league]?.espn && !(raw.id in tallies)) {
+      // (Only while it can be: a game over hours ago is in ESPN's count, CATCH_UP_MS.)
+      if (st.state === 'post' && sm?.seasonType === 2 && LEAGUES[e.league]?.espn && !(raw.id in tallies) && justOver({ ...e, status: st })) {
         tallies[raw.id] = null;
         regularTally(e.league, raw.id).then(t => t && ((tallies[raw.id] = t), headSm === sm && header.isConnected && paintHeader(sm)), () => {});
       }

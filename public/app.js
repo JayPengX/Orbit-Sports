@@ -5659,7 +5659,9 @@ function readJumpEarly() {
   const to = savedJump();
   if (!to) return;
   loadDay(to);
-  if (tvReady()) followedSports().filter(needDays).forEach(readSportDays);
+  // (That day alone: a sport's days are its chip's strip, read when the chip is tapped
+  // (pickFilter), and 首頁 opens on 全部. Every followed sport's seasons were read here as well,
+  // about 600 KB and parsed, most of a reopen's wait on a slow link once the day had jumped, 12-23.)
 }
 async function boot() {
   const until = Date.now() + BOOT_WAIT;

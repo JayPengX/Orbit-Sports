@@ -475,6 +475,33 @@ test('early standings sort by winning share, a team yet to play at .500', () => 
   assert.deepEqual(g[0].rows.map(r => r.id), ['A', 'C', 'D', 'B']);
 });
 
+// A side's schedule as ESPN lists its regular season (made up): two wins, a loss, the NBA Cup's
+// final (lost: on the list, not in the league's table) and a game still to come.
+const cupSide = {
+  requestedSeason: { type: 2 },
+  events: [
+    ['2026-11-07T01:00Z', 'standard', true, true],
+    ['2026-12-05T01:00Z', 'standard', true, true],
+    ['2026-12-12T01:00Z', 'commissioners-cup', true, false],
+    ['2026-12-19T01:00Z', 'standard', true, false],
+    ['2026-12-30T01:00Z', 'standard', false, false]
+  ].map(([date, slug, completed, won], i) => ({ id: String(i), date, competitions: [{ type: { slug }, status: { type: { completed } }, competitors: [{ team: { id: '24' }, winner: won }, { team: { id: '9' }, winner: completed && !won }] }] }))
+};
+test("a side's tally counts what the league's table counts: never the NBA Cup's final", async () => {
+  const { tallyOf, caughtUp } = await import('../public/lib/espn.mjs');
+  assert.deepEqual(tallyOf(cupSide, '24'), { w: 2, l: 1, n: 3 });
+  // (The table's own 2-1 stands; the final counted, it read 2-2.)
+  assert.equal(caughtUp('2-1', tallyOf(cupSide, '24')), '2-1');
+});
+test("a final is counted again from the schedules only while ESPN's table can still trail it", async () => {
+  const { justOver, CATCH_UP_MS } = await import('../public/lib/espn.mjs');
+  const start = Date.parse('2026-12-22T01:00Z');
+  const game = { start: '2026-12-22T01:00Z', status: { state: 'post' } };
+  assert.equal(justOver(game, start + 3 * 3_600_000), true);
+  assert.equal(justOver(game, start + CATCH_UP_MS + 1), false);
+  assert.equal(justOver({ ...game, status: { state: 'in' } }, start + 3_600_000), false);
+});
+
 test('caughtUp counts a record again when it trails the finished games', async () => {
   const { caughtUp } = await import('../public/lib/espn.mjs');
   assert.equal(caughtUp('0-0', { w: 1, l: 0, n: 1 }), '1-0');

@@ -2100,23 +2100,36 @@ export async function standings(league, { season = null } = {}) {
 // regular-season game's result as soon as it's over: a record counting fewer
 // games than it has finished is counted again from it.
 
-// A team's finished regular-season games this season: { w, l, n }.
-export async function regularTally(league, teamId) {
-  const espn = LEAGUES[league]?.espn;
-  if (!espn || !teamId) return null;
-  const sched = await getJson(`${SITE}/${espn}/teams/${encodeURIComponent(teamId)}/schedule?seasontype=2`, { ttl: 60_000 });
-  if (Number(sched?.requestedSeason?.type) !== 2) return null;
+// ESPN's table trails a final by minutes: only a game begun in the last 5 hours (two and more
+// after a long game's end) can still be missing from it. (With 12, each opening until the evening
+// read the whole season of every side of a night's slate, 20 NBA teams and 459 KB before 首頁
+// lifted, for tables long caught up, 12-23.)
+export const CATCH_UP_MS = 5 * 3_600_000;
+export const justOver = (e, now = Date.now()) => e?.status?.state === 'post' && now - Date.parse(e.start) < CATCH_UP_MS;
+// The games a league's table doesn't count, on ESPN's regular-season list all the same: the NBA
+// Cup's final (the Spurs' 32 games read as 25-7 where the table had 25-6, 12-23).
+const UNCOUNTED = new Set(['commissioners-cup']);
+// A team's finished regular-season games in its schedule: { w, l, n }.
+export function tallyOf(sched, teamId) {
   let w = 0;
   let n = 0;
   for (const ev of sched?.events || []) {
     const comp = ev.competitions?.[0];
-    if (!comp?.status?.type?.completed) continue;
+    if (!comp?.status?.type?.completed || UNCOUNTED.has(comp.type?.slug)) continue;
     const me = (comp.competitors || []).find(c => String(c.team?.id ?? c.id) === String(teamId));
     if (!me) continue;
     n++;
     if (me.winner) w++;
   }
   return { w, l: n - w, n };
+}
+// A team's finished regular-season games this season: { w, l, n }.
+export async function regularTally(league, teamId) {
+  const espn = LEAGUES[league]?.espn;
+  if (!espn || !teamId) return null;
+  const sched = await getJson(`${SITE}/${espn}/teams/${encodeURIComponent(teamId)}/schedule?seasontype=2`, { ttl: 60_000 });
+  if (Number(sched?.requestedSeason?.type) !== 2) return null;
+  return tallyOf(sched, teamId);
 }
 // A "W-L" record caught up with the tally when it counts fewer games.
 export function caughtUp(rec, t) {
@@ -2131,7 +2144,7 @@ async function withLatest(league, data) {
   const parsed = parseStandings(data, league);
   const year = data?.season?.year ?? data?.children?.[0]?.standings?.season?.year ?? null;
   if (BY_RECORD.has(sport)) {
-    const recent = (await scoreboard(league).catch(() => [])).filter(e => e.kind === 'match' && e.status?.state === 'post' && Date.now() - Date.parse(e.start) < 12 * 3_600_000);
+    const recent = (await scoreboard(league).catch(() => [])).filter(e => e.kind === 'match' && justOver(e));
     const ids = new Set(recent.flatMap(e => [e.home?.id, e.away?.id]).filter(Boolean).map(String));
     const rowIds = parsed.flatMap(g => g.rows.map(r => r.id)).filter(id => ids.has(id));
     const tallies = Object.fromEntries(await Promise.all(rowIds.map(id => regularTally(league, id).then(t => [id, t], () => [id, null]))));
