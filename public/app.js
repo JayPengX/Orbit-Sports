@@ -1129,6 +1129,12 @@ const bannered = new Set();
 function syncPush() {
   // (A 測試工具 switch turning today's games: nothing of them goes to the Worker.)
   if (dayTested()) return;
+  // Only once it's known which games are on TV here, and today's games have been read: each list
+  // replaces the Worker's whole list, and one sent before then left out every game on TV (and the
+  // finals put on the night before). An app opened for a moment sent only that list: Jay 12-24, 火箭 v
+  // 76 人's final never came. (Each read that ends here sends it again: onTvChange, loadDay.)
+  const day = state.days.get(today());
+  if (!tvReady() || (!day?.at && day?.loading)) return;
   const now = Date.now();
   const items = [];
   const seen = new Set();
