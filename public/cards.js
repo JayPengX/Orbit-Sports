@@ -7,7 +7,7 @@ import { el, ctx, sidesOf, homeName, logo, personPic, statusText, breakTick, tim
 import { channelsOf, watchOf, watchLinkOf } from './lib/tv.mjs';
 import { ALT_VIEW } from './lib/broadcast.mjs';
 import { leagueLogo, leagueLogoDark } from './lib/leagues.mjs';
-import { onAir } from './lib/espn.mjs';
+import { nextWord, onAir } from './lib/espn.mjs';
 import { stageTag, stageOf } from './lib/stage.mjs';
 
 // An icon from the kit.
@@ -63,7 +63,7 @@ export function heroGame(e, { eyebrow = '', picked = false, mine = false, onOpen
   const status = starting ? (en() ? 'Starting' : '即將開賽') : live || post || e.status?.void ? statusText(e) : timeText(e);
   card.append(
     el('div', { class: 'hc-top' }, [
-      el('span', { class: 'q-hc-eyebrow' }, [live || starting ? el('i', { class: 'hc-dot', 'aria-hidden': 'true' }) : el('span', { class: 'hc-ico', html: icon(post ? 'check' : 'clock') }), el('span', { text: eyebrow || (live ? (en() ? 'Live now' : '正在進行') : starting ? (en() ? 'On air' : '轉播中') : post ? (en() ? 'Final' : '已結束') : en() ? 'Up next' : '下一場') })]),
+      el('span', { class: 'q-hc-eyebrow' }, [live || starting ? el('i', { class: 'hc-dot', 'aria-hidden': 'true' }) : el('span', { class: 'hc-ico', html: icon(post ? 'check' : 'clock') }), el('span', { text: eyebrow || (post ? (en() ? 'Final' : '已結束') : nextWord(e, ctx.locale)) })]),
       live && e.league === 'f1' ? null : el('span', { class: 'hc-status num', text: status, ...(live ? breakTick(e, status) : {}) })
     ])
   );

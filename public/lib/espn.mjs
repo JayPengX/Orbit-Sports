@@ -209,6 +209,14 @@ export function feedStatus(abbr, start, status) {
 // ESPN says it's on: its start is a guess (ELTA's slot, timeFrom, is a time).
 const guessed = x => Boolean(x?.timeTbd && !x.timeFrom);
 export const onAir = (x, now = Date.now()) => !x?.status?.void && (x?.status?.state === 'in' || (x?.status?.state === 'pre' && !guessed(x) && Date.parse(x.start) <= now && now - Date.parse(x.start) < 3 * 3_600_000));
+// What a side's first game not over is called, one rule for every page: on now, on air and about to
+// start, or 下一場 (a team's page kept 下一場 over the Knicks' second quarter, Jay 12-27).
+export function nextWord(e, lang = 'zh', now = Date.now()) {
+  const en = lang === 'en';
+  if (e?.status?.state === 'in') return en ? 'Live now' : '正在進行';
+  if (onAir(e, now)) return en ? 'On air' : '轉播中';
+  return en ? 'Up next' : '下一場';
+}
 export const dueToStart = (x, now = Date.now()) => x?.status?.state === 'pre' && !guessed(x) && Date.parse(x.start) - now < 60_000 && now - Date.parse(x.start) < 3 * 3_600_000;
 // A session's state, the one rule for every view of it (the home's cards,
 // the weekend's sheet): F1's own feed where it has said, and a session long

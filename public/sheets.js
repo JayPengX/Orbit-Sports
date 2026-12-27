@@ -9,7 +9,7 @@ import * as kitNames from '#kit/names.mjs';
 import { injuryFacts, backDay, backSaidBetter } from './lib/injurynote.mjs';
 import { splitName, otherName, compName as compWord } from './lib/compname.mjs';
 import { playerCareer, draftOf, seasonsIn } from './lib/career.mjs';
-import { freshGame, meetingsOf, asiaMeetings, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, justOver, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
+import { nextWord, freshGame, meetingsOf, asiaMeetings, roundTag, seasonBreak, aheadPage, AHEAD_STEP, nthGameAhead, SESSION_NAMES, returnWord, mlbGameLog, regularTally, caughtUp, justOver, weekOf, onAir, winLine, winNow, raceWinLine, scoreboard, gameNow, splitWeekend, settleField, summary, asiaGame, teamInjuries, mergeInjuries, withoutPlayed, standings, team, teamSchedule, gamesOf, roster, athlete, athleteOverview, STANDING_COLUMNS, COMPACT_COLUMNS, sessionName, seasonEvents, leagueForm, resultFor, outcome, sideScore, sidesFor, driverSeason, leagueInjuries, homeLeague, roundLabel, roundKind, feedStatus, sessionStatus, dueToStart, pregameLineups, asksLineups, seasonAverages, rosterAverages, leagueAverages, teamLeaders, leagueLeaders, teamStatRanks, nationalGames, streakOf, logSeasonLine, logSeason, athleteSplits, clubAbroad, europeanClubs, parseSummary } from './lib/espn.mjs';
 import { stageTag, groupName, shortGroup } from './lib/stage.mjs';
 import { isGroupPlay, nbaCupGroups, cupStakes } from './lib/nbacup.mjs';
 import { parkOf, parkForecastUrl, gameWeather, gameWeatherText } from './lib/parks.mjs';
@@ -6465,7 +6465,7 @@ export async function openTeam(league, id, fallback = {}, { into = null, scope =
       if (view === 'overview') {
         const last = [...played].reverse().find(x => !x.abroad);
         const parts = [
-          next ? block(W('下一場', 'Next game'), el('div', { class: 'q-card list' }, [eventRow(next, { league: comps, round: true })])) : null,
+          next ? block(nextWord(next, L()), el('div', { class: 'q-card list' }, [eventRow(next, { league: comps, round: true })])) : null,
           last ? block(W('上一場', 'Last game'), el('div', { class: 'q-card list results-list' }, [resultRow(last)])) : null,
           teamInjuryCard(hurt?.[id], league),
           splitCard(),
@@ -7894,8 +7894,8 @@ export async function openPlayer(league, id, fallback = {}) {
       const all = [...soon(country).filter(x => !club || Date.parse(x.start) < Date.parse(club.start)), club].filter(Boolean).sort((x, y) => Date.parse(x.start) - Date.parse(y.start));
       if (!all.length || !s.dialog.isConnected) return;
       // (A game on now is 正在進行, not 下一場, alone.)
-      const rows = all[0].status.state === 'in' ? all.slice(0, 1) : all.slice(0, 3);
-      const nextTitle = rows[0].status.state === 'in' ? W('正在進行', 'On now') : rows.length > 1 ? W('接下來', 'Coming up') : W('下一場', 'Next game');
+      const rows = onAir(all[0]) ? all.slice(0, 1) : all.slice(0, 3);
+      const nextTitle = rows.length > 1 ? W('接下來', 'Coming up') : nextWord(rows[0], L());
       const mixed = all.some(x => country.includes(x));
       const fill = (box, shown = rows, title = nextTitle) => put(box, el('p', { class: 'mini-h', text: title }), el('div', { class: 'q-card list' }, shown.map(x => eventRow(x, { league: mixed || ahead.some(y => country.includes(y)), round: true }))));
       // 賽程: what's ahead, his club's and his country's, up to 15 (概況 has the next one to three).

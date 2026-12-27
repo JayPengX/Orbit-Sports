@@ -4933,7 +4933,7 @@ function personRow(f) {
   const opp = next && [next.home, next.away].find(x => x && String(x.id) !== String(teamId));
   const nextLine = next
     ? el('button', { class: 'tf-game', type: 'button', disabled: next.status?.void ? true : null, onclick: () => openEvent(next) }, [
-        el('small', { class: 'muted tf-k', text: L({ zh: '下一場', en: 'Next' }) }),
+        el('small', { class: 'muted tf-k', text: next.status.state === 'in' ? L({ zh: '進行中', en: 'Live' }) : L({ zh: '下一場', en: 'Next' }) }),
         opp ? logo(opp.logo, opp.name, 'xs') : el('span'),
         el('span', { class: 'tf-opp', text: opp ? `${String(next.home?.id) === String(teamId) ? 'vs' : '@'} ${oppName(next.league, opp)}` : '' }),
         next.status.state === 'in' ? el('span', { class: 'num tf-score live', text: t('live') }) : el('span', { class: 'tf-when' }, [el('small', { class: 'num', text: soonOf(next) }), whereTv(next)])
