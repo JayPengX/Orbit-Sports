@@ -3422,7 +3422,7 @@ function twLines(b, e) {
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
   if (b.svc === 'leaguepass') return [en ? 'Every NBA game in Taiwan' : '台灣可看每場 NBA'];
   if (b.svc === 'cpbltv') return [en ? 'All-games package' : '中職全賽事包'];
-  if (b.svc === 'hami') return [b.via ? b.via[en ? 'en' : 'zh'] : (en ? 'NBA schedule' : 'NBA 直播賽程')];
+  if (b.svc === 'hami') return [b.via ? b.via[en ? 'en' : 'zh'] : b.nba ? (en ? 'NBA schedule' : 'NBA 直播賽程') : (en ? 'Home team stream' : '主場線上直播')];
   if (b.svc === 'gamepass') return [en ? 'Separate NFL subscription' : '需另訂 NFL Game Pass'];
   if (b.svc === 'videoland') return [b.nba || e?.league === 'tpbl' ? (en ? 'TV schedule' : '電視節目表') : (en ? 'Home team stream' : '主場線上直播')];
   if (b.svc === 'dazn') return [en ? 'Home team stream' : '主場線上直播'];

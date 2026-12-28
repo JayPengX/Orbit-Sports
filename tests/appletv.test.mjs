@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test("an MLS game opens at its own Apple TV page once Shared-Data has it, and over it's Apple TV's to watch again", async () => {
+test("an MLS game opens at its own Apple TV page once Shared-Data has it, and over it's Apple TV's to watch again", async t => {
   const { setWatchPack } = await import('../public/lib/highlights.mjs');
-  const { tvOf, replayHint, watchOf } = await import('../public/lib/tv.mjs');
+  const { tvOf, replayHint, watchOf, servicePref, servicesOf } = await import('../public/lib/tv.mjs');
+  servicePref(() => ['appletv']);
+  t.after(() => servicePref(() => servicesOf()));
   const game = state => ({ league: 'mls', id: '761858', kind: 'match', start: '2026-10-11T02:30Z', status: { state }, home: { name: 'LAFC', en: 'LAFC' }, away: { name: 'Vancouver Whitecaps', en: 'Vancouver Whitecaps' } });
   // Before the pack: the MLS channel's page.
   assert.match(watchOf(game('in')).url, /channel\/mls/);

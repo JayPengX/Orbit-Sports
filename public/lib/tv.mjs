@@ -178,17 +178,18 @@ export const eltaTime = (e, list = []) => {
 // recommendations use the viewer's services. Game Pass is a separate plan.
 export const SERVICES = [
   ['elta', '愛爾達 ELTA.tv', 'ELTA.tv'],
-  ['hami', 'Hami Video', 'Hami Video'],
+  ['hami', 'Hami Video 電視運動館', 'Hami Video TV Sports'],
+  ['cpbltv', 'Hami Video CPBLTV', 'Hami Video CPBLTV'],
   ['appletv', 'Apple TV', 'Apple TV'],
   ['netflix', 'Netflix', 'Netflix'],
   ['videoland', '緯來體育', 'Videoland Sports'],
   ['dazn', 'DAZN', 'DAZN'],
   ['leaguepass', 'NBA League Pass', 'NBA League Pass'],
-  ['cpbltv', 'Hami Video CPBLTV', 'Hami Video CPBLTV'],
   ['gamepass', 'DAZN NFL Game Pass', 'DAZN NFL Game Pass'],
   ['youtube', 'YouTube', 'YouTube']
 ];
-export const servicesOf = saved => SERVICES.map(([id]) => id).filter(id => Array.isArray(saved) ? saved.includes(id) : !['gamepass', 'leaguepass', 'cpbltv'].includes(id));
+export const DEFAULT_SERVICES = ['elta', 'netflix', 'youtube'];
+export const servicesOf = saved => Array.isArray(saved) ? SERVICES.map(([id]) => id).filter(id => saved.includes(id)) : [...DEFAULT_SERVICES];
 let services = () => servicesOf();
 export const servicePref = fn => (services = fn);
 const enabled = b => services().includes(b.svc);

@@ -62,3 +62,23 @@ test('NBA League Pass is an independent selection even without a local broadcast
   servicePref(() => servicesOf([]));
   assert.equal(onTv(e), false);
 });
+
+test('first run suggests only three services and preserves explicit choices', async () => {
+  const { servicesOf } = await import('../public/lib/tv.mjs');
+  assert.deepEqual(servicesOf(), ['elta', 'netflix', 'youtube']);
+  assert.deepEqual(servicesOf(['hami', 'leaguepass']), ['hami', 'leaguepass']);
+  assert.deepEqual(servicesOf([]), []);
+});
+
+test('Hami TV Sports and CPBLTV all-games have different 2026 home club coverage', async t => {
+  const { servicePref, servicesOf, watchOf } = await import('../public/lib/tv.mjs');
+  t.after(() => servicePref(() => servicesOf()));
+  const game = en => ({ league: 'cpbl', kind: 'match', status: { state: 'pre' }, start: '2026-07-25T09:00Z', home: { en, name: en }, away: { name: 'Fubon Guardians' } });
+  servicePref(() => ['hami']);
+  for (const en of ['TSG Hawks', 'Uni-President Lions', 'Wei Chuan Dragons', 'Fubon Guardians']) assert.equal(watchOf(game(en)).svc, 'hami');
+  for (const en of ['CTBC Brothers', 'Rakuten Monkeys']) assert.equal(onTv(game(en)), false);
+  assert.equal(onTv({ ...game('TSG Hawks'), start: '2027-04-03T09:00Z' }), false);
+  servicePref(() => ['cpbltv']);
+  assert.equal(watchOf(game('Rakuten Monkeys')).svc, 'cpbltv');
+  assert.equal(watchOf(game('TSG Hawks')).svc, 'cpbltv');
+});

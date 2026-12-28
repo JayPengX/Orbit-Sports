@@ -40,7 +40,7 @@ import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cu
 import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
 import { retrier } from './lib/retry.mjs';
-import { SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
+import { DEFAULT_SERVICES, SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
 import { serviceIcon, shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
 import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
@@ -582,6 +582,56 @@ function track(keys = [], weight = 1) {
 // The leagues the person follows, in their order.
 const followedLeagues = () => [...state.prefs.leagues];
 
+function broadcasterSection(first = false) {
+  const hint = L({ zh: '推薦與轉播依所選平台顯示。單場頁面列出所有台灣平台。', en: 'Picks and TV use your selections. Game pages show all Taiwan options.' });
+  const list = kitUI.list(SERVICES.map(([id, zh, en]) => {
+    const row = kitUI.cell({
+      icon: serviceIcon(id),
+      sub: id === 'cpbltv' ? L({ zh: '全賽事包（另訂）', en: 'All-games plan sold separately' }) : '',
+      title: L({ zh, en }),
+      trailing: el('span', { class: 'service-check', 'aria-hidden': 'true', html: kitUI.icons.check }),
+      onClick: () => {
+        servicesEdited = true;
+        const next = new Set(state.prefs.services);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        state.prefs.services = [...next];
+        row.setAttribute('aria-pressed', String(next.has(id)));
+        pickMemo.clear();
+        chosenMemo.key = '';
+        changed();
+        syncPush();
+      }
+    });
+    row.setAttribute('aria-pressed', String(state.prefs.services.includes(id)));
+    return row;
+  }));
+  if (first) return el('div', { class: 'set-broadcasters' }, [el('p', { class: 'section-sub', text: hint }), list]);
+  return section(L({ zh: '我的轉播平台', en: 'My broadcasters' }), list, { cls: 'set-broadcasters', sub: hint });
+}
+
+// Optional on the first visit. The same selection is editable later in Settings.
+function firstBroadcasters() {
+  const selected = state.prefs.services;
+  const defaults = selected.length === DEFAULT_SERVICES.length && DEFAULT_SERVICES.every(id => selected.includes(id));
+  const names = SERVICES.filter(([id]) => selected.includes(id)).map(([, zh, en]) => L({ zh, en }));
+  const summary = defaults ? L({ zh: '推薦：愛爾達、Netflix、YouTube', en: 'Suggested: ELTA, Netflix, YouTube' })
+    : names.join(L({ zh: '、', en: ', ' })) || L({ zh: '未選擇平台', en: 'None selected' });
+  const row = kitUI.cell({
+    title: L({ zh: '轉播平台（選填）', en: 'Broadcasters (optional)' }),
+    sub: summary,
+    icon: kitUI.icons.tv,
+    tint: '#5856d6',
+    chevron: true,
+    onClick: () => {
+      const s = sheet(L({ zh: '轉播平台', en: 'Broadcasters' }));
+      s.body.append(broadcasterSection(true));
+      s.dialog.addEventListener('close', () => renderHome(), { once: true });
+    }
+  });
+  return el('div', { class: 'sp-broadcasters' }, [kitUI.list([row])]);
+}
+
 // 我的設定 (追蹤's 設定): everything the person picks, in one sheet: a hero
 // saying what's followed; their leagues as rows in their order, put in order
 // by each row's grip (the kit's reorder, Jay 2026-11-03: no more tap then
@@ -661,31 +711,7 @@ function openFollowEditor(toTV = false) {
         teams ? ordered(p.follows.map(followRow), keys => (state.prefs.follows = keys.map(k => state.prefs.follows.find(f => followKey(f) === k)).filter(Boolean))) : el('p', { class: 'muted small set-empty', text: t('teamsHint') }),
         { sub: teams > 1 ? hint : '' }
       ),
-      section(
-        L({ zh: '我的轉播平台', en: 'My broadcasters' }),
-        kitUI.list(SERVICES.map(([id, zh, en]) => {
-          const row = kitUI.cell({
-            icon: serviceIcon(id),
-            title: L({ zh, en }),
-            trailing: el('span', { class: 'service-check', 'aria-hidden': 'true', html: kitUI.icons.check }),
-            onClick: () => {
-              servicesEdited = true;
-              const next = new Set(state.prefs.services);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              state.prefs.services = [...next];
-              row.setAttribute('aria-pressed', String(next.has(id)));
-              pickMemo.clear();
-              chosenMemo.key = '';
-              changed();
-              syncPush();
-            }
-          });
-          row.setAttribute('aria-pressed', String(state.prefs.services.includes(id)));
-          return row;
-        })),
-        { cls: 'set-broadcasters', sub: L({ zh: '推薦與轉播只列出所選平台的賽事。單場頁面仍顯示所有台灣平台。', en: 'Picks and TV use your selections. Game pages show all Taiwan options.' }) }
-      ),
+      broadcasterSection(),
       section(
         t('tvAudio'),
         segmented(
@@ -2677,6 +2703,7 @@ function sportPicker() {
     });
   return el('section', { class: 'q-section sport-picker' }, [
     el('div', { class: 'q-section-head' }, [el('h2', { text: L({ zh: '選擇你的運動', en: 'Pick your sports' }) }), mine.length ? el('span', { class: 'sp-count num', text: L({ zh: `已選 ${mine.length}`, en: `${mine.length} picked` }) }) : null]),
+    firstBroadcasters(),
     el('div', { class: 'q-card list sport-list' }, rows),
     mine.length ? el('button', { class: 'q-btn primary block sp-done', type: 'button', text: L({ zh: '完成', en: 'Done' }), onclick: () => ((state.home.picking = false), renderHome()) }) : null
   ]);
