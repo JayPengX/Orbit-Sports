@@ -211,6 +211,7 @@ export const tvUntil = () => eltaDays(eltaSchedule() || [])?.to || null;
 // (A league nobody here carries, LaLiga's: known, not on; Jay 12-03, its games over sat on 轉播.)
 export const tvKnown = e =>
   !broadcastsOf(e.league).length ||
+  e.league === 'nfl' || // Netflix's games are independent of ELTA's timetable.
   e.league === 'mls' ||
   roundOff(e) ||
   e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.length)) || eltaListed(eltaSchedule() || [], e);

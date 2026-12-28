@@ -3420,6 +3420,7 @@ function twLines(b, e) {
   // Past ELTA's list: its guess, said so (its usual channel then, or only 愛爾達).
   if (b.guess) return [[en ? 'Estimate' : '預估', b.ch ? audioName(b) : ''].filter(Boolean).join(en ? ', ' : '・'), en ? 'Updated once ELTA lists it' : '節目表公布後更新'];
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
+  if (b.svc === 'netflix') return [en ? 'Live in Taiwan' : '台灣直播'];
   if (b.svc === 'appletv') return [en ? 'Every game' : '每場都有'];
   // (TPBL: every game live on the league's own channel.)
   if (b.svc === 'youtube') return [en ? "Every game, on the league's channel" : '每場都在聯盟頻道直播'];
