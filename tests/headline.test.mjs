@@ -70,3 +70,12 @@ test('no word on a side not known yet, a preseason game, or a table a few games 
   const early = { nba: Object.fromEntries(Object.entries(tables.nba).map(([k, r]) => [k, { ...r, gp: 1 }])) };
   assert.equal(headline([nba(1, 2)], { tables: early }), null);
 });
+
+test("a game on America's big network says nothing American: a featured game, and the places when known", () => {
+  const h = { event: nba(14, 16, { tv: 'ESPN' }), why: ['slot'] };
+  const said = headlineWords(h, [h.event.away, h.event.home], { tables });
+  assert.doesNotMatch(said, /全美|黃金/);
+  assert.match(said, /^精選對戰 · /);
+  assert.equal(headlineWords(h, [h.event.away, h.event.home], { tables: {} }), '精選對戰', 'no table: the billing alone');
+  assert.doesNotMatch(headlineWords(h, [h.event.away, h.event.home], { tables, lang: 'en' }), /US/);
+});

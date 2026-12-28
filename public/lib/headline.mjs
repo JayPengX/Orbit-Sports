@@ -129,7 +129,8 @@ export function headline(events, { tables = {}, onTv = null, min = HEADLINE_MIN 
 // (Kept with the words before it: on a narrow phone a line never starts with the dot.)
 const DOT = '\u00a0· ';
 // Why, as a broadcaster would bill it: the occasion, then what's in it (西班牙國家德比 · 榜首大戰;
-// 西區四強卡位戰 · 第 4 名挑戰第 2 名): Jay 12-28, "make the reason more fancier". Only what the
+// 西區四強卡位戰 · 第 4 名挑戰第 2 名): Jay 12-28, "make the reason more fancier"; nothing only an
+// American would care for (全美轉播), as the reader is in Taiwan. Only what the
 // table and the fixture say, never a boast that may not hold.
 export function headlineWords({ event: e, why }, sides, { tables = {}, lang = 'zh' } = {}) {
   const en = lang === 'en';
@@ -144,7 +145,12 @@ export function headlineWords({ event: e, why }, sides, { tables = {}, lang = 'z
   if (has('stakes')) return [W('季末卡位戰', 'The final push'), places || W('每一場都算數', 'every point counts')].join(DOT);
   if (places) return [bill, places].join(DOT);
   if (has('clubs')) return W(`豪門對決${DOT}重量級戲碼`, 'Heavyweights collide');
-  if (has('slot')) return W(`黃金強檔${DOT}全美轉播`, `Prime billing${DOT}live across the US`);
+  // (A league's showcase slot on American TV says nothing to a reader in Taiwan (Jay 12-28): a
+  // featured game, and where the two stand when the table says.)
+  if (has('slot')) {
+    const known = sides.every(s => tables[e.league]?.[s.id]);
+    return [W('精選對戰', 'Featured game'), known ? placesOf(e, sides, tables, en)[1] : ''].filter(Boolean).join(DOT);
+  }
   // One of the top four against a side below it has something to lose; two lower down, points to win.
   const rows = sides.map(s => tables[e.league]?.[s.id]);
   if (!rows.every(Boolean)) return '';

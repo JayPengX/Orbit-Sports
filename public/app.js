@@ -482,6 +482,13 @@ function chosenGames() {
   return chosenMemo.set;
 }
 const isChosenGame = e => e.kind === 'match' && chosenGames().has(`${e.league}:${e.id}`);
+// A hero's own mark: ★ 追蹤中 only for what the person follows (a team, a player, the game
+// itself); a game chosen for them (a league they watch, on a channel they have) is 推薦 (Jay
+// 12-28: 灰狼 vs 金塊 said 追蹤中 though he follows neither, only its league and 愛爾達).
+const ownMark = (e, picked = false) => {
+  const mine = isFollowedEvent(e, { chosen: false });
+  return { mine, picked: !mine && (picked || isFollowedEvent(e)) };
+};
 // (`chosen` false: a followed team's, player's or match's only.)
 function isFollowedEvent(e, { chosen = true } = {}) {
   if (isFollowedGame(e)) return true;
@@ -1820,7 +1827,7 @@ function renderAll() {
     const hero = held
       ? el('div', { class: 'q-skel sp-hero-wait', 'aria-hidden': 'true' })
       : best
-        ? look.paintHero(heroGame(best, { eyebrow: best.status.state === 'in' || onAir(best) ? '' : L({ zh: '焦點賽事', en: 'Game of the day' }), why: headlineWords(top, sidesOf(best), { tables, lang: locale }), mine: isFollowedEvent(best), onOpen: openEvent }), best)
+        ? look.paintHero(heroGame(best, { eyebrow: best.status.state === 'in' || onAir(best) ? '' : L({ zh: '焦點賽事', en: 'Game of the day' }), why: headlineWords(top, sidesOf(best), { tables, lang: locale }), ...ownMark(best), onOpen: openEvent }), best)
         : null;
     list = el('div', { class: 'all-day' }, [
       // (A wide screen: the hero heading the first column, the leagues beside and under it, each a card of its games.)
@@ -2202,7 +2209,7 @@ function renderHome() {
   const liveRest = liveShown.filter(x => x !== heroItem);
   planList = planList.filter(x => x !== heroItem);
   more = more.filter(x => keyOf(x.event) !== heroKey);
-  let hero = heroItem ? look.paintHero(heroGame(heroItem.event, { picked: fallback || isPick(heroItem), mine: isFollowedEvent(heroItem.event), onOpen: openEvent }), heroItem.event) : null;
+  let hero = heroItem ? look.paintHero(heroGame(heroItem.event, { ...ownMark(heroItem.event, fallback || isPick(heroItem)), onOpen: openEvent }), heroItem.event) : null;
   // The hero led with from the plan is today's first pick (its start notice, what the picks learn from).
   const heroPick = heroItem && !liveShown.includes(heroItem) ? [heroItem] : [];
   // The rest on now: a row each with 觀看; every game on is 轉播's.
