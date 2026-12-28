@@ -2946,13 +2946,16 @@ export async function athlete(league, id) {
   if (league === 'tpbl') return tpblAthlete(await getJson(tpblPlayerUrl(id), { ttl: 30 * 60_000 }), { zhOf: en => teamNameZh('tpbl', en), en: detectLocale() === 'en' });
   const a = parseAthlete(await getJson(`${COMMON}/${LEAGUES[league].espn}/athletes/${encodeURIComponent(id)}`, { ttl: 60 * 60_000 }));
   a.stats.title = seasonNotAhead(a.stats.title);
-  if (!a.allStar) return a;
+  // (An NBA player's team in NBA.com's primary mark, as every other NBA logo: ESPN's Celtics is the old shamrock, Jay 12-28.)
+  const current = () => (league === 'nba' && a.team ? Object.assign(a, { teamLogo: teamLogo('nba', a.team) || a.teamLogo }) : a);
+  if (!a.allStar) return current();
   // His club: the side he played his last games for (his overview, the read
   // his page makes anyway), named by its own team record. None found: no team, never the all-stars.
   const ov = await getJson(`${COMMON}/${LEAGUES[league].espn}/athletes/${encodeURIComponent(id)}/overview`, { ttl: 60 * 60_000 }).catch(() => null);
   const clubId = clubOfOverview(ov);
   const t = clubId ? (await getJson(`${SITE}/${clubPath(league)}/teams/${encodeURIComponent(clubId)}`, { ttl: 24 * 3_600_000 }).catch(() => null))?.team : null;
-  return Object.assign(a, { allStar: false, team: t?.displayName || '', teamShort: t?.shortDisplayName || '', teamId: t ? String(clubId) : '', teamColor: t?.color ? `#${t.color}` : '', teamLogo: t?.logos?.[0]?.href || t?.logo || '' });
+  Object.assign(a, { allStar: false, team: t?.displayName || '', teamShort: t?.shortDisplayName || '', teamId: t ? String(clubId) : '', teamColor: t?.color ? `#${t.color}` : '', teamLogo: t?.logos?.[0]?.href || t?.logo || '' });
+  return current();
 }
 // The club a player's overview has him playing for: the side of his newest
 // game that isn't an all-star game's.
