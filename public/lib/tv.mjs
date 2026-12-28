@@ -91,7 +91,7 @@ const nbaSchedule = schedule(
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     }),
-  nbaEltaGames,
+  data => ({ games: nbaEltaGames(data), videoland: nbaEltaGames({ games: data.videoland || [] }) }),
   6 * 3_600_000,
   'fx.tv.nba'
 );
@@ -100,7 +100,7 @@ const nbaSchedule = schedule(
 const NBA_NAME = Object.fromEntries(Object.entries(NBA_ID).map(([name, id]) => [1610612700 + id, name]));
 export function nbaAfterList() {
   const programs = eltaSchedule();
-  const games = nbaSchedule();
+  const games = nbaSchedule()?.games;
   const last = programs?.length ? eltaDays(programs).to : '';
   if (!games?.length) return [];
   const zh = id => teamNameZh('nba', NBA_NAME[id])?.short || NBA_NAME[id] || '';
@@ -155,7 +155,7 @@ export const tvOf = e => {
   return found;
 };
 const tvOfNow = e => {
-  const nba = e.league === 'nba' ? { games: nbaSchedule(), ids: { home: nbaId(e.home), away: nbaId(e.away) } } : null;
+  const nba = e.league === 'nba' ? { ...nbaSchedule(), ids: { home: nbaId(e.home), away: nbaId(e.away) } } : null;
   const list = broadcastsFor(e, eltaSchedule(), { sides: zhSides(e), others: knownNow(), prefer: prefer(), nba, sidesOf: zhSides });
   // Apple TV's page of this very game (Shared-Data's pack, watch.mjs): the
   // TV app opens at the game, live and after (the channel's page left the
@@ -174,11 +174,26 @@ export const eltaTime = (e, list = []) => {
   return at ? { ...e, start: new Date(at).toISOString(), timeFrom: 'elta' } : e;
 };
 // Only those of this very game (a schedule's, or Apple TV's every MLS game): for a row's 📺 line.
-export const channelsOf = e => tvOf(e).filter(b => b.exact);
+// Game pages always list every Taiwan option. Rows, watch buttons and
+// recommendations use the viewer's services. Game Pass is a separate plan.
+export const SERVICES = [
+  ['elta', '愛爾達 ELTA.tv', 'ELTA.tv'],
+  ['appletv', 'Apple TV', 'Apple TV'],
+  ['netflix', 'Netflix', 'Netflix'],
+  ['videoland', '緯來體育', 'Videoland Sports'],
+  ['dazn', 'DAZN', 'DAZN'],
+  ['gamepass', 'DAZN NFL Game Pass', 'DAZN NFL Game Pass'],
+  ['youtube', 'YouTube', 'YouTube']
+];
+export const servicesOf = saved => SERVICES.map(([id]) => id).filter(id => Array.isArray(saved) ? saved.includes(id) : id !== 'gamepass');
+let services = () => servicesOf();
+export const servicePref = fn => (services = fn);
+const enabled = b => services().includes(b.svc);
+export const channelsOf = e => tvOf(e).filter(b => b.exact && enabled(b));
 // On TV in Taiwan, this very game: the only ones recommended.
 export const onTv = e => channelsOf(e).length > 0;
 // The way to watch a game now: its best channel with a link, or null.
-export const watchOf = e => tvOf(e).find(b => b.url && b.exact) || null;
+export const watchOf = e => channelsOf(e).find(b => b.url) || null;
 // Where a link to one of a game's ELTA channels goes: a game to come opens
 // ELTA's timetable (節目表, ELTA.tv's sports schedule, in its app too), never
 // the channel, which plays another program till then (Jay 11-17: "upcoming
@@ -210,11 +225,13 @@ export const tvUntil = () => eltaDays(eltaSchedule() || [])?.to || null;
 // rest within ELTA's list; a cup's round ELTA doesn't carry (the FA Cup's first two) always.
 // (A league nobody here carries, LaLiga's: known, not on; Jay 12-03, its games over sat on 轉播.)
 export const tvKnown = e =>
-  !broadcastsOf(e.league).length ||
+  !broadcastsOf(e.league).some(enabled) ||
+  e.league === 'tpbl' ||
+  (e.league === 'cpbl' && !enabled({ svc: 'elta' })) ||
   e.league === 'nfl' || // Netflix's games are independent of ELTA's timetable.
   e.league === 'mls' ||
   roundOff(e) ||
-  e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.length)) || eltaListed(eltaSchedule() || [], e);
+  e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.games.length || nbaSchedule()?.videoland.length)) || eltaListed(eltaSchedule() || [], e);
 
 // Who a game's 球員視角 follows (`b`: its channel): ELTA's listing when it
 // names him, else its video of that view on ELTA.tv once up ("…(Joao Pedro

@@ -40,8 +40,8 @@ import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cu
 import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
 import { retrier } from './lib/retry.mjs';
-import { onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
-import { shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
+import { SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
+import { serviceIcon, shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
 import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
 import { teamsByZh } from '#kit/names.mjs';
@@ -130,7 +130,7 @@ const TABS = ['home', 'matches', 'live', 'following'];
 
 const state = {
   tab: 'home',
-  prefs: { leagues: [], follows: [], games: [], audio: 'en', fill: false, quiet: null, loud: false },
+  prefs: { services: servicesOf(), leagues: [], follows: [], games: [], audio: 'en', fill: false, quiet: null, loud: false },
   prefsLoaded: false,
   wallet: null,
   // The days read so far: date -> { events, at, loading }.
@@ -209,7 +209,7 @@ function applyPrefs(payload, { save = true } = {}) {
     p = { ...(p || {}), leagues: passed };
     restored = true;
   } else if (payload) keepLocalPrefs(payload);
-  if (p) state.prefs = { leagues: (p.leagues || []).filter(k => LEAGUES[k]), follows: p.follows || [], games: p.games || [], audio: p.audio === 'zh' ? 'zh' : 'en', fill: p.fill === true, quiet: quietOf(p.quiet), loud: p.loud === true };
+  if (p) state.prefs = { services: servicesOf(p.services), leagues: (p.leagues || []).filter(k => LEAGUES[k]), follows: p.follows || [], games: p.games || [], audio: p.audio === 'zh' ? 'zh' : 'en', fill: p.fill === true, quiet: quietOf(p.quiet), loud: p.loud === true };
   // Only the leagues Orbit Sports has; an NBA team with NBA.com's logo, as everywhere.
   state.prefs.games = keptGames(state.prefs.games);
   state.prefs.follows = state.prefs.follows.filter(f => LEAGUES[f.league]).map(f => (f.league === 'nba' && !f.athlete ? { ...f, logo: teamLogo('nba', f.name) } : f));
@@ -245,6 +245,7 @@ function gotPrefs(payload) {
     p.leagues = [...new Set([...p.leagues, ...local.leagues])];
     p.follows = [...p.follows, ...local.follows.filter(f => !p.follows.some(g => key(g) === key(f)))];
     p.games = keptGames([...p.games, ...local.games.filter(g => !p.games.some(h => key(h) === key(g)))]);
+    if (servicesEdited) p.services = local.services;
     prefsEdited = false;
     savePrefs();
   }
@@ -255,6 +256,7 @@ function gotPrefs(payload) {
 }
 let booted = false;
 let passStarting = false;
+let servicesEdited = false;
 let prefsEdited = false;
 // The sports of the person's leagues, in the leagues' order.
 const followedSports = () => [...new Set(state.prefs.leagues.map(k => LEAGUES[k].sport))];
@@ -271,7 +273,7 @@ function savePrefs() {
     // (What's here when it's written, not when it was asked: the Pass's copy
     // taken in between is never written over with the one before it.)
     const { leagues, follows, games, audio, fill, quiet, loud } = state.prefs;
-    const payload = JSON.stringify({ v: 4, leagues, follows, games: keptGames(games), audio, ...(fill ? { fill: true } : {}), ...(quiet ? { quiet } : {}), ...(loud ? { loud: true } : {}), picks: pickRecord.all(), t: Date.now() });
+    const payload = JSON.stringify({ v: 4, services: state.prefs.services, leagues, follows, games: keptGames(games), audio, ...(fill ? { fill: true } : {}), ...(quiet ? { quiet } : {}), ...(loud ? { loud: true } : {}), picks: pickRecord.all(), t: Date.now() });
     keepLocalPrefs(payload);
     // Not saved (another app live on the pass, offline): again when this one is live.
     savePending = true;
@@ -586,8 +588,8 @@ const followedLeagues = () => [...state.prefs.leagues];
 // 往後) and let go with its ✕ (復原 in the toast); the rest of the leagues by
 // sport, a tap to add; the teams and players followed as rows the same way
 // (a tap opens the page); the commentary they like.
-function openFollowEditor() {
-  if (!S) return void sheets().then(openFollowEditor, () => {});
+function openFollowEditor(toTV = false) {
+  if (!S) return void sheets().then(() => openFollowEditor(toTV), () => {});
   const s = sheet(L({ zh: '我的設定', en: 'My settings' }));
   // A one-tap let-go, with 復原 (kit toast) putting it back where it was.
   const letGo = (name, undo) => kitUI.toast(L({ zh: `已取消追蹤${name}`, en: `Unfollowed ${name}` }), { action: { label: L({ zh: '復原', en: 'Undo' }), onTap: () => (undo(), changed(), paint()) } });
@@ -660,6 +662,32 @@ function openFollowEditor() {
         { sub: teams > 1 ? hint : '' }
       ),
       section(
+        L({ zh: '我的轉播平台', en: 'My broadcasters' }),
+        kitUI.list(SERVICES.map(([id, zh, en]) => {
+          const title = L({ zh, en });
+          return kitUI.cell({
+            icon: serviceIcon(id),
+            title,
+            trailing: kitUI.toggle({
+              checked: state.prefs.services.includes(id),
+              label: title,
+              onChange: on => {
+                servicesEdited = true;
+                const next = new Set(state.prefs.services);
+                if (on) next.add(id);
+                else next.delete(id);
+                state.prefs.services = [...next];
+                pickMemo.clear();
+                chosenMemo.key = '';
+                changed();
+                syncPush();
+              }
+            })
+          });
+        })),
+        { cls: 'set-broadcasters', sub: L({ zh: '推薦與轉播只列出所選平台的賽事。單場頁面仍顯示所有台灣平台。', en: 'Picks and TV use your selections. Game pages show all Taiwan options.' }) }
+      ),
+      section(
         t('tvAudio'),
         segmented(
           [
@@ -702,6 +730,7 @@ function openFollowEditor() {
     );
   };
   paint();
+  if (toTV === true) requestAnimationFrame(() => s.body.querySelector('.set-broadcasters')?.scrollIntoView({ block: 'start' }));
 }
 
 // ---- Opening things ------------------------------------------------------------------------
@@ -4764,7 +4793,7 @@ function renderFollowing() {
     L({ zh: '設定', en: 'Settings' }),
     el('div', { class: 'q-rowcard' }, [
       el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: openFollowEditor }, [kitUI.tile(icon('list'), '#34c759'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: L({ zh: '聯賽與追蹤', en: 'Leagues and follows' }) }), el('small', { text: names || t('noLeaguesYet') })])]),
-      el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: openFollowEditor }, [kitUI.tile(icon('tv'), '#5856d6'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: t('tvAudio') })]), el('span', { class: 'q-ritem-value', text: (p.audio || 'en') === 'en' ? t('tvAudioEn') : t('tvAudioZh') })])
+      el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: () => openFollowEditor(true) }, [kitUI.tile(icon('tv'), '#5856d6'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: L({ zh: '轉播平台與語言', en: 'Broadcasters and audio' }) })]), el('span', { class: 'q-ritem-value', text: (p.audio || 'en') === 'en' ? t('tvAudioEn') : t('tvAudioZh') })])
     ]),
     { cls: 'following-settings' }
   );
@@ -5442,6 +5471,7 @@ for (const k of ['animationend', 'animationcancel']) document.addEventListener(k
 // ELTA's schedule came in: its 📺 channels appear (or go) on the open tab.
 let repaintTimer = 0;
 knownEvents(() => [...state.days.values()].flatMap(slot => dayAll(slot)));
+servicePref(() => state.prefs.services);
 audioPref(() => state.prefs.audio || 'en');
 // A game whose hour isn't set yet takes ELTA's, once its list has the game.
 fixTimes(eltaTime);

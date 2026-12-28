@@ -59,3 +59,17 @@ test('a game’s weather in Celsius in English too', async () => {
   assert.equal(weatherZh('72° Partly Cloudy', 'zh'), '多雲時晴 22°C');
   assert.equal(weatherZh('Dome', 'en'), 'Dome');
 });
+
+test('broadcasters survive a Pass round trip including selecting none', async () => {
+  const pass = { payload: null, writes: [] };
+  const phone = device('phone', pass);
+  phone.q.active = true;
+  phone.applyPrefs(JSON.stringify({ ...base, services: ['netflix'] }));
+  assert.deepEqual(phone.state.prefs.services, ['netflix']);
+  phone.state.prefs.services = [];
+  phone.savePrefs();
+  await sleep(900);
+  const tablet = device('tablet', pass);
+  tablet.applyPrefs(pass.payload);
+  assert.deepEqual(tablet.state.prefs.services, []);
+});

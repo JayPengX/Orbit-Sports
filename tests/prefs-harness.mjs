@@ -1,3 +1,4 @@
+import { servicesOf } from '../public/lib/tv.mjs';
 // app.js's real Pass-sync code (applyPrefs, gotPrefs, savePrefs, takeBackPrefs,
 // keptGames, quietOf) taken from the file, run against a stand-in Pass and device.
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ export function device(name, pass, { account = 'acct1' } = {}) {
     async read() { return { payload: pass.payload }; }
   };
   const env = {
-    localStorage, LEAGUES, q,
+    localStorage, LEAGUES, q, servicesOf,
     state: { tab: 'home', prefs: { leagues: [], follows: [], games: [], audio: 'en', fill: false, quiet: null }, prefsLoaded: false, wallet: null, days: new Map(), home: {} },
     setting: () => null, teamNameZh: () => null, settingPatch: () => ({ settings: {} }), affinityPatch: () => ({ settings: {} }),
     teamLogo: () => 'logo', showTab: () => {}, sessionStorage: { getItem: () => null, setItem() {} },

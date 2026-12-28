@@ -1014,6 +1014,11 @@ export function fieldNow(e) {
 }
 
 // A channel's name in the reader's language, with its note.
+export function serviceIcon(svc) {
+  const brand = svc === 'gamepass' ? 'dazn' : svc;
+  const marks = { netflix: 'N', videoland: '緯來', dazn: 'DA\nZN', youtube: '▶', appletv: 'tv' };
+  return el('span', { class: 'replay-icon service-mark ' + brand, 'aria-hidden': 'true', text: marks[brand] || '' });
+}
 export const tvName = b => `${ctx.locale === 'en' ? b.en : b.zh}${b.note ? `（${ctx.locale === 'en' ? b.note.en : b.note.zh}）` : ''}`;
 // A row's 📺 line: the channels a game is on, when a schedule says (not a guess from the league).
 // Each with its commentary (英文原音, 中文, 雙語), the person's kind marked:

@@ -171,7 +171,7 @@ test('雙語 is Chinese with the original on the second track: it suits both, an
   assert.ok(!hasAudio({ audio: 'zh' }, 'en') && !hasAudio({ audio: 'en' }, 'zh'));
   // CPBL 9/28, 味全 vs 富邦: 體育3台 (Chinese, ads) and MAX5 (雙語, no ads).
   const cpbl = { id: 'c1', league: 'cpbl', kind: 'match', start: '2026-09-28T09:05:00Z', status: { state: 'pre' }, away: { name: '味全龍' }, home: { name: '富邦悍將' } };
-  const chs = prefer => broadcastsFor(cpbl, programs, { sides: ['味全', '富邦'], prefer }).map(b => b.ch);
+  const chs = prefer => broadcastsFor(cpbl, programs, { sides: ['味全', '富邦'], prefer }).filter(b => b.svc === 'elta').map(b => b.ch);
   assert.deepEqual(chs('zh'), [544, 110]);
   assert.deepEqual(chs('en'), [544, 110]);
 });
@@ -581,4 +581,23 @@ test('a TPBL game on YouTube never says NBA.com confirmed it (Jay 11-30)', async
   const src = fs.readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
   const tw = src.slice(src.indexOf('function twLines'), src.indexOf("'NBA.com 確認有轉播'"));
   assert.match(tw, /b\.svc === 'youtube'/);
+});
+
+test('Taiwan home streaming rights stop at the season and do not transfer to the away club', () => {
+  const streams = (en, more = {}) => broadcastsFor({ league: 'cpbl', kind: 'match', start: '2026-06-03T10:35Z', home: { en }, away: { en: 'Fubon Guardians' }, ...more }, []).filter(b => b.exact).map(b => b.svc);
+  for (const en of ['Fubon Guardians', 'Rakuten Monkeys', 'Wei Chuan Dragons', 'Uni-President Lions']) assert.deepEqual(streams(en), ['videoland', 'dazn']);
+  assert.deepEqual(streams('CTBC Brothers'), ['videoland']);
+  assert.deepEqual(streams('TSG Hawks'), []);
+  assert.deepEqual(streams('CTBC Brothers', { playoff: true }), []);
+  assert.deepEqual(streams('CTBC Brothers', { start: '2027-05-02T09:00Z' }), []);
+});
+
+test('NBA Taiwan schedule keeps Videoland separate from ELTA, including simultaneous games', async () => {
+  const { nbaVideolandGames } = await import('../public/lib/broadcast.mjs');
+  const start = '2026-11-20T00:10Z';
+  const data = { leagueSchedule: { gameDates: [{ games: [game('v', start, 11, 22, [{ broadcasterDisplay: 'VideoLand Sports' }]), game('e', start, 33, 44, [ELTA_TV])] }] } };
+  const nba = { games: nbaEltaGames(data), videoland: nbaVideolandGames(data), ids: { away: 11, home: 22 } };
+  assert.deepEqual(nba.games.map(g => g.id), ['e']);
+  assert.deepEqual(broadcastsFor({ league: 'nba', start }, [], { nba }).map(b => b.svc), ['videoland']);
+  assert.deepEqual(broadcastsFor({ league: 'nba', start }, [], { nba: { ...nba, ids: { away: 22, home: 11 } } }), []);
 });

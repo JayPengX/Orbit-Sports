@@ -26,3 +26,24 @@ test('only Netflix NFL games qualify for Taiwan recommendations', async () => {
   assert.equal(onTv({ ...later, league: 'laliga', tv: 'Netflix' }), false);
   assert.equal(onTv({ ...game, timeTbd: true }), false);
 });
+
+test('a change of services updates picks and watch links without hiding game details', async t => {
+  const { servicePref, servicesOf, tvOf, watchOf } = await import('../public/lib/tv.mjs');
+  const e = { league: 'nfl', id: '3', kind: 'match', start: '2026-12-25T18:00Z', status: { state: 'pre' }, tv: 'Netflix' };
+  let saved = servicesOf(['dazn', 'unknown']);
+  servicePref(() => saved);
+  t.after(() => servicePref(() => servicesOf()));
+  assert.deepEqual(saved, ['dazn']);
+  assert.equal(onTv(e), false);
+  assert.equal(tvKnown(e), true);
+  assert.deepEqual(tvOf(e).map(b => b.svc), ['netflix', 'gamepass']);
+  saved = ['gamepass'];
+  assert.equal(watchOf(e).svc, 'gamepass');
+  assert.equal(onTv({ ...e, tv: 'CBS' }), true);
+  saved = servicesOf([]);
+  assert.equal(watchOf(e), null);
+  assert.equal(tvKnown({ league: 'epl' }), true);
+  saved = ['netflix'];
+  assert.equal(watchOf(e).svc, 'netflix');
+  assert.equal(onTv({ ...e, tv: 'CBS' }), false);
+});

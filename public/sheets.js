@@ -44,7 +44,7 @@ import { SEASON_GAMES, liveTable, roundCounted, roundOf, pctText, gbText, gbShow
 import { FORMATS, PICTURE_COLOR } from './lib/playoffs.mjs';
 import { undecided, knownSides } from './lib/bracket.mjs';
 import { teamKey, leagueKey } from './lib/foryou.mjs';
-import { stillThen, sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
+import { serviceIcon, stillThen, sideWords, moreToggle, goBar, f1Shown, leagueChip, ctx, el, timeText, leagueMark, put, spinner, empty, skeleton, logo, diamond, clock, dayLabel, localDate, statusText, breakTick, whenOf, eventRow, sheet, segmented, seriesText, tvName, watchLink, watchButton, scoreText, mmss, audioName, sessionTag, raceFlag, personPic, sideLogo, homeName, today, sidesOf } from './ui.js';
 
 const L = () => ctx.locale;
 const T = (k, v) => ctx.t(k, v);
@@ -3420,6 +3420,9 @@ function twLines(b, e) {
   // Past ELTA's list: its guess, said so (its usual channel then, or only 愛爾達).
   if (b.guess) return [[en ? 'Estimate' : '預估', b.ch ? audioName(b) : ''].filter(Boolean).join(en ? ', ' : '・'), en ? 'Updated once ELTA lists it' : '節目表公布後更新'];
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
+  if (b.svc === 'gamepass') return [en ? 'Separate NFL subscription' : '需另訂 NFL Game Pass'];
+  if (b.svc === 'videoland') return [b.nba || e?.league === 'tpbl' ? (en ? 'TV schedule' : '電視節目表') : (en ? 'Home team stream' : '主場線上直播')];
+  if (b.svc === 'dazn') return [en ? 'Home team stream' : '主場線上直播'];
   if (b.svc === 'netflix') return [en ? 'Live in Taiwan' : '台灣直播'];
   if (b.svc === 'appletv') return [en ? 'Every game' : '每場都有'];
   // (TPBL: every game live on the league's own channel.)
@@ -3452,8 +3455,7 @@ function twCard(league, e = null) {
                 { class: 'tw-exact' },
                 exact.map(b =>
                   watchLink(watchLinkOf(e, b), { class: 'tw-watch' }, [
-                    // The service's own mark (ELTA's, Apple TV's), else a TV's.
-                    b.svc === 'elta' ? eltaLogo() : b.svc === 'appletv' ? el('span', { class: 'replay-icon apple', 'aria-hidden': 'true', text: '\uF8FFtv' }) : kitUI.tile(kitUI.icons.tv, 'var(--accent)'),
+                    serviceIcon(b.svc),
                     el('span', { class: 'tw-watch-name' }, [
                       el('strong', { text: tvName(b) }),
                       // Short lines, each designed for its own row (one long one wrapped):
@@ -3464,7 +3466,7 @@ function twCard(league, e = null) {
                     ]),
                     // (Who a 球員視角 follows, looked up on ELTA.tv: its line said again once found.)
                     b.audio === 'cam' && e && !camKnownOf(e, b) ? camLater(e, b) : null,
-                    b.url ? el('span', { class: 'tw-watch-go' }, [el('span', { class: 'watch-play', 'aria-hidden': 'true' }), document.createTextNode(L() === 'en' ? 'Watch' : '觀看')]) : null
+                    b.url ? el('span', { class: 'tw-watch-go' }, [el('span', { class: 'watch-play', 'aria-hidden': 'true' }), document.createTextNode(b.svc === 'videoland' && e?.league !== 'cpbl' ? (L() === 'en' ? 'Schedule' : '節目表') : (L() === 'en' ? 'Watch' : '觀看'))]) : null
                   ])
                 )
               )
