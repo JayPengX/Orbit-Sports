@@ -52,7 +52,7 @@ const sidePic = side => (side?.athlete ? personPic(side, side.league, 'hc-pic ro
 
 // The hero: the one game to watch. A live game's scores carry the kit's live
 // attribute so they tick as every row's do.
-export function heroGame(e, { eyebrow = '', picked = false, mine = false, onOpen } = {}) {
+export function heroGame(e, { eyebrow = '', why = '', picked = false, mine = false, onOpen } = {}) {
   const live = e.status?.state === 'in';
   const post = e.status?.state === 'post';
   // Past its hour and not under way yet (the broadcast's intro): on air, about
@@ -77,7 +77,7 @@ export function heroGame(e, { eyebrow = '', picked = false, mine = false, onOpen
           live || post ? el('b', { class: 'hc-score num', 'data-q-live': live ? `sc:${e.league}:${e.id}:${side.id}` : null, text: scoreText(side.score) }) : null
         ])
       );
-    const line = seriesText(e);
+    const line = [why, seriesText(e)].filter(Boolean).join(' · ');
     if (line) card.append(el('p', { class: 'q-hc-sub', text: line }));
   } else {
     card.append(el('div', { class: 'hc-event' }, [raceFlag(e, 'big'), el('strong', { class: 'q-hc-title', text: e.sessionKey || !e.session ? e.name : `${e.name} · ${e.session}` }), sessionTag(e)]));

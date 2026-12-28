@@ -31,6 +31,7 @@ import { eventKeys, teamKey, leagueKey } from './lib/foryou.mjs';
 import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { FUTURES, RELEGATED } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
+import { headline, headlineWords, HEADLINE_LEAGUES } from './lib/headline.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun, tableBehind } from './lib/f1.mjs';
 import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
@@ -1048,6 +1049,7 @@ const TABLES_MS = 10 * 60_000;
 const TABLES_RETRY_MS = 30_000;
 const tablesAt = {};
 const tablesReading = new Set();
+const tablesFailed = new Set();
 function loadTables(also = []) {
   [...new Set([...followedLeagues(), ...also])]
     .filter(hasStandings)
@@ -1065,15 +1067,18 @@ function loadTables(also = []) {
       standings(k)
         .then(g => {
           state.home.tables[k] = tableIndex(g, k);
+          tablesFailed.delete(k);
         })
         .catch(() => {
           if (first) delete state.home.tables[k];
+          tablesFailed.add(k);
         })
         .finally(() => {
           tablesReading.delete(k);
           if (first) state.home.tablesPending--;
           if (state.tab === 'home' && state.days.get(state.home.date)?.at) renderHome();
           if (state.tab === 'following') renderFollowing();
+          if (state.tab === 'matches' && allShown(allDay())) renderScores();
         });
     });
 }
@@ -1703,6 +1708,8 @@ function allGames(date) {
     .filter(e => LEAGUES[e.league] && (inDay(Date.parse(e.start), date) || (isToday && e.status.state === 'in') || (!e.sessionKey && e.kind !== 'match' && e.end && Date.parse(e.start) < to && Date.parse(e.end) >= from)));
 }
 const ALL_ROWS = 5;
+const TABLE_HOLD_MS = 3000;
+let headlineTimer = 0;
 function renderAll() {
   const box = $('panel-matches');
   const date = allDay();
@@ -1717,6 +1724,9 @@ function renderAll() {
   if (slot && isToday && !slot.restAt && !slot.restLoading) loadRest(date);
   const rest = restDays.get(date);
   if (!isToday && !rest?.at && !rest?.loading) loadRestDay(date);
+  // (The day's leagues' tables, asked for as its games come in: what 焦點賽事 stands on, followed or not.)
+  const tabled = [...new Set(allGames(date).map(e => e.league))].filter(k => HEADLINE_LEAGUES.has(k) && hasStandings(k));
+  loadTables(tabled);
   const ready = slot?.at && !slot.stale && slot.othersAt && (isToday ? slot.restAt : restDays.get(date)?.at);
   put(allBarEl, dateStrip(date, pickAllDay, { range: allRange, bounds: homeBounds() }));
   const strip = allBarEl;
@@ -1743,14 +1753,21 @@ function renderAll() {
     };
     const on = games.filter(e => e.status.state === 'in' && !e.status.void).length;
     line = [dayLabel(date), games.length || !unread ? t('gamesN', { n: games.length }) : '', on ? L({ zh: `${on} 場進行中`, en: `${on} live` }) : ''].filter(Boolean).join(' · ');
-    // The hero: the day's biggest game, whatever its league (picks.mjs worth, what a game is worth
-    // on its own; one on now first among equals), still in its league's list below (Jay 12-22).
-    const pctx = pickContext(slot, Date.now());
-    const best = games
-      .filter(e => !e.status.void && !practice(e))
-      .map(e => ({ e, w: worth(e, pctx).score + (e.status.state === 'in' ? 0.05 : 0) }))
-      .sort((x, y) => y.w - x.w)[0]?.e;
-    const hero = best ? look.paintHero(heroGame(best, { eyebrow: best.status.state === 'in' || onAir(best) ? '' : L({ zh: '焦點賽事', en: 'Game of the day' }), mine: isFollowedEvent(best), onOpen: openEvent }), best) : null;
+    // The hero: the day's biggest game, whatever its league and whoever looks (lib/headline.mjs), its
+    // reason said, still in its league's list below (Jay 12-22); none on a day no game stands out
+    // (Jay 12-28). Its place held while a league's first table is read, so nothing under it moves, TABLE_HOLD_MS at most.
+    const tables = state.home.tables;
+    const top = headline(games, { tables });
+    const best = top?.event;
+    const waits = tabled.filter(k => tablesReading.has(k) && !tablesFailed.has(k) && !Object.keys(tables[k] || {}).length).map(k => tablesAt[k] + TABLE_HOLD_MS - Date.now());
+    const held = Math.max(0, ...waits);
+    clearTimeout(headlineTimer);
+    if (held) headlineTimer = setTimeout(() => allShown(date) && renderScores(), held);
+    const hero = held
+      ? el('div', { class: 'q-skel sp-hero-wait', 'aria-hidden': 'true' })
+      : best
+        ? look.paintHero(heroGame(best, { eyebrow: best.status.state === 'in' || onAir(best) ? '' : L({ zh: '焦點賽事', en: 'Game of the day' }), why: headlineWords(top, sidesOf(best), { tables, lang: locale }), mine: isFollowedEvent(best), onOpen: openEvent }), best)
+        : null;
     list = el('div', { class: 'all-day' }, [
       // (A wide screen: the hero heading the first column, the leagues beside and under it, each a card of its games.)
       games.length

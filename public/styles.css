@@ -3368,6 +3368,9 @@ html[data-app] .hero-game .hc-name {
 html[data-app][data-app] .hero-game .hc-score {
   color: #fff;
 }
+html[data-app] .hero-game .hc-side + .q-hc-sub {
+  margin-top: 4px;
+}
 html[data-app] .hero-game .hc-foot {
   margin-top: 6px;
 }
