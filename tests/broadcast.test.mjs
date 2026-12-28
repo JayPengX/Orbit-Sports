@@ -601,3 +601,28 @@ test('NBA Taiwan schedule keeps Videoland separate from ELTA, including simultan
   assert.deepEqual(broadcastsFor({ league: 'nba', start }, [], { nba }).map(b => b.svc), ['videoland']);
   assert.deepEqual(broadcastsFor({ league: 'nba', start }, [], { nba: { ...nba, ids: { away: 22, home: 11 } } }), []);
 });
+
+test('Hami matches the NBA Taiwan feed by team and tipoff, independently of League Pass', async () => {
+  const { streamingFor, nbaHamiGames } = await import('../public/lib/broadcast.mjs');
+  const start = '2026-12-26T00:00Z';
+  const data = { leagueSchedule: { gameDates: [{ games: [
+    game('a', start, 11, 22, [{ broadcasterDisplay: 'Videoland / Elta / Hami Video' }]),
+    game('b', start, 33, 44, [ELTA_TV])
+  ] }] } };
+  const hami = nbaHamiGames(data);
+  assert.deepEqual(hami.map(g => g.id), ['a']);
+  const options = (away, home) => streamingFor({ league: 'nba', start }, [eltaChannel(101)], { hami, ids: { away, home } }).map(b => b.svc);
+  assert.deepEqual(options(11, 22), ['hami', 'leaguepass']);
+  assert.deepEqual(options(33, 44), ['leaguepass']);
+  assert.deepEqual(options(22, 11), ['leaguepass']);
+});
+
+test('Hami links confirmed shared channels, excludes guesses, and separates CPBLTV', async () => {
+  const { streamingFor } = await import('../public/lib/broadcast.mjs');
+  const streams = (ch, guess = false) => streamingFor({ league: 'epl' }, [{ ...eltaChannel(ch), exact: true, guess }]);
+  assert.match(streams(101)[0].url, /1744.do$/);
+  assert.match(streams(543)[0].url, /1856.do$/);
+  assert.deepEqual(streams(544), []);
+  assert.deepEqual(streams(101, true), []);
+  assert.deepEqual(streamingFor({ league: 'cpbl' }, []).map(b => b.svc), ['cpbltv']);
+});

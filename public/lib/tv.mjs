@@ -3,7 +3,7 @@
 // (kept six hours), matched to the game (lib/broadcast.mjs). The page is told
 // to draw again when a schedule comes in (`onTvChange`).
 import { proxyJson, packJson, taipeiDay } from '#kit/orbit.mjs';
-import { broadcastsOf, ELTA_LIST, parseElta, eltaDays, eltaListed, nbaEltaGames, broadcastsFor, eltaStart, inReplay, replayState, eltaVodsOf, useEltaPages, eltaVodUrl, eltaVodApp, eltaEpisode, eltaSessionEpisode, episodeLabel, episodeEnglish, hasAudio, camPlayer, withEltaNames, roundOff } from './broadcast.mjs';
+import { streamingFor, broadcastsOf, ELTA_LIST, parseElta, eltaDays, eltaListed, nbaEltaGames, broadcastsFor, eltaStart, inReplay, replayState, eltaVodsOf, useEltaPages, eltaVodUrl, eltaVodApp, eltaEpisode, eltaSessionEpisode, episodeLabel, episodeEnglish, hasAudio, camPlayer, withEltaNames, roundOff } from './broadcast.mjs';
 import { teamNameZh } from '#kit/names.mjs';
 import { localSide } from '#kit/sports-espn.mjs';
 import { watchOf as packOf, loadWatchMonth } from './highlights.mjs';
@@ -91,7 +91,7 @@ const nbaSchedule = schedule(
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     }),
-  data => ({ games: nbaEltaGames(data), videoland: nbaEltaGames({ games: data.videoland || [] }) }),
+  data => ({ games: nbaEltaGames(data), videoland: nbaEltaGames({ games: data.videoland || [] }), hami: nbaEltaGames({ games: data.hami || [] }) }),
   6 * 3_600_000,
   'fx.tv.nba'
 );
@@ -162,7 +162,7 @@ const tvOfNow = e => {
   // person to find it).
   const apple = packOf(e)?.apple;
   // (A game's own YouTube live, its league's list's: TPBL.)
-  return list.map(b => (b.svc === 'appletv' && apple ? { ...b, url: apple, game: true } : b.svc === 'youtube' && e.watch ? { ...b, url: e.watch, game: true } : b));
+  return [...list, ...streamingFor(e, list, nba)].map(b => (b.svc === 'appletv' && apple ? { ...b, url: apple, game: true } : b.svc === 'youtube' && e.watch ? { ...b, url: e.watch, game: true } : b));
 };
 // A game whose hour isn't set yet, placed at ELTA's (its program of the game,
 // once listed): ELTA's slot is its own booking, not the league's time, so
@@ -178,14 +178,17 @@ export const eltaTime = (e, list = []) => {
 // recommendations use the viewer's services. Game Pass is a separate plan.
 export const SERVICES = [
   ['elta', '愛爾達 ELTA.tv', 'ELTA.tv'],
+  ['hami', 'Hami Video', 'Hami Video'],
   ['appletv', 'Apple TV', 'Apple TV'],
   ['netflix', 'Netflix', 'Netflix'],
   ['videoland', '緯來體育', 'Videoland Sports'],
   ['dazn', 'DAZN', 'DAZN'],
+  ['leaguepass', 'NBA League Pass', 'NBA League Pass'],
+  ['cpbltv', 'Hami Video CPBLTV', 'Hami Video CPBLTV'],
   ['gamepass', 'DAZN NFL Game Pass', 'DAZN NFL Game Pass'],
   ['youtube', 'YouTube', 'YouTube']
 ];
-export const servicesOf = saved => SERVICES.map(([id]) => id).filter(id => Array.isArray(saved) ? saved.includes(id) : id !== 'gamepass');
+export const servicesOf = saved => SERVICES.map(([id]) => id).filter(id => Array.isArray(saved) ? saved.includes(id) : !['gamepass', 'leaguepass', 'cpbltv'].includes(id));
 let services = () => servicesOf();
 export const servicePref = fn => (services = fn);
 const enabled = b => services().includes(b.svc);
@@ -225,13 +228,15 @@ export const tvUntil = () => eltaDays(eltaSchedule() || [])?.to || null;
 // rest within ELTA's list; a cup's round ELTA doesn't carry (the FA Cup's first two) always.
 // (A league nobody here carries, LaLiga's: known, not on; Jay 12-03, its games over sat on 轉播.)
 export const tvKnown = e =>
-  !broadcastsOf(e.league).some(enabled) ||
+  (e.league === 'nba' && services().includes('leaguepass')) ||
+  (e.league === 'cpbl' && services().includes('cpbltv')) ||
+  !broadcastsOf(e.league).some(b => enabled(b) || (b.svc === 'elta' && services().includes('hami'))) ||
   e.league === 'tpbl' ||
-  (e.league === 'cpbl' && !enabled({ svc: 'elta' })) ||
+  (e.league === 'cpbl' && !services().some(id => id === 'elta' || id === 'hami')) ||
   e.league === 'nfl' || // Netflix's games are independent of ELTA's timetable.
   e.league === 'mls' ||
   roundOff(e) ||
-  e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.games.length || nbaSchedule()?.videoland.length)) || eltaListed(eltaSchedule() || [], e);
+  e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.games.length || nbaSchedule()?.videoland.length || nbaSchedule()?.hami.length)) || eltaListed(eltaSchedule() || [], e);
 
 // Who a game's 球員視角 follows (`b`: its channel): ELTA's listing when it
 // names him, else its video of that view on ELTA.tv once up ("…(Joao Pedro

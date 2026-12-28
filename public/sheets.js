@@ -3420,6 +3420,9 @@ function twLines(b, e) {
   // Past ELTA's list: its guess, said so (its usual channel then, or only 愛爾達).
   if (b.guess) return [[en ? 'Estimate' : '預估', b.ch ? audioName(b) : ''].filter(Boolean).join(en ? ', ' : '・'), en ? 'Updated once ELTA lists it' : '節目表公布後更新'];
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
+  if (b.svc === 'leaguepass') return [en ? 'Every NBA game in Taiwan' : '台灣可看每場 NBA'];
+  if (b.svc === 'cpbltv') return [en ? 'All-games package' : '中職全賽事包'];
+  if (b.svc === 'hami') return [b.via ? b.via[en ? 'en' : 'zh'] : (en ? 'NBA schedule' : 'NBA 直播賽程')];
   if (b.svc === 'gamepass') return [en ? 'Separate NFL subscription' : '需另訂 NFL Game Pass'];
   if (b.svc === 'videoland') return [b.nba || e?.league === 'tpbl' ? (en ? 'TV schedule' : '電視節目表') : (en ? 'Home team stream' : '主場線上直播')];
   if (b.svc === 'dazn') return [en ? 'Home team stream' : '主場線上直播'];
@@ -3474,7 +3477,7 @@ function twCard(league, e = null) {
           rest.length ? el('div', { class: 'tw-list' }, rest.map(b => el('span', { class: 'tw-chip', text: tvName(b) }))) : null
         ])
       : el('p', { class: 'muted small', text: T('noTw') }),
-    { sub: twSource(exact, L() === 'en') }
+    { sub: league === 'nba' ? 'NBA.com' : league === 'cpbl' ? (L() === 'en' ? 'Taiwan streaming packages' : '台灣轉播方案') : twSource(exact, L() === 'en') }
   );
 }
 

@@ -664,26 +664,25 @@ function openFollowEditor(toTV = false) {
       section(
         L({ zh: '我的轉播平台', en: 'My broadcasters' }),
         kitUI.list(SERVICES.map(([id, zh, en]) => {
-          const title = L({ zh, en });
-          return kitUI.cell({
+          const row = kitUI.cell({
             icon: serviceIcon(id),
-            title,
-            trailing: kitUI.toggle({
-              checked: state.prefs.services.includes(id),
-              label: title,
-              onChange: on => {
-                servicesEdited = true;
-                const next = new Set(state.prefs.services);
-                if (on) next.add(id);
-                else next.delete(id);
-                state.prefs.services = [...next];
-                pickMemo.clear();
-                chosenMemo.key = '';
-                changed();
-                syncPush();
-              }
-            })
+            title: L({ zh, en }),
+            trailing: el('span', { class: 'service-check', 'aria-hidden': 'true', html: kitUI.icons.check }),
+            onClick: () => {
+              servicesEdited = true;
+              const next = new Set(state.prefs.services);
+              if (next.has(id)) next.delete(id);
+              else next.add(id);
+              state.prefs.services = [...next];
+              row.setAttribute('aria-pressed', String(next.has(id)));
+              pickMemo.clear();
+              chosenMemo.key = '';
+              changed();
+              syncPush();
+            }
           });
+          row.setAttribute('aria-pressed', String(state.prefs.services.includes(id)));
+          return row;
         })),
         { cls: 'set-broadcasters', sub: L({ zh: '推薦與轉播只列出所選平台的賽事。單場頁面仍顯示所有台灣平台。', en: 'Picks and TV use your selections. Game pages show all Taiwan options.' }) }
       ),

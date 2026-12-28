@@ -48,3 +48,17 @@ test('a change of services updates picks and watch links without hiding game det
   assert.equal(watchOf(e).svc, 'netflix');
   assert.equal(onTv({ ...e, tv: 'CBS' }), false);
 });
+
+test('NBA League Pass is an independent selection even without a local broadcast', async t => {
+  const { servicePref, servicesOf, watchOf } = await import('../public/lib/tv.mjs');
+  const e = { league: 'nba', id: '9', kind: 'match', start: '2027-01-05T02:00Z', status: { state: 'pre' }, home: { name: 'Boston Celtics' }, away: { name: 'Miami Heat' } };
+  t.after(() => servicePref(() => servicesOf()));
+  servicePref(() => ['hami']);
+  assert.equal(onTv(e), false);
+  servicePref(() => ['leaguepass']);
+  assert.equal(tvKnown(e), true);
+  assert.equal(watchOf(e).svc, 'leaguepass');
+  assert.equal(onTv({ ...e, league: 'nfl' }), false);
+  servicePref(() => servicesOf([]));
+  assert.equal(onTv(e), false);
+});
