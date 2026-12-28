@@ -58,7 +58,14 @@ function keepSame(node, list) {
     if (k.nodeType !== 1 || k.parentNode === node || k.parentNode?.parentNode === node || built.has(k)) return;
     const html = k.outerHTML;
     const o = olds.find(x => !used.has(x) && built.get(x) === html);
-    if (!o) return void built.set(k, html);
+    if (!o) {
+      built.set(k, html);
+      // (Its own parts too, as drawn: a game's sheet is first put in whole, a stack of cards, and
+      // its first live beat puts the cards into that stack: none of them known, every one was
+      // swapped, and the sheet jumped once on opening, Jay 12-28: "still jump once".)
+      for (const c of k.children || []) if (c.nodeType === 1 && !built.has(c)) built.set(c, c.outerHTML);
+      return;
+    }
     used.add(o);
     list[i] = o;
   });
