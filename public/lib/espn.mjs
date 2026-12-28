@@ -1418,7 +1418,7 @@ export function parseSummary(data, league) {
   const leaders = (data?.leaders || []).flatMap(t =>
     (t.leaders || []).map(l => ({ team: String(t.team?.id ?? ''), stat: l.displayName || l.name, id: String(l.leaders?.[0]?.athlete?.id ?? ''), name: l.leaders?.[0]?.athlete?.shortName || l.leaders?.[0]?.athlete?.displayName || '', full: l.leaders?.[0]?.athlete?.displayName || '', headshot: freshHeadshot(l.leaders?.[0]?.athlete?.headshot?.href) || null, value: l.leaders?.[0]?.displayValue || '' }))
   );
-  const injuries = (data?.injuries || []).map(t => ({ team: String(t.team?.id ?? ''), list: (t.injuries || []).map(i => ({ id: String(i.athlete?.id ?? ''), headshot: freshHeadshot(i.athlete?.headshot?.href) || null, name: i.athlete?.displayName || '', jersey: i.athlete?.jersey || '', status: i.status || i.type?.description || '', detail: i.details?.type || '', what: [i.details?.type, i.details?.detail].filter(x => x && x !== 'Other' && x !== 'Not Specified' && !/^rest$/i.test(x)).join(' '), back: i.details?.returnDate || '', comment: i.shortComment || i.longComment || '' })) }));
+  const injuries = (data?.injuries || []).map(t => ({ team: String(t.team?.id ?? ''), list: (t.injuries || []).map(i => ({ id: String(i.athlete?.id ?? ''), headshot: freshHeadshot(i.athlete?.headshot?.href) || null, name: i.athlete?.displayName || '', jersey: i.athlete?.jersey || '', status: i.status || i.type?.description || '', detail: i.details?.type || '', what: [i.details?.type, i.details?.detail].filter(x => x && x !== 'Other' && x !== 'Not Specified' && !/^rest$/i.test(x)).join(' '), back: i.details?.returnDate || '', comment: i.shortComment || i.longComment || '', date: i.date || '' })) }));
   // ESPN's win probability, play by play: the home side's chance (and a draw's, where there can be one).
   // The game's plays by the wall clock (t in seconds): what the chart's marks and a finger on it go by.
   const wall = p => Date.parse(p?.wallclock || '') / 1000;
@@ -2569,6 +2569,23 @@ export function mergeInjuries(injuries = [], byTeam = {}) {
 export function withoutPlayed(injuries = [], data) {
   const played = playedIds(data);
   return played.size ? injuries.map(t => ({ ...t, list: t.list.filter(x => !played.has(x.id)) })) : injuries;
+}
+// A game over a day and more ago: who was out of it hurt, from its page's injury report (kept
+// as first read once it was over, so its list can be later than the game): only those reported
+// out before it began (a report dated by the game's day; one after it is a later injury) who
+// then didn't play it. Never the teams' rosters, which are today's.
+export function pastInjuries(injuries = [], data, start) {
+  const by = Date.parse(start) + 12 * 3_600_000;
+  if (!Number.isFinite(by)) return [];
+  return withoutPlayed(injuries, data).map(t => ({ ...t, list: t.list.filter(x => Date.parse(x.date) <= by) }));
+}
+// Whether a game is of the season its league is in now (its first game on or after the
+// league's first day the app keeps, `bounds`): its table and season leaders are this season's
+// as they stand. A game of an earlier season (one opened from 近期交手) has neither.
+export function thisSeason(e, bounds) {
+  const b = bounds?.(e?.league);
+  if (!b?.from || !e?.start) return false;
+  return new Date(Date.parse(e.start) + 8 * 3_600_000).toISOString().slice(0, 10) >= b.from;
 }
 // The ids of everyone who has played this game (as above).
 function playedIds(data) {

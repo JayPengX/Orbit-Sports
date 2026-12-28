@@ -66,7 +66,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - 11-17 轉播's today is a day like any other (Jay: "the list is full of 轉播 games from the coming days, that's not good arrangement"): that day's games on TV, those over shown as over, one on now first with 觀看; never the coming days' games.
 
 **Numbers and tables.**
-- 10-21 Stats show the current season; last season only where this one is empty. A past page shows its own moment, not today's points on top.
+- 10-21 Stats show the current season; last season only where this one is empty. A past page shows its own moment, not today's points on top. 12-28 But a game over of this season is as full as one on or to come (Jay: "try to make it just as content as live matches"): its 傷兵 from its own page's injury report, those reported out before it who didn't play (`pastInjuries`), its 排名 and 本季數據領先 as they stand (`thisSeason`); a game of an earlier season has neither.
 - 10-22 Soccer win chance from our own model (score, minute, reds), never a frozen market; 勝負未定 not 拉鋸; no "按住圖表" hints. 10-26 For a game to come, the betting market goes ahead of ESPN's predictor.
 - 10-23 Win-probability rows use team logos and shirt colours; the lead row lands on the right play.
 - 10-27 Standings card: once first is settled, the race moves to 2nd, then 3rd, down the table until every place is settled.
