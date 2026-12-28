@@ -7748,6 +7748,30 @@ export async function openPlayer(league, id, fallback = {}) {
     // (A footballer's: each competition won said in full, 歐霸盃冠軍, with the club he won it with; Jay 2026-10-31: "what is 歐霸".)
     const trophyName = name => (en ? `${name} winner` : OLYMPIC.test(name) ? '奧運足球金牌' : trophyWord(name) ? `${trophyWord(name)}冠軍` : zhLater(name, 'en', x => `${x}冠軍`));
     const awardsOf = (list, comps = false) => card(W('榮譽', 'Honours'), el('ul', { class: 'award-list' }, list.map(w => el('li', {}, [el('strong', {}, [comps ? trophyName(w.name) : zhLater(w.name)]), w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : null, w.seasons.length ? el('small', { class: 'muted', text: [...(w.teams || []).map(t => (en ? t : teamNameZh('', t, 'soccer')?.short || t.replace(/^(.+?)( U-?\d\d)?$/, (m, c, u = '') => countryName(c, L()) + u))), w.seasons.slice(0, 6).map(x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2').replace(/^(\d{4})\s+\D+$/, '$1')).join(' · ') + (w.seasons.length > 6 ? ' …' : '')].join(' · ') }) : null]))));
+    // A footballer's, as an NBA player's reads (Jay 12-28: Haaland's was "way worse"): what his
+    // sides won, the biggest first, then his own awards, the six that weigh most and the rest
+    // behind 再看 (career.mjs parseWikiHonours: each by its weight).
+    const SOLO_SHOWN = 6;
+    const seasonsText = w => w.seasons.slice(0, 6).map(x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2')).join(' · ') + (w.seasons.length > 6 ? ' …' : '');
+    const soloRow = w => el('li', {}, [el('strong', {}, [en ? w.name : w.zh || zhLater(w.name)]), w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : null, el('small', { class: 'muted', text: seasonsText(w) })]);
+    const footballAwards = (team, solo) => {
+      const soloBox = el('div');
+      let all = false;
+      const drawSolo = () =>
+        put(
+          soloBox,
+          el('ul', { class: 'award-list' }, (all ? solo : solo.slice(0, SOLO_SHOWN)).map(soloRow)),
+          solo.length > SOLO_SHOWN ? moreToggle({ more: W(`再看 ${solo.length - SOLO_SHOWN} 項`, `${solo.length - SOLO_SHOWN} more`), less: W('收起', 'Fewer'), open: all, onToggle: open => ((all = open), drawSolo()) }) : null
+        );
+      drawSolo();
+      const body = [
+        team.length ? el('p', { class: 'mini-h', text: W('團隊榮譽', 'With his teams') }) : null,
+        team.length ? awardsOf(team, true).querySelector('.award-list') : null,
+        solo.length ? el('p', { class: 'mini-h award-solo-h', text: W('個人獎項', 'Individual') }) : null,
+        solo.length ? soloBox : null
+      ].filter(Boolean);
+      return card(W('榮譽', 'Honours'), el('div', { class: 'award-groups' }, body));
+    };
     let awardsCard = ov?.awards?.length ? awardsOf(ov.awards) : null;
     const nextRace = (races || []).find(e => e.status.state !== 'post' && Date.parse(e.end || e.start) > Date.now() - 86_400_000);
     // A player in any league; a team sport's with their team, whose games are theirs.
@@ -7960,7 +7984,7 @@ export async function openPlayer(league, id, fallback = {}) {
         try {
           localStorage.setItem(careerKey, String(teamsCard?.querySelectorAll('.career-teams > li').length || 0));
         } catch {}
-        if (!awardsCard && c.awards?.length) awardsCard = awardsOf(c.awards, true);
+        if (!awardsCard && (c.awards?.length || c.individual?.length)) awardsCard = c.individual ? footballAwards(c.awards || [], c.individual) : awardsOf(c.awards, true);
         bio.splice(0, bio.length, ...bioOf());
         const table = seasonsCard(c, sport, en);
         if (table) numbers.push(table);

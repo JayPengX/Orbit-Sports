@@ -191,34 +191,111 @@ function wikiPlain(text) {
 }
 // A link's own article name where it has one (the competition, not its label).
 const linkTarget = text => /^\s*\[\[([^|\]#]+)/.exec(text)?.[1]?.trim() || '';
-const SKIP_GROUP = /individual|orders?\b|records?|decorations?|awards?|personal|manager|coach|\bU-?\d{2}\b|youth|reserves?|\bB\b/i;
+const SKIP_GROUP = /orders?\b|records?|decorations?|personal|manager|coach|\bU-?\d{2}\b|youth|reserves?|\bB\b/i;
+const INDIVIDUAL_GROUP = /individual|awards?/i;
 const HEADING_ONLY = /^(club|clubs|international|national team|team)$/i;
 // "2022–23" → 2022/2023; a single year as it is.
 const seasonOf = (a, b) => (b ? `${a}/${b.length === 2 ? a.slice(0, 2) + b : b}` : a);
-// The section's wikitext → [{ name, count, seasons (newest first), teams }], most won first.
+
+// What a trophy weighs: a footballer's page leads with what matters most, as
+// an NBA player's leads with his titles and MVPs (Jay 12-28: Haaland's list
+// opened on the Austrian league, the Champions League near its end).
+const TEAM_RANK = [
+  [/^World Cup$/, 100],
+  [/^Champions League$/, 95],
+  [/^(EURO|Copa America)$/, 90],
+  [/^(Premier League|LaLiga|Serie A|Bundesliga|Ligue 1)$/, 85],
+  [/^(Club World Cup|Africa Cup of Nations|Asian Cup)$|olympic/i, 75],
+  [/^Europa League$/, 70],
+  [/^(FA Cup|Copa del Rey|Coppa Italia|DFB Pokal|Coupe de France)$/, 62],
+  [/^(Conference League|UEFA Super Cup)$|nations league/i, 58],
+  [/^EFL Cup$/, 45],
+  [/super ?cup|supercopa|supercoppa|supercup|shield|trophée des champions|supertaça/i, 30],
+  [/\b(cup|pokal|coppa|copa|coupe|taça|beker|trophy)\b/i, 40],
+  [/./, 50] // another country's league
+];
+const teamRank = name => TEAM_RANK.find(([re]) => re.test(name))[1];
+// The individual awards a page names in Taiwan's words, by weight: [pattern,
+// weight, name, 中文]. One not here counts for little; a month's, a goal's, a
+// magazine's ranking, a team of the season and the like are left out (MINOR).
+const INDIVIDUAL = [
+  [/^Ballon d'Or$/i, 100, "Ballon d'Or", '金球獎'],
+  [/^(The Best )?FIFA (Men's )?(World )?Player( of the Year)?$|^The Best FIFA Men's Player$/i, 96, 'The Best FIFA Player', 'FIFA 年度最佳球員'],
+  [/World Cup Golden Ball/i, 92, 'World Cup Golden Ball', '世界盃金球獎'],
+  [/^European Golden Shoe$/i, 90, 'European Golden Shoe', '歐洲金靴'],
+  [/^UEFA (Men's )?Player of the Year|^UEFA Best Player in Europe/i, 90, 'UEFA Player of the Year', '歐足聯年度最佳球員'],
+  [/World Cup Golden Boot/i, 88, 'World Cup Golden Boot', '世界盃金靴'],
+  [/^Premier League Player of the Season$/i, 88, 'Premier League Player of the Season', '英超賽季最佳球員'],
+  [/^La ?Liga (Best Player|Player of the Season)$/i, 88, 'LaLiga Player of the Season', '西甲賽季最佳球員'],
+  [/^Serie A (Footballer of the Year|Most Valuable Player|Best Player)$/i, 88, 'Serie A Player of the Season', '義甲賽季最佳球員'],
+  [/^Bundesliga Player of the Season$/i, 88, 'Bundesliga Player of the Season', '德甲賽季最佳球員'],
+  [/^(UNFP )?Ligue 1 Player of the Year$/i, 88, 'Ligue 1 Player of the Year', '法甲年度最佳球員'],
+  [/^PFA Players' Player of the Year$/i, 87, "PFA Players' Player of the Year", 'PFA 球員票選年度最佳'],
+  [/^Gerd Müller Trophy$/i, 86, 'Gerd Müller Trophy', '蓋德穆勒獎（年度最佳射手）'],
+  [/^Yashin Trophy$/i, 86, 'Yashin Trophy', '雅辛獎（年度最佳門將）'],
+  [/Champions League (top scorer|top goalscorer)/i, 86, 'Champions League top scorer', '歐冠金靴'],
+  [/(European Championship|EURO).*Player of the Tournament/i, 86, 'EURO Player of the Tournament', '歐洲盃最佳球員'],
+  [/^FWA Footballer of the Year$/i, 86, 'FWA Footballer of the Year', '英格蘭足球記者協會年度最佳'],
+  [/^Premier League Golden Boot$/i, 85, 'Premier League Golden Boot', '英超金靴'],
+  [/^Pichichi Trophy$/i, 85, 'Pichichi Trophy', '西甲金靴（皮奇奇獎）'],
+  [/^Capocannoniere$|^Serie A top scorer$/i, 85, 'Serie A top scorer', '義甲金靴'],
+  [/^Bundesliga top scorer$|Torjägerkanone/i, 85, 'Bundesliga top scorer', '德甲金靴'],
+  [/^Ligue 1 top scorer$/i, 85, 'Ligue 1 top scorer', '法甲金靴'],
+  [/^Kopa Trophy$/i, 84, 'Kopa Trophy', '柯帕獎（年度最佳年輕球員）'],
+  [/Champions League Forward of the Season/i, 84, 'Champions League Forward of the Season', '歐冠賽季最佳前鋒'],
+  [/Champions League Midfielder of the Season/i, 84, 'Champions League Midfielder of the Season', '歐冠賽季最佳中場'],
+  [/Champions League Defender of the Season/i, 84, 'Champions League Defender of the Season', '歐冠賽季最佳後衛'],
+  [/Champions League Goalkeeper of the Season/i, 84, 'Champions League Goalkeeper of the Season', '歐冠賽季最佳門將'],
+  [/^Premier League Young Player of the Season$/i, 74, 'Premier League Young Player of the Season', '英超賽季最佳年輕球員'],
+  [/^PFA Young Player of the Year$/i, 74, 'PFA Young Player of the Year', 'PFA 年度最佳年輕球員'],
+  [/^Golden Boy$/i, 74, 'Golden Boy', '金童獎'],
+  [/FIFPRO (Men's )?World 11|FIFA (FIFPRO )?Men's World 11/i, 72, "FIFPRO Men's World 11", 'FIFPRO 年度世界最佳陣容'],
+  [/^UEFA Team of the Year$/i, 70, 'UEFA Team of the Year', '歐足聯年度最佳陣容'],
+  [/Nations League top scorer/i, 60, 'Nations League top scorer', '歐國聯射手王']
+];
+const MINOR = /of the month|goal of|\bfans?'?\b|rookie|team of the|squad of the|dream|\bXI\b|breakthrough|nominee|runners?-up|third|shortlist|iffhs|\besm\b|globe soccer|guardian|fourfourtwo|onze|\bespn\b|kicker|\bvdv\b|sports personality|sportsperson|idrettsgallaen|world soccer|\bU-?\d{2}\b|youth|record|save of|best goal|puskás|golden player|laureus/i;
+// (A club's own award, "Manchester City Player of the Season": the club's, not the game's.)
+const CLUB_OWN = /\b(F\.?C\.?|A\.?F\.?C\.?|C\.?F\.?)(\s|#|$)|\bclub's\b/i;
+const YOUTH = /\bU-?\d{2}\b|under-\d{2}|youth|olympic/i;
+const individualOf = (label, target = '') => {
+  if (YOUTH.test(label) || CLUB_OWN.test(target)) return null;
+  const known = INDIVIDUAL.find(([re]) => re.test(label));
+  if (known) return { name: known[2], zh: known[3], rank: known[1] };
+  return MINOR.test(label) || /\bF\.?C\.? /.test(label) ? null : { name: label, zh: '', rank: 40 };
+};
+// A list's seasons newest first, and its count.
+const tidy = w => {
+  const seasons = [...new Set(w.seasons)].sort().reverse();
+  return { ...w, seasons, count: seasons.length > 1 ? `${seasons.length}x` : '' };
+};
+// The section's wikitext → { team, individual }: each a list of { name,
+// count, seasons (newest first), teams, rank (zh too, an individual's) }, by
+// weight, then most won, then the latest.
 export function parseWikiHonours(wikitext) {
-  const won = new Map();
+  const team = new Map();
+  const solo = new Map();
   let group = '';
-  let skip = false;
+  let mode = '';
   for (const raw of String(wikitext || '').split('\n')) {
     const line = raw.trim();
     const head = /^={2,}\s*(.+?)\s*={2,}$/.exec(line) || /^'''([^']+?)'''\s*:?\s*$/.exec(line) || /^;\s*(.+)$/.exec(line);
     if (head) {
       const name = wikiPlain(head[1]);
-      if (/^honours$/i.test(name)) continue;
+      if (/^honou?rs$/i.test(name)) continue;
       if (HEADING_ONLY.test(name)) {
-        skip = false;
+        mode = '';
         group = '';
         continue;
       }
-      skip = SKIP_GROUP.test(name);
+      mode = INDIVIDUAL_GROUP.test(name) ? 'solo' : SKIP_GROUP.test(name) ? '' : 'team';
       group = name;
       continue;
     }
     const item = /^\*+\s*(.+)$/.exec(line);
-    if (!item || skip || !group) continue;
+    if (!item || !mode) continue;
     // (The name to its colon: a colon inside a link isn't it.)
-    const body = item[1].replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^>]*\/>/gi, '');
+    // (A ref that closes itself first: read as an opening one, it ran on to the next ref's end and took the seasons between.)
+    const body = item[1].replace(/<ref[^>]*\/>/gi, '').replace(/<ref(?:\s[^>]*)?>[\s\S]*?<\/ref>/gi, '');
     let depth = 0;
     let at = -1;
     for (let i = 0; i < body.length; i++) {
@@ -231,35 +308,44 @@ export function parseWikiHonours(wikitext) {
     }
     if (at < 0) continue;
     const label = wikiPlain(body.slice(0, at));
-    if (!label || /\b(runner|third|fourth|finalist|place|top scorer|golden|player|team of|best|awards?)\b/i.test(label)) continue;
+    if (!label || /\b(runners?-up|third|fourth|finalist|nominee)\b/i.test(label)) continue;
+    if (mode === 'team' && /\b(place|top scorer|golden|player|team of|best|awards?)\b/i.test(label)) continue;
     // (What he won, never what he lost: the list stops at its runner-up.)
     const list = wikiPlain(body.slice(at + 1)).split(/;|\b(?:runners?-up|third place|fourth place|finalist)\b/i)[0];
     const seasons = [...list.matchAll(/\b((?:19|20)\d{2})(?:\s*[–\-\/]\s*(\d{2}(?!\d)|(?:19|20)\d{2}))?\b/g)].map(m => seasonOf(m[1], m[2]));
     if (!seasons.length) continue;
+    if (mode === 'solo') {
+      const a = individualOf(label, linkTarget(body.slice(0, at)));
+      if (!a) continue;
+      const w = solo.get(a.name) || { ...a, seasons: [], teams: [] };
+      w.seasons.push(...seasons);
+      solo.set(a.name, w);
+      continue;
+    }
     const target = linkTarget(body.slice(0, at));
     const name = target && trophyKey(target) !== target ? trophyKey(target) : trophyKey(label);
-    const w = won.get(name) || { name, seasons: [], teams: [] };
+    const w = team.get(name) || { name, seasons: [], teams: [], rank: teamRank(name) };
     w.seasons.push(...seasons);
     if (!w.teams.includes(group)) w.teams.push(group);
-    won.set(name, w);
+    team.set(name, w);
   }
-  return [...won.values()]
-    .map(w => ({ ...w, seasons: [...new Set(w.seasons)].sort().reverse(), count: new Set(w.seasons).size > 1 ? `${new Set(w.seasons).size}x` : '' }))
-    .sort((x, y) => y.seasons.length - x.seasons.length);
+  const order = (x, y) => y.rank - x.rank || y.seasons.length - x.seasons.length || (y.seasons[0] || '').localeCompare(x.seasons[0] || '');
+  return { team: [...team.values()].map(tidy).sort(order), individual: [...solo.values()].map(tidy).sort(order) };
 }
-// His honours by ESPN's id, or [] (not found: no card).
+// His honours by ESPN's id ({ team, individual }; nothing found: both empty, no card).
+const NONE = { team: [], individual: [] };
 export async function footballHonours(id) {
   const opts = { ttl: 7 * DAY };
   const found = await getJson(`${WIKIDATA}?action=query&list=search&srsearch=${encodeURIComponent(`haswbstatement:P3681=${id}`)}&srlimit=1&format=json&origin=*`, opts);
   const q = found?.query?.search?.[0]?.title;
-  if (!/^Q\d+$/.test(q || '')) return [];
+  if (!/^Q\d+$/.test(q || '')) return NONE;
   const item = await getJson(`${WIKIDATA}?action=wbgetentities&ids=${q}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`, opts);
   const title = item?.entities?.[q]?.sitelinks?.enwiki?.title;
-  if (!title) return [];
+  if (!title) return NONE;
   const page = encodeURIComponent(title);
   const toc = await getJson(`${ENWIKI}?action=parse&page=${page}&prop=sections&format=json&formatversion=2&origin=*`, opts);
   const at = (toc?.parse?.sections || []).find(x => /^honou?rs$/i.test(String(x.line || '').trim()))?.index;
-  if (!at) return [];
+  if (!at) return NONE;
   const sec = await getJson(`${ENWIKI}?action=parse&page=${page}&section=${at}&prop=wikitext&format=json&formatversion=2&origin=*`, opts);
   return parseWikiHonours(sec?.parse?.wikitext || '');
 }
@@ -298,8 +384,9 @@ export async function playerCareer(league, id, a) {
   if (sport === 'racing') return league === 'f1' ? f1Career(a) : null;
   if (sport === 'soccer') {
     // (His honours beside it: a failed read is no card, never no career.)
-    const [career, awards] = await Promise.all([espnSoccerCareer(id), footballHonours(id).catch(() => [])]);
-    return career ? { ...career, awards } : awards.length ? { teams: [], national: [], seasons: [], labels: [], awards } : null;
+    const [career, won] = await Promise.all([espnSoccerCareer(id), footballHonours(id).catch(() => NONE)]);
+    const honours = { awards: won.team, individual: won.individual };
+    return career ? { ...career, ...honours } : won.team.length || won.individual.length ? { teams: [], national: [], seasons: [], labels: [], ...honours } : null;
   }
   if (sport === 'basketball' || sport === 'baseball') return LEAGUES[league].espn ? espnCareer(league, id, a) : null;
   return null;

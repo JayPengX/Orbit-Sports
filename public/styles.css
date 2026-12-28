@@ -1102,6 +1102,9 @@ table.game-log .result-pill { font-size: 12px; padding: 1px 8px; }
 .award-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .award-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; font-size: 14px; }
 .award-list small { grid-column: 1 / -1; font-size: 12px; }
+.award-groups > .mini-h:first-child { margin-top: 0; }
+.award-groups > .award-solo-h { margin-top: 16px; }
+.award-groups .q-more { margin-top: 8px; }
 .award-count { font-weight: 600; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, #d4a017 24%, transparent); }
 .roster-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .roster-name .logo.round { width: 26px; height: 26px; }
