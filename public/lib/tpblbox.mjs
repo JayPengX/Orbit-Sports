@@ -235,7 +235,7 @@ export function tpblStatsPage(d, now = Date.now()) {
   const list = d?.players || [];
   if (!list.length) return null;
   const t = new Date(now + 8 * 3_600_000);
-  const y = t.getUTCMonth() >= 7 ? t.getUTCFullYear() : t.getUTCFullYear() - 1;
+  const y = d.year ?? (t.getUTCMonth() >= 7 ? t.getUTCFullYear() : t.getUTCFullYear() - 1);
   return {
     season: { displayName: `${y}-${String((y + 1) % 100).padStart(2, '0')}` },
     categories: [

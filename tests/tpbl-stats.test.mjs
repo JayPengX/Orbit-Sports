@@ -19,3 +19,8 @@ test("TPBL's league 數據: its players ranked as the NBA's, each one's face and
   assert.equal(tpblStatsPage({ players: [] }), null);
 });
 
+
+test('the source season stays on TPBL leaders until new numbers arrive', () => {
+  const page = tpblStatsPage({ year: 2030, players: [P('1', 'A', 'mars', 12, 22)] }, Date.parse('2031-09-01'));
+  assert.equal(page.season.displayName, '2030-31');
+});
