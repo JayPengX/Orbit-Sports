@@ -218,3 +218,29 @@ test("a TPBL game's own recap (its list names it) is its highlights", async () =
   const e = { kind: 'match', league: 'tpbl', id: 'tpbl-1', start: '2026-11-25T11:00:00Z', status: { state: 'post' }, recap: 'https://youtu.be/1Zdjk4eVo-I?si=_T-oF9upJPUs_3sD' };
   assert.equal(knownHighlights(e)?.id, '1Zdjk4eVo-I');
 });
+
+// Jay 12-28: a Browns–Ravens game showed the Ravens' own 5:01 cut, where the NFL's channel had a
+// longer one: the league's own first, an official cut far longer before a short one, and a side's
+// cut kept only until the league's is up (looked for again, as football's short cut is).
+test("the league's own and the longer official cut first; a side's cut is a stand-in", async () => {
+  const { standIn, lengthSecs } = await import('../public/lib/highlights.mjs');
+  const NFL = 'UCDVYQ4Zhbm3S2dlz7P1GBDg';
+  const nflNow = Date.parse('2026-12-28T12:00:00Z');
+  const e = game('nfl', side('Cleveland Browns', 20), side('Baltimore Ravens', 23), { start: '2026-12-27T18:00Z' });
+  const cut = (id, channel, channelId, length) => ({ id, title: 'Browns vs. Ravens Game Highlights | NFL 2026 Season Week 17', channel, channelId, verified: true, age: '10 hours ago', length });
+  const ravens = cut('bal', 'Baltimore Ravens', 'UCbal', '5:01');
+  const league = cut('nfl', 'NFL', NFL, '13:40');
+  assert.equal(lengthSecs('5:01'), 301);
+  assert.equal(lengthSecs('1:02:03'), 3723);
+  assert.equal(pickHighlights([ravens, league], e, nflNow).id, 'nfl');
+  // Only the side's up: taken, but as a stand-in the builder looks past.
+  const only = pickHighlights([ravens], e, nflNow);
+  assert.equal(only.id, 'bal');
+  assert.equal(standIn(e, only), true);
+  assert.equal(standIn(e, pickHighlights([league], e, nflNow)), false);
+  // A side's full cut far longer than the league's short one goes first; a whole game's replay never does.
+  const short = cut('nfl2', 'NFL', NFL, '3:00');
+  assert.equal(pickHighlights([short, cut('bal2', 'Baltimore Ravens', 'UCbal', '11:00')], e, nflNow).id, 'bal2');
+  assert.equal(pickHighlights([short, cut('bal3', 'Baltimore Ravens', 'UCbal', '3:40')], e, nflNow).id, 'nfl2');
+  assert.equal(pickHighlights([short, cut('full', 'Baltimore Ravens', 'UCbal', '2:41:00')], e, nflNow).id, 'nfl2');
+});

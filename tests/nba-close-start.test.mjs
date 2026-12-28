@@ -1,14 +1,12 @@
 // Jay 12-03: an NBA game's closing stretch, "smarter start": Thunder–Lakers was listed from
-// Dončić's basket at 1:48 and four empty trips, before what decided it (SGA tying it with 40
-// seconds left, Kessler's layup back, the stops, Grimes' dunk). A game over starts its last
-// period's stretch where it was last level or the loser ahead; live, as before.
+// Dončić's basket at 1:48 and four empty trips, before what decided it. A game over starts its
+// last period's stretch where it was last level or the loser ahead; live, as before.
+// Jay 12-28: twelve rows of 76ers–快艇's last two minutes, most of them changing nothing (a three
+// missed six down, free throws with the lead at six): only the plays that decided it, a handful.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { clutchPlays, CLUTCH_MAX } from '../public/lib/plays.mjs';
 
-const src = readFileSync(new URL('../public/sheets.js', import.meta.url), 'utf8');
-const body = src.slice(src.indexOf('const MISS = '), src.indexOf('// A count as dots'));
-const clutchPlays = new Function(`${body}; return clutchPlays;`)();
 const secs = c => {
   const [m, x] = String(c || '').split(':');
   return x == null ? Number(m) || 0 : Number(m) * 60 + (Number(x) || 0);
@@ -34,16 +32,41 @@ const feed = [
   P('1.5', O, 117, 113, false, 'Isaiah Hartenstein back court turnover')
 ];
 
-test("a game over: its closing stretch from where it was last level", () => {
+test('a game over: its closing stretch from where it was last level, only what decided it', () => {
   const over = clutchPlays(feed, secs, true);
-  assert.equal(over[0].clock, '40.1');
-  assert.deepEqual(over.map(p => p.clock), ['40.1', '29.4', '24.9', '12.5', '10.0', '5.0', '1.5']);
-  // Live, the same from the first basket in the last two minutes.
-  assert.equal(clutchPlays(feed, secs, false)[0].clock, '1:48');
+  // SGA's tie, Kessler's go-ahead, SGA's miss, Caruso's turnover, Grimes' dunk to four; the
+  // leader's turnover inside two points gives way, the turnover four down with 1.5 left never counts.
+  assert.deepEqual(over.map(p => p.clock), ['40.1', '29.4', '24.9', '10.0', '5.0']);
+  // Live: from the first basket in the last two minutes, the same few.
+  const live = clutchPlays(feed, secs, false);
+  assert.ok(live.length <= CLUTCH_MAX);
+  assert.ok(live.some(p => p.clock === '40.1') && live.some(p => p.clock === '29.4'));
   // A winner ahead all through the last two minutes: from its first basket there.
   const led = feed.map(p => ({ ...p, home: p.home + 2 }));
   assert.equal(clutchPlays(led, secs, true)[0].clock, '1:48');
   // The loser ahead late: from the loser's last lead.
   const back = [...feed.slice(0, 8), P('35.0', O, 113, 115, true, 'Chet Holmgren makes layup'), P('20.0', L, 116, 115, true, 'Luka Doncic makes 26-foot three point jumper')];
   assert.equal(clutchPlays(back, secs, true)[0].clock, '35.0');
+});
+
+test('a lead of four to six held to the end: only the plays inside one possession', () => {
+  const H = 'phi';
+  const A = 'lac';
+  const Q = (clock, team, home, away, scoring, text) => ({ periodNum: 4, clock, team, home, away, scoring, text, type: '' });
+  const g = [
+    Q('2:30', H, 115, 111, true, 'Joel Embiid makes 10-foot jumper'),
+    Q('1:09', A, 115, 111, false, 'Max Strus misses 26-foot three point jumper'),
+    Q('51.9', H, 117, 111, true, 'Joel Embiid makes free throw 2 of 2'),
+    Q('49.2', A, 117, 111, false, 'Aaron Gordon misses 25-foot three point jumper'),
+    Q('44.7', A, 117, 113, true, 'Max Strus makes driving layup'),
+    Q('22.9', H, 117, 113, false, 'VJ Edgecombe bad pass turnover'),
+    Q('12.2', A, 117, 114, true, 'Kevin Wagler makes free throw 2 of 2'),
+    Q('9.5', H, 119, 114, true, 'Joel Embiid makes free throw 2 of 2'),
+    Q('6.9', A, 119, 114, false, 'Kevin Wagler misses 27-foot three point jumper'),
+    Q('2.0', A, 119, 117, true, 'Brook Lopez makes 25-foot three point jumper'),
+    Q('0.0', A, 119, 117, false, 'Max Strus misses 30-foot three point jumper')
+  ];
+  const list = clutchPlays(g, secs, true);
+  assert.ok(list.length <= CLUTCH_MAX);
+  assert.deepEqual(list.map(p => p.clock), ['12.2', '9.5', '2.0', '0.0']);
 });

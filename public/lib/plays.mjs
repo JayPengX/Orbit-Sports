@@ -222,3 +222,74 @@ export function nbaTimeouts(feed, teamId, { period = 0, clock = '' } = {}) {
   left = Math.max(0, left);
   return { left, used: 7 - left };
 }
+
+// The closing stretch: the fourth's last two minutes and, a game gone to
+// overtime, the last overtime's last two (Jay 11-18, 黃蜂–湖人: the fourth's
+// end gone); only when it came down to one possession (3 points or fewer at
+// some point in it, or a tie); none in a game the leader saw out
+// (Cavaliers–76ers, 2026-10-22). A game over starts its last period's
+// stretch where it was last level or the loser ahead (Jay 12-03,
+// Thunder–Lakers). From there only the plays that decided it, at most
+// `CLUTCH_MAX` (Jay 12-28, 76ers–快艇: twelve rows, misses six down and free
+// throws that changed nothing): a basket that tied it or put a side ahead,
+// one that made it a one-possession game or took it out of one, one inside
+// it; a trip that came up empty with the game a possession or less (a miss
+// with who took the rebound, a turnover), the trailing side's first. Fouls,
+// timeouts and changes are never listed; a free-throw trip is one row with
+// its foul (foldPlays).
+export const CLUTCH_MAX = 5;
+const MISS = /\bmisses\b|\bblocks\b/i;
+const LOST = /turnover|bad pass|traveling|lost ball|offensive foul|shot clock/i;
+const margin = p => Number(p.home) - Number(p.away);
+export function clutchPlays(feed, secs, over = false) {
+  const scored = feed.filter(p => p.scoring && p.team && p.home != null && p.away != null);
+  const end = Math.max(4, ...feed.map(p => p.periodNum || 0));
+  const late = p => (p.periodNum === 4 || p.periodNum === end) && secs(p.clock) <= 120;
+  const first = scored.findIndex(late);
+  if (first < 0) return [];
+  const gap = p => Math.abs(margin(p));
+  if (Math.min(...[scored[first - 1] || { home: 0, away: 0 }, ...scored.slice(first).filter(late)].map(gap)) > 3) return [];
+  // Each basket's score before it, and which side is home (the side a basket moved the margin toward).
+  const before = new Map(scored.map((p, i) => [p, i ? margin(scored[i - 1]) : 0]));
+  const homeId = (() => {
+    const p = scored.find(q => margin(q) !== before.get(q));
+    return p ? (margin(p) > before.get(p) ? p.team : null) : null;
+  })();
+  const from = feed.indexOf(scored[first]);
+  let out = [];
+  feed.slice(from).forEach((p, k, rest) => {
+    if (!late(p) || !p.team || p.home == null || p.away == null) return;
+    if (p.scoring) return out.push(p);
+    // (A free-throw trip that scored nothing, its last shot missed: foldPlays folded it.)
+    const empty = (MISS.test(p.text) && !/free throw/i.test(p.text)) || LOST.test(`${p.type} ${p.text}`) || Boolean(p.ft && !p.ft.made && p.ft.tries === p.ft.of);
+    if (!empty) return;
+    // (Who got the ball back: the next play's rebound, on the same clock.)
+    const reb = MISS.test(p.text) ? rest.slice(k + 1, k + 3).find(q => /rebound/i.test(`${q.type} ${q.text}`) && q.clock === p.clock) : null;
+    out.push({ ...p, empty: true, ...(reb ? { reb } : {}) });
+  });
+  const won = Math.sign(margin(scored.at(-1)));
+  const level = over && won ? out.findLastIndex(p => p.scoring && p.periodNum === end && won * margin(p) <= 0) : -1;
+  if (level > 0) out = [...out.slice(0, level).filter(p => p.periodNum !== end), ...out.slice(level)];
+  // How much each play decided: 3 a tie or a lead taken, 2 into or out of one possession or the
+  // trailing side's chance gone, 1 a basket or the leader's empty trip inside one possession.
+  const weight = p => {
+    const now = margin(p);
+    if (p.scoring) {
+      const was = before.get(p) ?? now;
+      if (Math.sign(was) !== Math.sign(now)) return 3;
+      if (Math.abs(was) > 3 !== Math.abs(now) > 3) return 2;
+      return Math.abs(now) <= 3 ? 1 : 0;
+    }
+    if (Math.abs(now) > 3) return 0;
+    const side = homeId == null ? 0 : p.team === homeId ? now : -now;
+    return side <= 0 ? 2 : 1;
+  };
+  const ranked = out.map((p, i) => ({ p, i, w: weight(p) })).filter(x => x.w > 0);
+  const kept = new Set(
+    [...ranked]
+      .sort((a, b) => b.w - a.w || b.i - a.i)
+      .slice(0, CLUTCH_MAX)
+      .map(x => x.i)
+  );
+  return ranked.filter(x => kept.has(x.i)).map(x => x.p);
+}

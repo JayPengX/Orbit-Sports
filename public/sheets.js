@@ -22,7 +22,7 @@ import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, f
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
 import { nameScore } from '#kit/sports-winprob.mjs';
 import { soccerLine, shotsOf, furthest, mostGoals } from './lib/soccerwp.mjs';
-import { foldPlays, isSub, foulZh, foulEn, liveState } from './lib/plays.mjs';
+import { foldPlays, isSub, foulZh, foulEn, liveState, clutchPlays } from './lib/plays.mjs';
 import { statName, boxHead, statsTitle, metric, fixedWord, dateText, injuryZh, injuryWhatZh, seriesLineZh, weatherZh, pitchZh, posZh, standingZh, leaderValue, teamStatRows } from './lib/statnames.mjs';
 import { f1Driver, f1Constructor, countryName, logoPicture, countryFlag } from '#kit/logos.mjs';
 import { isFlag } from '#kit/photos.mjs';
@@ -1063,47 +1063,6 @@ function parkWeather(e, d) {
 }
 const getJsonWx = url => proxyJson(url, { ttl: 30 * 60_000 });
 
-// The closing stretch: the fourth's last two minutes and, a game gone to
-// overtime, the last overtime's last two (Jay 11-18, 黃蜂–湖人: all five
-// minutes of 延長 listed, the fourth's end gone), each at most seven rows;
-// when it came down to one possession (3 points or fewer at some point in
-// it, or a tie); none in a game the leader saw out (Cavaliers–76ers,
-// 2026-10-22: 6 down at 2:00, never closer than 4, and ten free throws
-// listed). Each basket, and each trip that came up empty: a missed shot
-// with who took the rebound, a turnover (Jay 2026-10-31: 1:10 to 33.6 said
-// nothing, Brunson's miss to go ahead and James's rebound in it). Fouls,
-// timeouts and changes aren't listed; a free-throw trip is one row with
-// its foul (plays.mjs).
-const MISS = /\bmisses\b|\bblocks\b/i;
-const LOST = /turnover|bad pass|traveling|lost ball|offensive foul|shot clock/i;
-// (Over, the last period's stretch starts where it was last level or the loser ahead, the
-// basket that made it so its first row: Jay 12-03, Thunder–Lakers from Dončić's 1:48 and four
-// empty trips, before SGA's tie with 40 seconds left and what came of it. Live, as before.)
-function clutchPlays(feed, secs, over = false) {
-  const scored = feed.filter(p => p.scoring && p.team && p.home != null && p.away != null);
-  const end = Math.max(4, ...feed.map(p => p.periodNum || 0));
-  const late = p => (p.periodNum === 4 || p.periodNum === end) && secs(p.clock) <= 120;
-  const first = scored.findIndex(late);
-  if (first < 0) return [];
-  const gap = p => Math.abs(Number(p.home) - Number(p.away));
-  if (Math.min(...[scored[first - 1] || { home: 0, away: 0 }, ...scored.slice(first).filter(late)].map(gap)) > 3) return [];
-  const from = feed.indexOf(scored[first]);
-  let out = [];
-  feed.slice(from).forEach((p, k, rest) => {
-    if (!late(p) || !p.team || p.home == null || p.away == null) return;
-    if (p.scoring) return out.push(p);
-    // (A free-throw trip that scored nothing, its last shot missed: plays.mjs folded it.)
-    const empty = (MISS.test(p.text) && !/free throw/i.test(p.text)) || LOST.test(`${p.type} ${p.text}`) || Boolean(p.ft && !p.ft.made && p.ft.tries === p.ft.of);
-    if (!empty) return;
-    // (Who got the ball back: the next play's rebound, on the same clock.)
-    const reb = MISS.test(p.text) ? rest.slice(k + 1, k + 3).find(q => /rebound/i.test(`${q.type} ${q.text}`) && q.clock === p.clock) : null;
-    out.push({ ...p, empty: true, ...(reb ? { reb } : {}) });
-  });
-  const won = Math.sign(Number(scored.at(-1).home) - Number(scored.at(-1).away));
-  const level = over && won ? out.findLastIndex(p => p.scoring && p.periodNum === end && won * (Number(p.home) - Number(p.away)) <= 0) : -1;
-  if (level > 0) out = [...out.slice(0, level).filter(p => p.periodNum !== end), ...out.slice(level)];
-  return end === 4 ? out.slice(-14) : [...out.filter(p => p.periodNum === 4).slice(-7), ...out.filter(p => p.periodNum === end).slice(-7)];
-}
 // A count as dots: balls of 4, strikes and outs of 3.
 const dots = (n, of, cls) => el('span', { class: `lp-dots ${cls}` }, Array.from({ length: of }, (_, i) => el('i', { class: i < n ? 'on' : '' })));
 
