@@ -1016,7 +1016,7 @@ export function fieldNow(e) {
 // A channel's name in the reader's language, with its note.
 export function serviceIcon(svc) {
   const brand = svc === 'gamepass' ? 'dazn' : svc === 'cpbltv' ? 'hami' : svc;
-  const marks = { hami: 'Hami', leaguepass: 'NBA', netflix: 'N', videoland: '緯來', dazn: 'DA\nZN', youtube: '▶︎', appletv: 'tv' };
+  const marks = { hami: 'Hami', leaguepass: 'NBA', netflix: 'N', videoland: '緯來', dazn: 'DA\nZN', youtube: '', appletv: 'tv' };
   return el('span', { class: 'replay-icon service-mark ' + brand, 'aria-hidden': 'true', text: marks[brand] || '' });
 }
 export const tvName = b => `${ctx.locale === 'en' ? b.en : b.zh}${b.note ? `（${ctx.locale === 'en' ? b.note.en : b.note.zh}）` : ''}`;

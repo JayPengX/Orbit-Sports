@@ -3622,3 +3622,4 @@ html[data-app] .linescore { border-radius: var(--q-r-card, 22px); }
 .service-check { display: flex; color: var(--q-accent); }
 .service-check svg { width: 22px; height: 22px; }
 .set-broadcasters [aria-pressed="false"] .service-check { visibility: hidden; }
+.service-mark.youtube::before { content: ''; width: 12px; height: 14px; background: white; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }

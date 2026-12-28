@@ -4793,7 +4793,7 @@ function renderFollowing() {
     L({ zh: '設定', en: 'Settings' }),
     el('div', { class: 'q-rowcard' }, [
       el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: openFollowEditor }, [kitUI.tile(icon('list'), '#34c759'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: L({ zh: '聯賽與追蹤', en: 'Leagues and follows' }) }), el('small', { text: names || t('noLeaguesYet') })])]),
-      el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: () => openFollowEditor(true) }, [kitUI.tile(icon('tv'), '#5856d6'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: L({ zh: '轉播平台與語言', en: 'Broadcasters and audio' }) })]), el('span', { class: 'q-ritem-value', text: (p.audio || 'en') === 'en' ? t('tvAudioEn') : t('tvAudioZh') })])
+      el('button', { class: 'q-ritem chevron set-open', type: 'button', onclick: () => openFollowEditor(true) }, [kitUI.tile(icon('tv'), '#5856d6'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: L({ zh: '轉播平台與語言', en: 'TV and audio' }) })]), el('span', { class: 'q-ritem-value', text: (p.audio || 'en') === 'en' ? t('tvAudioEn') : t('tvAudioZh') })])
     ]),
     { cls: 'following-settings' }
   );
