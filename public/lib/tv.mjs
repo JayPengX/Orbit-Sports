@@ -237,7 +237,7 @@ export const tvKnown = e =>
   e.league === 'nfl' || // Netflix's games are independent of ELTA's timetable.
   e.league === 'mls' ||
   roundOff(e) ||
-  e.league === 'f1' || (e.league === 'nba' && Boolean(nbaSchedule()?.games.length || nbaSchedule()?.videoland.length || nbaSchedule()?.hami.length)) || eltaListed(eltaSchedule() || [], e);
+  e.league === 'f1' || (e.league === 'nba' && ['games', 'videoland', 'hami'].some(k => nbaSchedule()?.[k]?.length)) || eltaListed(eltaSchedule() || [], e);
 
 // Who a game's 球員視角 follows (`b`: its channel): ELTA's listing when it
 // names him, else its video of that view on ELTA.tv once up ("…(Joao Pedro

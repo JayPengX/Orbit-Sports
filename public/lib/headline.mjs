@@ -36,8 +36,8 @@ const RIVALS = [
   ['seriea', /^inter|internazionale/i, /juventus/i, '義大利國家德比', "Derby d'Italia"],
   ['bundesliga', /bayern/i, /dortmund/i, '德國國家德比', 'Der Klassiker'],
   ['ligue1', /paris saint|psg/i, /marseille/i, '法國國家德比', 'Le Classique'],
-  ['nba', /lakers/i, /celtics/i, '世紀宿敵', 'The oldest rivalry'],
-  ['mlb', /yankees/i, /red sox/i, '百年宿敵', 'The oldest rivalry'],
+  ['nba', /lakers/i, /celtics/i, '世紀宿敵', 'A rivalry for the ages'],
+  ['mlb', /yankees/i, /red sox/i, '百年宿敵', 'A rivalry for the ages'],
   ['mlb', /dodgers/i, /giants/i, '百年宿敵', 'Old rivals'],
   ['cpbl', /brothers|兄弟/i, /lions|統一/i, '象獅大戰', 'Old rivals']
 ];
@@ -126,29 +126,47 @@ export function headline(events, { tables = {}, onTv = null, min = HEADLINE_MIN 
   );
 }
 
-// Why, in words, for the sides in the order the card has them: the rivalry or the occasion, then their
-// places (西班牙國家德比 · 第 1 名對第 2 名). (A final's or a play-off's round and a race's session are on the card already.)
+// (Kept with the words before it: on a narrow phone a line never starts with the dot.)
+const DOT = '\u00a0· ';
+// Why, as a broadcaster would bill it: the occasion, then what's in it (西班牙國家德比 · 榜首大戰;
+// 西區四強卡位戰 · 第 4 名挑戰第 2 名): Jay 12-28, "make the reason more fancier". Only what the
+// table and the fixture say, never a boast that may not hold.
 export function headlineWords({ event: e, why }, sides, { tables = {}, lang = 'zh' } = {}) {
   const en = lang === 'en';
+  const W = (zh, eng) => (en ? eng : zh);
   const has = k => why.includes(k);
   if (has('race')) return '';
-  const said = [];
-  if ((has('final') || has('big')) && !stageTag(e, lang)) said.push(has('final') ? (en ? 'The final' : '冠軍戰') : en ? 'Play-offs' : '季後賽');
-  if (has('rivals')) said.push(rivalryOf(e)[en ? 'en' : 'zh']);
-  if (has('stakes')) said.push(en ? 'Places still to play for' : '季末搶名次');
-  if (has('top')) said.push(placesOf(e, sides, tables, en));
-  if (has('clubs') && !said.length) said.push(en ? 'Two of the biggest clubs' : '豪門對決');
-  if (has('slot') && !said.length && !has('final') && !has('big')) said.push(en ? 'On US national TV' : '全美轉播');
-  return said.join(' · ');
+  const [bill, places] = has('top') ? placesOf(e, sides, tables, en) : ['', ''];
+  // (Its round is on the card's foot, a series' score after this line.)
+  if (has('final')) return W('爭冠之戰', 'The title on the line');
+  if (has('big')) return W('晉級之戰', 'A place in the next round at stake');
+  if (has('rivals')) return [rivalryOf(e)[en ? 'en' : 'zh'], places].filter(Boolean).join(DOT);
+  if (has('stakes')) return [W('季末卡位戰', 'The final push'), places || W('每一場都算數', 'every point counts')].join(DOT);
+  if (places) return [bill, places].join(DOT);
+  if (has('clubs')) return W(`豪門對決${DOT}重量級戲碼`, 'Heavyweights collide');
+  if (has('slot')) return W(`黃金強檔${DOT}全美轉播`, `Prime billing${DOT}live across the US`);
+  // One of the top four against a side below it has something to lose; two lower down, points to win.
+  const rows = sides.map(s => tables[e.league]?.[s.id]);
+  if (!rows.every(Boolean)) return '';
+  const high = rows.some(r => r.pos <= 4);
+  return [high ? W('爆冷警報', 'Upset watch') : W('積分爭奪戰', 'Points on the line'), placesOf(e, sides, tables, en)[1]].join(DOT);
 }
-// 西區第 4 名對第 2 名; one table for the whole league: 第 2 名對第 4 名.
+// The two sides' places as a contest: [what it's billed as, the places]. The lower side takes on the higher.
 function placesOf(e, sides, tables, en) {
-  const [a, b] = sides.map(s => tables[e.league][s.id]);
-  const lang = en ? 'en' : 'zh';
-  const tablesN = new Set(Object.values(tables[e.league]).map(r => r.group)).size;
-  const group = r => (tablesN < 2 || !r.group ? '' : shortGroup(groupName(r.group, lang)).replace(/^國家美式足球聯會$/, '國聯').replace(/^美式足球聯會$/, '美聯'));
+  const table = tables[e.league];
+  const [hi, lo] = sides.map(s => table[s.id]).sort((a, b) => a.pos - b.pos);
+  const split = new Set(Object.values(table).map(r => r.group)).size > 1;
+  const group = r => (!split || !r.group ? '' : shortGroup(groupName(r.group, en ? 'en' : 'zh')).replace(/^國家美式足球聯會$/, '國聯').replace(/^美式足球聯會$/, '美聯'));
   const nth = n => (en ? `${n}${['th', 'st', 'nd', 'rd'][n % 10 < 4 && Math.floor(n / 10) !== 1 ? n % 10 : 0]}` : `第 ${n} 名`);
-  if (!en) return a.group === b.group ? `${group(a)}${nth(a.pos)}對${nth(b.pos)}` : `${group(a)}${nth(a.pos)}對${group(b)}${nth(b.pos)}`;
-  if (a.group === b.group) return `${nth(a.pos)} v ${nth(b.pos)}${group(a) ? ` in the ${group(a)}` : ''}`;
-  return `${group(a)} ${nth(a.pos)} v ${group(b)} ${nth(b.pos)}`;
+  const four = lo.pos <= 4;
+  if (hi.group !== lo.group && split) {
+    const lead = hi.pos === 1 && lo.pos === 1;
+    if (en) return [lead ? 'Leaders collide' : four ? 'Clash of the powers' : 'Big-time showdown', `${group(hi)} ${nth(hi.pos)} v ${group(lo)} ${nth(lo.pos)}`];
+    return [lead ? '龍頭對決' : four ? '強權對決' : '強強對決', `${group(hi)}${nth(hi.pos)}對上${group(lo)}${nth(lo.pos)}`];
+  }
+  const g = group(hi);
+  if (hi.pos === 1 && lo.pos === 2) return en ? ['Battle for the top', `1st v 2nd${g ? ` in the ${g}` : ''}`] : [`${g}榜首大戰`, '第 1 名對上第 2 名'];
+  const bill = en ? (four ? `${g ? `${g} ` : ''}top-four clash` : `${g ? `${g} ` : ''}showdown`) : `${g}${four ? '四強卡位戰' : '強強對決'}`;
+  const top = hi.pos === 1 ? (en ? 'the leaders' : '榜首') : nth(hi.pos);
+  return [bill[0].toUpperCase() + bill.slice(1), en ? `${nth(lo.pos)} takes on ${top}` : `${nth(lo.pos)}挑戰${top}`];
 }
