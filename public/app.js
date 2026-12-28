@@ -4424,6 +4424,10 @@ function openLeague(k, view = null) {
 function pickLeague(k, view = null) {
   const sc = state.scores;
   if (sc.league === k) return;
+  // Another league from below the top: its page at its top, as another day's (the rail sticks
+  // under the status bar, so the chip tapped stayed under the finger at the long page's scroll,
+  // and the league's shorter page sat above a screen of nothing; Jay 12-28).
+  toPageTop();
   // (`asked`: chosen on purpose, out of season or not: never moved on to a league that's on.)
   state.scores = { ...sc, sport: LEAGUES[k].sport, league: k, asked: k, season: null, date: sc.chosen || null, picked: false, byDay: null, days: [], extra: 0, stage: 'all', touched: true, view: view || (hasStandings(k) || sc.view === 'bracket' ? sc.view : 'games') };
   loadScores();
