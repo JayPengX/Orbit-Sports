@@ -1959,8 +1959,6 @@ button.lp-person.tap:active { opacity: 0.6; }
    the top, level with the first side, 觀看 at the column's foot (room kept
    for it under them); the scorer's face in the logos' column. */
 .live-line.base.goal { gap: 4px; }
-/* Apple TV's tile for a replay there (MLS): its mark on black, as the app's icon. */
-.replay-icon.apple { display: grid; place-items: center; background: #000; color: #fff; font: 700 15px/1 -apple-system, system-ui, sans-serif; letter-spacing: -0.02em; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 /* No one named yet: an empty head, a player's face in outline (待定). */
 .logo.empty-face { --q-face-blank: color-mix(in srgb, var(--q-muted) 55%, transparent); display: inline-block; flex: none; background: radial-gradient(circle at 50% 40%, var(--q-face-blank) 0 17%, transparent 18%), radial-gradient(ellipse 36% 26% at 50% 96%, var(--q-face-blank) 0 98%, transparent 100%), var(--q-sunken); }
 /* ---- F1 數據, live: the head's race control, the compare, the stop window, the weather ---- */
@@ -3606,20 +3604,10 @@ html[data-app] .live-panel { background: var(--q-surface); border-radius: var(--
 html[data-app] .linescore { border-radius: var(--q-r-card, 22px); }
 
 /* Taiwan broadcaster marks, shared by Settings and the game's watch links. */
+img.service-mark { background: none; object-fit: contain; }
 .q-cell-icon > .service-mark { width: 100%; height: 100%; border-radius: inherit; }
-.service-mark:not(.elta) { display: grid; place-items: center; background: #090909; color: white; font: 800 16px/1 system-ui, sans-serif; }
-.service-mark.netflix { color: #e50914; font: 1000 24px/1 sans-serif; }
-.service-mark.dazn { white-space: pre; font: 1000 12px/.86 sans-serif; outline: 1.5px solid white; outline-offset: -5px; }
-.service-mark.videoland { background: #19499d; font-size: 12px; font-style: italic; }
-.service-mark.youtube { background: #e00; font-size: 14px; }
-.service-mark.appletv { letter-spacing: -1px; }
 .set-broadcasters { scroll-margin-top: 76px; }
-.service-mark.appletv { display: flex; align-items: center; justify-content: center; }
-.service-mark.appletv::before { content: ''; width: 12px; height: 15px; background: white; clip-path: polygon(48% 22%, 55% 8%, 76% 0, 70% 15%, 50% 25%, 76% 22%, 98% 33%, 82% 45%, 82% 59%, 100% 70%, 77% 99%, 51% 93%, 28% 99%, 7% 77%, 0 49%, 10% 30%, 27% 22%); }
-.service-mark.hami { background: #00855b; color: white; font: italic 800 10px/1 system-ui, sans-serif; }
-.service-mark.leaguepass { background: linear-gradient(105deg, #17408b 50%, #c9082a 50%); font-size: 12px; }
 .set-broadcasters .q-cell { text-align: start; }
 .service-check { display: flex; color: var(--q-accent); }
 .service-check svg { width: 22px; height: 22px; }
 .set-broadcasters [aria-pressed="false"] .service-check { visibility: hidden; }
-.service-mark.youtube::before { content: ''; width: 12px; height: 14px; background: white; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }

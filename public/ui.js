@@ -1016,8 +1016,10 @@ export function fieldNow(e) {
 // A channel's name in the reader's language, with its note.
 export function serviceIcon(svc) {
   const brand = svc === 'gamepass' ? 'dazn' : svc === 'cpbltv' ? 'hami' : svc;
-  const marks = { hami: 'Hami', leaguepass: 'NBA', netflix: 'N', videoland: '緯來', dazn: 'DA\nZN', youtube: '', appletv: 'tv' };
-  return el('span', { class: 'replay-icon service-mark ' + brand, 'aria-hidden': 'true', text: marks[brand] || '' });
+  const cls = 'replay-icon service-mark';
+  if (brand === 'elta') return el('span', { class: cls, 'aria-hidden': 'true' });
+  const src = new URL(`./img/broadcasters/${brand}.jpg`, import.meta.url).href;
+  return el('img', { class: cls, src, alt: '', onerror: ev => ev.currentTarget.replaceWith(kitUI.tile(kitUI.icons.tv, 'var(--accent)')) });
 }
 export const tvName = b => `${ctx.locale === 'en' ? b.en : b.zh}${b.note ? `（${ctx.locale === 'en' ? b.note.en : b.note.zh}）` : ''}`;
 // A row's 📺 line: the channels a game is on, when a schedule says (not a guess from the league).

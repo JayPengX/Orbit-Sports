@@ -3359,7 +3359,7 @@ function replayRows(e, r, logo = eltaLogo()) {
 // Apple TV's row: the game's own page (`apple.game`), else the channel's.
 const replayLinkRow = (apple, en) =>
   el('div', { class: 'replay-group' }, [
-    watchLink(apple, { class: 'replay-link' }, [el('span', { class: 'replay-icon apple', 'aria-hidden': 'true', text: '\uF8FFtv' }), el('span', { class: 'yt-text' }, [el('strong', { text: en ? 'Full game replay' : '全場重播' }), el('small', { class: 'one-line', text: apple.game ? (en ? 'Apple TV · MLS Season Pass' : 'Apple TV・MLS Season Pass') : en ? "On Apple TV's MLS channel" : '在 Apple TV 的 MLS 頻道' })]), el('span', { class: 'replay-go', text: en ? 'Watch' : '觀看' })])
+    watchLink(apple, { class: 'replay-link' }, [serviceIcon('appletv'), el('span', { class: 'yt-text' }, [el('strong', { text: en ? 'Full game replay' : '全場重播' }), el('small', { class: 'one-line', text: apple.game ? (en ? 'Apple TV · MLS Season Pass' : 'Apple TV・MLS Season Pass') : en ? "On Apple TV's MLS channel" : '在 Apple TV 的 MLS 頻道' })]), el('span', { class: 'replay-go', text: en ? 'Watch' : '觀看' })])
   ]);
 function replayLink(e) {
   if (e?.status?.state !== 'post' || e.status.void) return null;
