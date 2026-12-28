@@ -3605,6 +3605,9 @@ html[data-app] .linescore { border-radius: var(--q-r-card, 22px); }
 
 /* Taiwan broadcaster marks, shared by Settings and the game's watch links. */
 img.service-mark { background: none; object-fit: contain; }
+/* A mark drawn small in its artwork, enlarged in the same tile: scaled, then clipped back to the
+   tile's own square and corners (ui.js MARK_ZOOM). */
+img.service-mark.mark-zoom { transform: scale(var(--z, 1)); clip-path: inset(calc((1 - 1 / var(--z, 1)) * 50%) round calc(25% / var(--z, 1))); }
 .q-cell-icon > .service-mark { width: 100%; height: 100%; border-radius: inherit; }
 .set-broadcasters { scroll-margin-top: 76px; }
 .set-broadcasters .q-cell { text-align: start; }

@@ -37,14 +37,15 @@ await Promise.all(Object.entries(apps).map(async ([brand, id]) => {
   let bytes;
   try {
     const app = records.find(a => a.trackId === id) || (await lookup([id])).find(a => a.trackId === id);
-    bytes = await readImage(app.artworkUrl100);
+    // (At 256 px: a phone draws a 40 px tile at three times, and an enlarged mark, ui.js MARK_ZOOM, with it.)
+    bytes = await readImage(app.artworkUrl100.replace(/\/\d+x\d+bb\.(jpg|png)$/, '/256x256bb.jpg'));
     console.log('Broadcaster artwork:', brand, app.trackName, bytes.length);
   } catch {
     // The public listing also publishes its icon if the lookup is rate limited.
     try {
       const html = await (await get('https://apps.apple.com/tw/app/id' + id)).text();
       const icon = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i)?.[1];
-      bytes = await readImage(icon.replace(/\d+x\d+[^/]*\.jpg$/, '100x100bb.jpg'));
+      bytes = await readImage(icon.replace(/\d+x\d+[^/]*\.jpg$/, '256x256bb.jpg'));
       console.log('Broadcaster artwork from listing:', brand, bytes.length);
     } catch {
       try {
