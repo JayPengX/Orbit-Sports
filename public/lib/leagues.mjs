@@ -1,5 +1,5 @@
 // Every league Orbit Sports covers: the shared catalogue's (catalog.mjs,
-// the kit's) that are on ELTA.tv or Apple TV in Taiwan (lib/broadcast.mjs),
+// the kit's) with Taiwan coverage information (lib/broadcast.mjs),
 // with its sport, where its data comes from and its catalogue key (`bet`).
 //
 //   espn    ESPN's site API path (scoreboards, match summaries, teams,

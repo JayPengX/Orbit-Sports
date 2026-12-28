@@ -469,7 +469,7 @@ function chosenGames() {
   const w = watched();
   if (!w.length) return new Set();
   const slots = [...state.days.values()];
-  const key = `${w.join()}|${tvGen}|${tvReady()}|${slots.map(x => `${x.at}:${x.events?.length}`).join()}|${[...brackets.values()].map(b => b.at).join()}|${Object.keys(state.home.tables || {}).join()}`;
+  const key = `${state.prefs.services.join()}|${w.join()}|${tvGen}|${tvReady()}|${slots.map(x => `${x.at}:${x.events?.length}`).join()}|${[...brackets.values()].map(b => b.at).join()}|${Object.keys(state.home.tables || {}).join()}`;
   if (chosenMemo.key === key) return chosenMemo.set;
   // The days read, and the playoff games of any map read: a series' games
   // are marked on days not visited yet (all of a playoff day's games are in it).
@@ -1379,7 +1379,7 @@ function noteDay(date) {
   if (date !== today() || !tvReady()) return;
   const slot = state.days.get(date);
   const all = dayAll(slot).filter(e => e.kind === 'match' && !e.other && !e.status?.void);
-  const key = `${date}|${slot?.at}|${all.length}|${tvGen}`;
+  const key = `${state.prefs.services.join()}|${date}|${slot?.at}|${all.length}|${tvGen}`;
   if (!all.length || key === notedDay) return;
   notedDay = key;
   const leagues = [...new Set(all.map(e => e.league))];
@@ -1896,7 +1896,7 @@ function isPickEvent(e) {
   // (Today and on, as the plan has them: one still to come or on, not over or called off.)
   if (ownGame(e) && !practice(e) && (isFollowedGame(e) || onTv(e)) && (d < today() || (e.status?.state !== 'post' && !e.status?.void))) return true;
   if (!slot?.events?.length) return false;
-  const memo = `${d}|${slot.at}|${slot.events.length}|${state.prefs.fill ? `f${slot.others?.length || 0}` : ''}|${Object.values(state.home.tables).filter(x => Object.keys(x).length).length}`;
+  const memo = `${state.prefs.services.join()}|${d}|${slot.at}|${slot.events.length}|${state.prefs.fill ? `f${slot.others?.length || 0}` : ''}|${Object.values(state.home.tables).filter(x => Object.keys(x).length).length}`;
   if (!pickMemo.has(memo)) {
     const own = new Set([...followedLeagues(), ...state.prefs.follows.map(f => f.league)]);
     const mine = filtered(slot.events.filter(x => !practice(x) && (own.has(x.league) || isFollowedGame(x)) && (isFollowedGame(x) || onTv(x))));
@@ -4659,6 +4659,7 @@ const soonOf = e => {
 function whereTv(e) {
   const b = channelsOf(e)[0];
   if (b) return el('span', { class: 'tf-tv' }, [document.createTextNode(b.short[locale === 'en' ? 'en' : 'zh']), b.guess ? guessTag() : b.audio ? el('span', { class: 'au-tag', text: audioName(b) }) : null]);
+  if (tvOf(e).some(x => x.exact)) return el('span', { class: 'tf-tv none', text: L({ zh: '其他平台', en: 'Other services' }) });
   return el('span', { class: 'tf-tv none', text: tvKnown(e) ? L({ zh: '沒有轉播', en: 'Not on TV' }) : L({ zh: '轉播待公布', en: 'TV to come' }) });
 }
 

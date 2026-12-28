@@ -20,6 +20,7 @@ test('only Netflix NFL games qualify for Taiwan recommendations', async () => {
   const options = { watched: ['nfl'], onTv, tvKnown };
   assert.deepEqual([...leagueChoices([game, other], options)], ['nfl:1']);
   assert.equal(leagueChoices([other], options).size, 0);
+  assert.equal(leagueChoices([{ ...other, status: { state: 'in' } }], { ...options, kept: { get: () => 'nfl:2' } }).size, 0);
   const later = { ...game, start: '2027-01-10T01:00Z' };
   assert.equal(onTv(later), false);
   assert.equal(onTv({ ...later, tv: 'Local · Netflix' }), true);

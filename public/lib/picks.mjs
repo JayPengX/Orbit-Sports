@@ -318,7 +318,7 @@ export function leagueChoices(events, { watched = [], onTv = () => true, tvKnown
   const choose = slot => {
     const begun = slot.some(e => e.status?.state && e.status.state !== 'pre');
     if (begun && kept) {
-      const had = slot.map(e => kept.get(keyOf(e))).find(k => k && slot.some(e => keyOf(e) === k));
+      const had = slot.map(e => kept.get(keyOf(e))).find(k => k && slot.some(e => keyOf(e) === k && (onTv(e) || !tvKnown(e))));
       if (had) return void out.add(had);
     }
     let pool = slot.filter(onTv);
