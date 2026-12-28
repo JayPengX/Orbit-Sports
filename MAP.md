@@ -14,8 +14,8 @@ Where to watch: `lib/broadcast.mjs`; leagues from `kit/catalog.mjs` via
 - **Baseball:** MLB; CPBL (ELTA's selected games).
 - **Basketball:** NBA (ELTA's selected games); TPBL (every game live on its YouTube; its own site through the proxy, `asia-baseball.js tpbl`).
 - **Soccer:** Premier League, LaLiga, Serie A, Bundesliga, Ligue 1,
-  Scotland, FA Cup, the three UEFA cups, Nations League (ELTA; LaLiga no
-  TV here); MLS (Apple TV, every game).
+  Scotland, FA Cup, the three UEFA cups, Nations League (ELTA; LaLiga on
+  DAZN, every game, 2026-27); MLS (Apple TV, every game).
 - **Football:** the NFL.
 - **Racing:** F1 (every session).
 
@@ -98,7 +98,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 - **F1 live board** (the proxy's `f1-live.orbit`): 排名 · 過程 (`lib/f1story.mjs raceStory`) · 賽道 (`lib/carpace.mjs`) · 輪胎 · 圈速 · 積分; race control in Chinese (`lib/racecontrol.mjs`); the flag now (`flagNow`, `flagBanner`).
 - **Tables, playoffs, tiebreaks:** `lib/title.mjs` (`liveTable`, the title line's margins), `playoffs.mjs`, `bracket.mjs`, `nbacup.mjs`, `tiebreak.mjs`.
 - **Where to watch** (`lib/tv.mjs`): ELTA's own schedule, NBA.com's Taiwan lists for ELTA, Hami Video and Videoland (`public/nba-elta.json`, every 6 h by the deploy), Apple TV per MLS game; the kit's `eltaGuess` past the list. Replays and highlights from R2's `watch.json`.
-- First launch offers optional broadcaster selection with ELTA, Netflix and YouTube suggested. Settings → TV and audio filters Taiwan picks, TV rows and watch buttons. Game pages retain all services. Netflix covers selected NFL games. NBA League Pass, Hami CPBLTV and DAZN NFL Game Pass are separate selections. Hami TV Sports follows NBA.com for the NBA, CHT’s four home clubs for 2026 CPBL and confirmed ELTA Sports 1–4 and MAX 1–4 channels for other leagues. CPBL streaming follows the home club and season.
+- First launch offers optional broadcaster selection with ELTA, Netflix and YouTube suggested. Settings → TV and audio filters Taiwan picks, TV rows and watch buttons. Game pages retain all services. Netflix covers selected NFL games. NBA League Pass, Hami CPBLTV and DAZN NFL Game Pass are separate selections. Hami TV Sports follows NBA.com for the NBA, CHT’s four home clubs for 2026 CPBL and confirmed ELTA Sports 1–4 and MAX 1–4 channels for other leagues, never the Premier League's or the Champions League's (no rights there, `HAMI_OFF`). LaLiga is DAZN's, every game. CPBL streaming follows the home club and season.
 - **Picks** (`lib/picks.mjs`): followed leagues and teams, quality, closeness, stakes from the table in a season's last eighth (`raceOf`), fame, `STARS`, live now; learnt by the kit's `feedback.mjs` (`fb:match` on the Pass).
 - **Data:** ESPN through the kit's `proxyJson` (`lib/espn.mjs`; the scoreboard parser is the kit's `sports-espn.mjs`); seasons and game days from R2 packs; finished games kept in R2 on first read; MLB, CPBL, F1, Jolpica, formula1.com, Polymarket through the proxy; football's seasons from Core's file (some read by the phone first, Orbit-Core `MAP.md` §5.1).
 - **Refresh** at the owner's speeds (lists 5 s, an open game 3 s, F1 4–15 s, today whole every 2 minutes), patched in place (`put`, `morph`; drawn pictures kept, `lib/pictures.mjs`).

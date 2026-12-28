@@ -21,7 +21,7 @@ test("Taiwan broadcasters for the supported leagues", () => {
   for (const [k, list] of Object.entries(BROADCAST)) for (const b of list) assert.ok(['elta', 'appletv', 'youtube', 'netflix', 'gamepass', 'videoland', 'dazn'].includes(b.svc), `${k} ${b.svc}`);
   assert.deepEqual(BROADCAST.mls.map(b => b.svc), ['appletv']);
   assert.deepEqual(BROADCAST.tpbl.map(b => b.svc), ['youtube', 'elta', 'videoland']);
-  assert.deepEqual(BROADCAST.laliga, []);
+  assert.deepEqual(BROADCAST.laliga.map(b => [b.svc, b.exact]), [['dazn', true]]);
   assert.deepEqual(BROADCAST.nfl.map(b => b.svc), ['netflix', 'gamepass']);
   for (const key of ['npb', 'kbo', 'wnba', 'euroleague', 'nhl', 'jleague', 'kleague', 'formulae', 'worldcup', 'atp', 'motogp', 'badminton']) assert.equal(LEAGUES[key], undefined, key);
   assert.deepEqual(Object.keys(SPORTS).sort(), ['baseball', 'basketball', 'football', 'racing', 'soccer']);

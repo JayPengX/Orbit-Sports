@@ -619,7 +619,7 @@ test('Hami matches the NBA Taiwan feed by team and tipoff, independently of Leag
 
 test('Hami links confirmed shared channels, excludes guesses, and separates CPBLTV', async () => {
   const { streamingFor } = await import('../public/lib/broadcast.mjs');
-  const streams = (ch, guess = false) => streamingFor({ league: 'epl' }, [{ ...eltaChannel(ch), exact: true, guess }]);
+  const streams = (ch, guess = false) => streamingFor({ league: 'seriea' }, [{ ...eltaChannel(ch), exact: true, guess }]);
   assert.match(streams(101)[0].url, /1744.do$/);
   assert.match(streams(543)[0].url, /1856.do$/);
   assert.deepEqual(streams(544), []);

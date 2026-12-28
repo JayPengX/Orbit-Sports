@@ -1,12 +1,30 @@
-// Jay 12-03: LaLiga's games over sat on 轉播, nobody here carries it: known, not on TV.
+// Jay 12-03: LaLiga's games over sat on 轉播 though no service of the person's carried it: known, not on TV.
+// Jay 12-28: LaLiga streams on DAZN in Taiwan (every game of 2026-27) and the app didn't say so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tvKnown, onTv } from '../public/lib/tv.mjs';
+import { tvKnown, onTv, tvOf, watchOf, servicePref, servicesOf } from '../public/lib/tv.mjs';
 
-test("a league nobody here carries is known not on TV (never on 轉播 just in case)", () => {
-  const e = { league: 'laliga', id: '1', kind: 'match', start: '2026-12-05T20:00:00Z', status: { state: 'post' }, home: { name: 'Barcelona' }, away: { name: 'Girona' } };
-  assert.equal(tvKnown(e), true);
-  assert.equal(onTv(e), false);
+const liga = { league: 'laliga', id: '1', kind: 'match', start: '2026-12-05T20:00:00Z', status: { state: 'post' }, home: { name: 'Barcelona' }, away: { name: 'Girona' } };
+
+test('LaLiga is on DAZN: listed on its page always, on TV for someone with DAZN', t => {
+  t.after(() => servicePref(() => servicesOf()));
+  // The game's page lists every Taiwan option, whatever the person has.
+  assert.deepEqual(tvOf(liga).map(b => b.svc), ['dazn']);
+  // Without DAZN among their services: known, not on (never on 轉播 just in case).
+  assert.equal(tvKnown(liga), true);
+  assert.equal(onTv(liga), false);
+  servicePref(() => servicesOf(['dazn']));
+  assert.equal(tvKnown(liga), true);
+  assert.equal(onTv(liga), true);
+  assert.equal(watchOf(liga).svc, 'dazn');
+});
+
+test("Hami's ELTA channels never carry the Premier League or the Champions League (no rights)", async t => {
+  const { streamingFor } = await import('../public/lib/broadcast.mjs');
+  const ch = { svc: 'elta', exact: true, ch: 101, short: { zh: '愛爾達1台', en: 'ELTA 1' } };
+  assert.deepEqual(streamingFor({ league: 'epl' }, [ch], null), []);
+  assert.deepEqual(streamingFor({ league: 'ucl' }, [ch], null), []);
+  assert.deepEqual(streamingFor({ league: 'seriea' }, [ch], null).map(b => b.svc), ['hami']);
 });
 
 test('only Netflix NFL games qualify for Taiwan recommendations', async () => {

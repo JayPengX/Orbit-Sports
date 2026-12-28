@@ -17,6 +17,9 @@ export function nbaHamiGames(data) {
 const HAMI = { svc: 'hami', zh: 'Hami Video 電視運動館', en: 'Hami Video TV Sports', short: { zh: 'Hami', en: 'Hami' }, exact: true };
 // Hami's ELTA Sports 1–4 and MAX 1–4. Other MAX and MOD feeds aren't assumed.
 const HAMI_CHANNELS = new Map([[101, 1744], [105, 1743], [110, 1745], [115, 2055], [540, 1853], [541, 1854], [542, 1855], [543, 1856]]);
+// Leagues Hami has no rights to on those channels (ELTA's 2026-27 rights table: 英超 and 歐冠
+// 「Hami Video 無授權播出」, the game blacked out there while ELTA.tv and MOD show it).
+const HAMI_OFF = new Set(['epl', 'ucl']);
 const LEAGUE_PASS = { svc: 'leaguepass', zh: 'NBA League Pass', en: 'NBA League Pass', short: { zh: 'League Pass', en: 'League Pass' }, exact: true, url: 'https://www.nba.com/games' };
 const CPBL_TV = { svc: 'cpbltv', zh: 'Hami Video CPBLTV', en: 'Hami Video CPBLTV', short: { zh: 'CPBLTV', en: 'CPBLTV' }, exact: true, url: 'https://hamivideo.hinet.net/' };
 
@@ -29,7 +32,7 @@ export function streamingFor(e, list, nba) {
     return [...(game ? [hami] : []), LEAGUE_PASS];
   }
   const streams = [];
-  const channel = list.find(b => b.svc === 'elta' && b.exact && !b.guess && HAMI_CHANNELS.has(b.ch));
+  const channel = !HAMI_OFF.has(e.league) && list.find(b => b.svc === 'elta' && b.exact && !b.guess && HAMI_CHANNELS.has(b.ch));
   if (channel) streams.push({ ...HAMI, url: `https://hamivideo.hinet.net/channel/OTT_LIVE_000000${HAMI_CHANNELS.get(channel.ch)}.do`, via: channel.short, audio: channel.audio });
   if (e.league === 'cpbl') {
     // CHT's 2026 TV Sports home clubs, separate from CPBLTV's all-games plan.
