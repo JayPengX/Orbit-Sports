@@ -1,44 +1,63 @@
-// 賽事's 焦點賽事 (Jay 12-28): the same game for everyone, one that stands out, its reason said; else none.
+// 賽事's 焦點賽事 (Jay 12-28): "it's dominated by NBA", "a day full of NBA will still be out placed by a
+// TPBL game of first and second". Each game counted against its own league, by how much that's watched.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { headline, headlineWords } from '../public/lib/headline.mjs';
+import { headline, headlineWords, howOften, bigness } from '../public/lib/headline.mjs';
 
-const NOW = Date.parse('2026-12-28T00:30:00Z');
-const side = (id, name, score = '') => ({ id, name, en: name, short: name, score });
-const game = (id, away, home, state = 'pre', extra = {}) => ({ league: 'nba', id, kind: 'match', start: '2026-12-28T02:00Z', status: { state }, away, home, ...extra });
-const conf = (group, ids) => Object.fromEntries(ids.map((id, i) => [id, { pos: i + 1, n: 15, group, gp: 31 }]));
-const ids = p => Array.from({ length: 15 }, (_, i) => `${p}${i + 1}`);
-const tables = { nba: { ...conf('西區', ids('w')), ...conf('東區', ids('e')) } };
+const side = (id, name = id) => ({ id, name, en: name, short: name, score: '' });
+const game = (league, away, home, extra = {}) => ({ league, id: `${league}-${away.id}-${home.id}`, kind: 'match', start: '2026-12-28T02:00Z', status: { state: 'pre' }, away, home, ...extra });
+// A league's table: `n` sides, first to last, in `groups` groups taken in turn.
+const table = (p, n, groups = ['']) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${p}${i + 1}`, { pos: Math.floor(i / groups.length) + 1, n: n / groups.length, group: groups[i % groups.length], gp: 30, rate: 1 - i / n }]));
+const tables = { nba: table('n', 30, ['西區', '東區']), tpbl: table('t', 7), epl: table('e', 20), laliga: table('l', 20) };
+const at = (l, p) => (a, b, extra) => game(l, side(`${p}${a}`), side(`${p}${b}`), extra);
+const [nba, tpbl, epl] = [at('nba', 'n'), at('tpbl', 't'), at('epl', 'e')];
+const pick = list => headline(list, { tables });
 
-const top = game('top', side('w4', 'Grizzlies'), side('w2', 'Lakers'));
-const famous = game('famous', side('w5', 'Wolves'), side('w9', 'Warriors'));
-const plain = game('plain', side('e9', 'Nets'), side('e8', 'Knicks'), 'in');
-
-test('two sides near the top lead the day, and the card says so', () => {
-  const h = headline([plain, famous, top], { tables, now: NOW });
-  assert.equal(h.event.id, 'top');
-  assert.equal(headlineWords(h, [top.away, top.home], { tables }), '西區第 4 名對第 2 名');
-  assert.equal(headlineWords(h, [side('e1', 'A'), side('w2', 'B')], { tables }), '東區第 1 名對西區第 2 名');
+test("TPBL's first against second never beats a good NBA game, and alone doesn't make a day", () => {
+  assert.equal(pick([tpbl(1, 2), nba(3, 5), nba(20, 25)]).event.league, 'nba');
+  assert.ok(bigness(tpbl(1, 2), { tables }).score < bigness(nba(3, 5), { tables }).score);
+  assert.equal(pick([tpbl(1, 2), nba(20, 25)]), null, 'an ordinary NBA night beside it: no headline, never TPBL by default');
 });
 
-test('no game that stands out: no headline, one famous club or a game on now is not enough', () => {
-  assert.equal(headline([plain, famous], { tables, now: NOW }), null);
-  // A group of four's 2nd v 3rd, and places two games in: not the top of anything yet.
-  const four = Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { pos: i + 1, n: 4, gp: 9 }]));
-  assert.equal(headline([{ ...top, league: 'nationsleague', away: side('b', 'B'), home: side('c', 'C') }], { tables: { nationsleague: four }, now: NOW }), null);
-  const early = { nba: Object.fromEntries(Object.entries(tables.nba).map(([k, r]) => [k, { ...r, gp: 2 }])) };
-  assert.equal(headline([top], { tables: early, now: NOW }), null);
+test("the NBA's size doesn't win it the day: the same places are rarer in a smaller league's week", () => {
+  assert.ok(howOften(epl(1, 4), tables) > 3 * howOften(nba(2, 6), tables));
+  assert.equal(pick([nba(2, 6), nba(4, 7), nba(9, 10), epl(1, 4)]).event.league, 'epl');
+  assert.ok(howOften(nba(14, 16), tables) < 1, 'a middling NBA game: every day');
 });
 
-test('a game over gives way to one still to come that stands out, and leads when none is left', () => {
-  const over = game('over', side('w1', 'Spurs', '99'), side('e1', 'Celtics', '101'), 'post');
-  assert.equal(headline([over, top], { tables, now: NOW }).event.id, 'top');
-  assert.equal(headline([over, plain], { tables, now: NOW }).event.id, 'over');
+test('a rivalry and a final lead whatever the tables say; the card says which, and the places', () => {
+  const t = { ...tables, laliga: { 86: tables.laliga.l1, 83: tables.laliga.l2, ...tables.laliga } };
+  const clasico = game('laliga', side('83', 'Barcelona'), side('86', 'Real Madrid'));
+  const h = headline([nba(1, 3), clasico], { tables: t });
+  assert.equal(h.event, clasico);
+  assert.match(headlineWords(h, [clasico.away, clasico.home], { tables: t }), /^西班牙國家德比 · 第 2 名對第 1 名$/);
+  const final = nba(15, 18, { note: 'NBA Cup Championship' });
+  assert.equal(pick([nba(1, 3), final]).event, final);
 });
 
-test('a close last quarter stands out; a final outranks a meeting at the top', () => {
-  const tight = game('tight', side('e9', 'Nets', '98'), side('e8', 'Knicks', '96'), 'in', { status: { state: 'in', period: 4 } });
-  assert.equal(headline([tight, famous], { tables, now: NOW }).reason, 'tight');
-  const final = game('final', side('w7', 'A'), side('e7', 'B'), 'pre', { stage: { key: 'final' } });
-  assert.equal(headline([top, final], { tables, now: NOW }).event.id, 'final');
+test("Derby County's name is no derby", () => {
+  assert.deepEqual(bigness({ ...game('facup', side('a', 'Derby County'), side('b', 'Norwich City')), name: 'Derby County at Norwich City' }, {}).why, []);
+});
+
+test('places said by conference, as its table has them', () => {
+  const h = pick([nba(5, 1)]);
+  assert.equal(headlineWords(h, [h.event.away, h.event.home], { tables }), '西區第 3 名對第 1 名');
+  const x = pick([nba(2, 1)]);
+  assert.equal(headlineWords(x, [x.event.away, x.event.home], { tables }), '東區第 1 名對西區第 1 名');
+  assert.equal(headlineWords(x, [x.event.away, x.event.home], { tables, lang: 'en' }), '東區 1st v 西區 1st');
+});
+
+test('the day keeps its game while it is played; one over gives way only to another big one to come', () => {
+  const big = nba(1, 2, { status: { state: 'in', period: 4 }, home: { ...side('n2'), score: '60' }, away: { ...side('n1'), score: '99' } });
+  assert.equal(pick([big, nba(3, 5)]).event, big, 'a rout under way');
+  const over = { ...big, status: { state: 'post' } };
+  assert.equal(pick([over, nba(3, 5)]).event.id, 'nba-n3-n5');
+  assert.equal(pick([over, nba(20, 25)]).event, over);
+});
+
+test('no word on a side not known yet, a preseason game, or a table a few games old', () => {
+  assert.equal(bigness(nba(1, 2, { home: side('-1', 'TBD') }), { tables }).score, 0);
+  assert.equal(bigness(nba(1, 2, { stage: { key: 'pre' } }), { tables }).score, 0);
+  const early = { nba: Object.fromEntries(Object.entries(tables.nba).map(([k, r]) => [k, { ...r, gp: 1 }])) };
+  assert.equal(headline([nba(1, 2)], { tables: early }), null);
 });

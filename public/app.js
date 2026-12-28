@@ -1811,7 +1811,7 @@ function renderAll() {
     // reason said, still in its league's list below (Jay 12-22); none on a day no game stands out
     // (Jay 12-28). Its place held while a league's first table is read, so nothing under it moves, TABLE_HOLD_MS at most.
     const tables = state.home.tables;
-    const top = headline(games, { tables });
+    const top = headline(games, { tables, onTv });
     const best = top?.event;
     const waits = tabled.filter(k => tablesReading.has(k) && !tablesFailed.has(k) && !Object.keys(tables[k] || {}).length).map(k => tablesAt[k] + TABLE_HOLD_MS - Date.now());
     const held = Math.max(0, ...waits);

@@ -44,11 +44,11 @@ export const DURATION = { soccer: 115, baseball: 170, basketball: 145, racing: 1
 // push.js; the owner: results at once, 2026-10-22). A quick game is under
 // its usual length (a 2 h 20 baseball game, a blowout), so never that.
 export const SHORTEST = { soccer: 105, baseball: 110, basketball: 110 };
-const BIG_GAME = /final|semi|play-?off|postseason|wild ?card|series|championship|derby|決賽|季後/i;
+const BIG_GAME = /final|semi|play-?off|postseason|wild ?card|series|championship|derby(?! county)|決賽|季後/i;
 // A final, a play-off, a postseason or series game: worth staying up for.
 export const bigGame = e => ['post', 'final', 'playin'].includes(e?.stage?.key) || BIG_GAME.test(`${e?.note || ''} ${e?.name || ''}`);
 // The final itself (a cup's, a league's championship series), not a semi or a conference's.
-const FINAL = /(^|[^-\w])finals?\b|決賽|冠軍戰|總冠軍|world series|台灣大賽/i;
+const FINAL = /(^|[^-\w])finals?\b|決賽|冠軍戰|總冠軍|world series|cup championship|台灣大賽/i;
 const NOT_FINAL = /semi|quarter|conf|準決賽|分區|[四八]強/i;
 export const finalGame = e => {
   const text = `${e?.note || ''} ${e?.name || ''}`;
@@ -74,12 +74,19 @@ export function tableStarted(g) {
 
 // The tables a set of standings groups gives (each group ranked on its own; none before a game's played).
 // `gp`: the games a side has played (how much its place says).
+// `rate`: its results so far, 0 to 1 (points won of those played for in football, else games won), so sides of two groups compare.
 // `league`: with it, each side's stake in a season's last games (raceOf).
+const rateOf = (st = {}) => {
+  const [w, l, d] = [st.W, st.L, st.D ?? st.T].map(x => Number(x) || 0);
+  const gp = w + l + d;
+  if (!gp) return null;
+  return Number.isFinite(parseFloat(st.P)) && st.D != null ? (3 * w + d) / (3 * gp) : (w + d / 2) / gp;
+};
 export function tableIndex(groups, league = null) {
   const out = {};
   for (const g of (groups || []).filter(tableStarted)) {
     const race = league ? raceOf(g, league) : null;
-    g.rows.forEach((r, i) => r.id && (out[r.id] = { pos: i + 1, n: g.rows.length, group: g.name, gp: Number(r.stats?.GP) || null, ...race?.[r.id] }));
+    g.rows.forEach((r, i) => r.id && (out[r.id] = { pos: i + 1, n: g.rows.length, group: g.name, gp: Number(r.stats?.GP) || null, rate: rateOf(r.stats), ...race?.[r.id] }));
   }
   return out;
 }
