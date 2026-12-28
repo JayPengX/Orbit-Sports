@@ -90,3 +90,53 @@ test('a franchise that moved is two teams, each by its own name, its own badge o
   assert.equal(lopez.seasons.at(-1).team.logo, 'https://a.espncdn.com/i/teamlogos/nba/500/bkn.png');
 });
 
+
+test("a footballer's honours from his Wikipedia article: what his clubs and senior side won, each competition once with its clubs, never an individual award, a runner-up or a youth side", async () => {
+  const { parseWikiHonours } = await import('../public/lib/career.mjs');
+  const wiki = [
+    '==Honours==',
+    "'''Example Salzburg'''",
+    '* [[Austrian Football Bundesliga|Austrian Bundesliga]]: [[2018–19 Austrian Football Bundesliga|2018–19]], [[2019–20 Austrian Football Bundesliga|2019–20]]<ref name="x" />',
+    "'''Example City'''",
+    '* [[Premier League]]: [[2022–23 Premier League|2022–23]]<ref>{{cite web |url=https://example.com |title=a: b}}</ref>',
+    '* [[FA Cup]]: [[2022–23 FA Cup|2022–23]]; runner-up: [[2023–24 FA Cup|2023–24]]',
+    '* [[FA Community Shield]]: [[2024 FA Community Shield|2024]]',
+    '* [[UEFA Champions League]]: [[2022–23 UEFA Champions League|2022–23]]',
+    '* [[EFL Cup]] runner-up: 2024–25',
+    "'''Example Town'''",
+    '* [[Premier League]]: 2015–16',
+    "'''Exampleland U21'''",
+    '* [[UEFA European Under-21 Championship]]: 2019',
+    "'''Individual'''",
+    "* [[Ballon d'Or]] runner-up: 2023",
+    '* [[European Golden Shoe]]: 2022–23'
+  ].join('\n');
+  const h = parseWikiHonours(wiki);
+  assert.deepEqual(
+    h.map(w => [w.name, w.count, w.seasons, w.teams]),
+    [
+      ['Austrian Bundesliga', '2x', ['2019/2020', '2018/2019'], ['Example Salzburg']],
+      ['Premier League', '2x', ['2022/2023', '2015/2016'], ['Example City', 'Example Town']],
+      ['FA Cup', '', ['2022/2023'], ['Example City']],
+      ['Community Shield', '', ['2024'], ['Example City']],
+      ['Champions League', '', ['2022/2023'], ['Example City']]
+    ]
+  );
+  // (Nothing of his to show: none.)
+  assert.deepEqual(parseWikiHonours("==Honours==\n'''Individual'''\n* Player of the Month: May 2024"), []);
+});
+
+test("an NBA career's teams in NBA.com's primary marks, never ESPN's old ones (the Celtics' shamrock); a name since left keeps its own", async () => {
+  const { parseEspnCareer } = await import('../public/lib/career.mjs');
+  const row = (year, teamId, teamSlug) => ({ season: { year, displayName: `${year - 1}-${String(year).slice(2)}` }, teamId, teamSlug, stats: ['70'] });
+  const c = parseEspnCareer(
+    {
+      teams: { 'boston-celtics': { id: '2', abbreviation: 'BOS', displayName: 'Boston Celtics', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/bos.png' }, 'seattle-supersonics': { id: '25', abbreviation: 'SEA', displayName: 'Seattle SuperSonics', logo: 'https://a.espncdn.com/guid/abc/logos/default.png' } },
+      categories: [{ labels: ['GP'], statistics: [row(2008, '25', 'seattle-supersonics'), row(2017, '2', 'boston-celtics')] }]
+    },
+    'basketball',
+    'nba'
+  );
+  assert.match(c.teams[0].team.logo, /^https:\/\/cdn\.nba\.com\/logos\/nba\/1610612738\/primary\//);
+  assert.doesNotMatch(c.teams[1].team.logo, /cdn\.nba\.com/);
+});

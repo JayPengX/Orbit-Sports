@@ -57,6 +57,9 @@ export function parseEspnCareer(data, sport, key = '') {
   // (/guid/…/default.png): the old badge, else today's trimmed one.)
   const padded = url => /\/guid\/[^/]+\/logos\//.test(url || '');
   const logoOf = (t, id, name) => {
+    // (A team of the NBA today in NBA.com's primary mark, as the scoreboards: ESPN's Celtics file is the old shamrock, Jay 12-28.)
+    const current = key === 'nba' && kitLogos.NBA_ID[name] ? kitLogos.teamLogo('nba', name) : '';
+    if (current) return current;
     const url = t.logo || t.logos?.[0]?.href || '';
     if (!padded(url)) return url;
     return kitLogos.formerLogo(key, name) || Object.values(data.teams || {}).find(o => String(o?.id) === id && o.logo && !padded(o.logo))?.logo || url;
@@ -155,6 +158,112 @@ export function parseEspnSoccerCareer(log, teams, now = new Date()) {
   return clubs.length || national.length ? { teams: clubs, national, seasons: [], labels: [] } : null;
 }
 
+// ---- A footballer's honours: his English Wikipedia article's 榮譽 section ----
+// (FotMob's trophies went with FotMob, 12-09; ESPN keeps none for football.)
+// ESPN's id to his Wikidata item (P3681, ESPNFC.com player ID), its English
+// article, its Honours section's wikitext. Only what a club or his senior side
+// won: no individual award, no runner-up, no youth side.
+const WIKIDATA = 'https://www.wikidata.org/w/api.php';
+const ENWIKI = 'https://en.wikipedia.org/w/api.php';
+// A competition in the words our trophy names use (Wikipedia's link or label).
+const TROPHY_KEY = [
+  [/^(UEFA )?Champions League$|^European Cup$/i, 'Champions League'],
+  [/^(UEFA )?Europa League$|^UEFA Cup$/i, 'Europa League'],
+  [/^(UEFA )?(Europa )?Conference League$/i, 'Conference League'],
+  [/^(UEFA )?Super Cup$/i, 'UEFA Super Cup'],
+  [/^(FA )?Community Shield$/i, 'Community Shield'],
+  [/^DFB[- ]Pokal$/i, 'DFB Pokal'],
+  [/^La ?Liga$/i, 'LaLiga'],
+  [/^(Fußball-)?Bundesliga( \(Germany\))?$/i, 'Bundesliga'],
+  [/^(FIFA )?Club World Cup$/i, 'Club World Cup'],
+  [/^FIFA World Cup$/i, 'World Cup'],
+  [/^UEFA European Championship$|^UEFA Euro( \d{4})?$/i, 'EURO'],
+  [/^Copa Am[ée]rica$/i, 'Copa America'],
+  [/^(AFC )?Asian Cup$/i, 'Asian Cup'],
+  [/^(EFL|Football League|League) Cup$/i, 'EFL Cup']
+];
+const trophyKey = name => TROPHY_KEY.find(([re]) => re.test(name))?.[1] || name;
+// Nested templates and references out, a link as its words ([[A|B]] → B).
+function wikiPlain(text) {
+  let t = String(text || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>/]*\/>/gi, '').replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '');
+  for (let i = 0; i < 6 && /\{\{/.test(t); i++) t = t.replace(/\{\{[^{}]*\}\}/g, '');
+  return t.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/'''?/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// A link's own article name where it has one (the competition, not its label).
+const linkTarget = text => /^\s*\[\[([^|\]#]+)/.exec(text)?.[1]?.trim() || '';
+const SKIP_GROUP = /individual|orders?\b|records?|decorations?|awards?|personal|manager|coach|\bU-?\d{2}\b|youth|reserves?|\bB\b/i;
+const HEADING_ONLY = /^(club|clubs|international|national team|team)$/i;
+// "2022–23" → 2022/2023; a single year as it is.
+const seasonOf = (a, b) => (b ? `${a}/${b.length === 2 ? a.slice(0, 2) + b : b}` : a);
+// The section's wikitext → [{ name, count, seasons (newest first), teams }], most won first.
+export function parseWikiHonours(wikitext) {
+  const won = new Map();
+  let group = '';
+  let skip = false;
+  for (const raw of String(wikitext || '').split('\n')) {
+    const line = raw.trim();
+    const head = /^={2,}\s*(.+?)\s*={2,}$/.exec(line) || /^'''([^']+?)'''\s*:?\s*$/.exec(line) || /^;\s*(.+)$/.exec(line);
+    if (head) {
+      const name = wikiPlain(head[1]);
+      if (/^honours$/i.test(name)) continue;
+      if (HEADING_ONLY.test(name)) {
+        skip = false;
+        group = '';
+        continue;
+      }
+      skip = SKIP_GROUP.test(name);
+      group = name;
+      continue;
+    }
+    const item = /^\*+\s*(.+)$/.exec(line);
+    if (!item || skip || !group) continue;
+    // (The name to its colon: a colon inside a link isn't it.)
+    const body = item[1].replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^>]*\/>/gi, '');
+    let depth = 0;
+    let at = -1;
+    for (let i = 0; i < body.length; i++) {
+      if (body.startsWith('[[', i) || body.startsWith('{{', i)) depth++, i++;
+      else if (body.startsWith(']]', i) || body.startsWith('}}', i)) depth--, i++;
+      else if (body[i] === ':' && depth <= 0) {
+        at = i;
+        break;
+      }
+    }
+    if (at < 0) continue;
+    const label = wikiPlain(body.slice(0, at));
+    if (!label || /\b(runner|third|fourth|finalist|place|top scorer|golden|player|team of|best|awards?)\b/i.test(label)) continue;
+    // (What he won, never what he lost: the list stops at its runner-up.)
+    const list = wikiPlain(body.slice(at + 1)).split(/;|\b(?:runners?-up|third place|fourth place|finalist)\b/i)[0];
+    const seasons = [...list.matchAll(/\b((?:19|20)\d{2})(?:\s*[–\-\/]\s*(\d{2}(?!\d)|(?:19|20)\d{2}))?\b/g)].map(m => seasonOf(m[1], m[2]));
+    if (!seasons.length) continue;
+    const target = linkTarget(body.slice(0, at));
+    const name = target && trophyKey(target) !== target ? trophyKey(target) : trophyKey(label);
+    const w = won.get(name) || { name, seasons: [], teams: [] };
+    w.seasons.push(...seasons);
+    if (!w.teams.includes(group)) w.teams.push(group);
+    won.set(name, w);
+  }
+  return [...won.values()]
+    .map(w => ({ ...w, seasons: [...new Set(w.seasons)].sort().reverse(), count: new Set(w.seasons).size > 1 ? `${new Set(w.seasons).size}x` : '' }))
+    .sort((x, y) => y.seasons.length - x.seasons.length);
+}
+// His honours by ESPN's id, or [] (not found: no card).
+export async function footballHonours(id) {
+  const opts = { ttl: 7 * DAY };
+  const found = await getJson(`${WIKIDATA}?action=query&list=search&srsearch=${encodeURIComponent(`haswbstatement:P3681=${id}`)}&srlimit=1&format=json&origin=*`, opts);
+  const q = found?.query?.search?.[0]?.title;
+  if (!/^Q\d+$/.test(q || '')) return [];
+  const item = await getJson(`${WIKIDATA}?action=wbgetentities&ids=${q}&props=sitelinks&sitefilter=enwiki&format=json&origin=*`, opts);
+  const title = item?.entities?.[q]?.sitelinks?.enwiki?.title;
+  if (!title) return [];
+  const page = encodeURIComponent(title);
+  const toc = await getJson(`${ENWIKI}?action=parse&page=${page}&prop=sections&format=json&formatversion=2&origin=*`, opts);
+  const at = (toc?.parse?.sections || []).find(x => /^honou?rs$/i.test(String(x.line || '').trim()))?.index;
+  if (!at) return [];
+  const sec = await getJson(`${ENWIKI}?action=parse&page=${page}&section=${at}&prop=wikitext&format=json&formatversion=2&origin=*`, opts);
+  return parseWikiHonours(sec?.parse?.wikitext || '');
+}
+
 async function espnSoccerCareer(id) {
   const opts = { ttl: 12 * 3_600_000 };
   const log = await getJson(`${CORE_SOCCER}/athletes/${encodeURIComponent(id)}/statisticslog?lang=en&region=us`, opts);
@@ -187,7 +296,11 @@ async function f1Career(a) {
 export async function playerCareer(league, id, a) {
   const sport = LEAGUES[league]?.sport;
   if (sport === 'racing') return league === 'f1' ? f1Career(a) : null;
-  if (sport === 'soccer') return espnSoccerCareer(id);
+  if (sport === 'soccer') {
+    // (His honours beside it: a failed read is no card, never no career.)
+    const [career, awards] = await Promise.all([espnSoccerCareer(id), footballHonours(id).catch(() => [])]);
+    return career ? { ...career, awards } : awards.length ? { teams: [], national: [], seasons: [], labels: [], awards } : null;
+  }
   if (sport === 'basketball' || sport === 'baseball') return LEAGUES[league].espn ? espnCareer(league, id, a) : null;
   return null;
 }
