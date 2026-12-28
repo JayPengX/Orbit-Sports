@@ -587,3 +587,15 @@ export function unlGroupColumn(groups, quarters) {
   for (const g of list) if (!used.has(g)) { const i = out.indexOf(null); if (i < 0) break; out[i] = card(g); used.add(g); }
   return out;
 }
+
+// The summer schedule can still contain June's finals after TPBL starts
+// listing the next season. Label the bracket by the games it shows.
+export function tpblBracket(events, groups, now = Date.now()) {
+  const tw = ms => new Date(ms + 8 * 3_600_000);
+  const autumn = d => d.getUTCFullYear() - Number(d.getUTCMonth() < 7);
+  const first = tw(Date.parse(events[0].start));
+  const y = autumn(first);
+  const previous = y < autumn(tw(now));
+  const last = previous || events.every(e => e.status?.state === 'post') && events.some(e => e.round?.key === 'final' && e.series?.completed);
+  return { mode: last ? 'last' : 'live', events, groups: previous ? null : groups, season: `${y}-${String((y + 1) % 100).padStart(2, '0')}` };
+}

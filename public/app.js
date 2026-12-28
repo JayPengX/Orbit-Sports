@@ -34,7 +34,7 @@ import { homeGames } from './lib/home-shown.mjs';
 import { headline, headlineWords, HEADLINE_LEAGUES } from './lib/headline.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun, tableBehind } from './lib/f1.mjs';
-import { playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
+import { tpblBracket, playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
 import { undecided, withBye } from './lib/bracket.mjs';
 import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cupNote, cupLetters, cupOrder } from './lib/nbacup.mjs';
 import { stageOf, shortGroup } from './lib/stage.mjs';
@@ -3107,10 +3107,11 @@ async function cpblPlayoffData() {
   if (events.length) return { mode: 'live', events, groups, seeds, season: String(year) };
   const month = new Date(Date.now() + 8 * 3_600_000).getUTCMonth() + 1;
   if (pack?.year === year && month >= 3 && month <= 10 && seeds) return { mode: 'projected', events: [], groups, seeds, season: String(year) };
-  const last = (await asiaEvents('cpbl', 0, Date.UTC(year - 1, 9, 20))).filter(e => e.round);
+  const lastYear = month >= 11 ? year : year - 1;
+  const last = (await asiaEvents('cpbl', 0, Date.UTC(lastYear, 9, 20))).filter(e => e.round);
   // Last year's seeds aren't this pack's: its games say who met whom.
   if (!last.length) throw new Error('cpbl: last playoffs unread');
-  return { mode: 'last', events: last, groups: null, seeds: null, season: String(year - 1) };
+  return { mode: 'last', events: last, groups: null, seeds: null, season: String(lastYear) };
 }
 // TPBL's (Jay 11-30): this season's play-offs once the proxy tags them (May), the table's
 // prediction while the regular season's on (October to mid-May), last season's in the summer.
@@ -3122,13 +3123,13 @@ async function tpblPlayoffData() {
   const season = `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
   const events = (await asiaEvents('tpbl', 1)).filter(e => e.round);
   const groups = await standings('tpbl').catch(() => null);
-  if (events.length) return { mode: month >= 6 && month < 8 ? 'last' : 'live', events, groups, season };
+  if (events.length) return tpblBracket(events, groups);
   if (month >= 10 || month <= 5) {
     if (groups?.some(g => g.rows.some(r => played(r) > 0))) return { mode: 'projected', events: [], groups, season };
   }
-  const last = (await asiaEvents('tpbl', 1, Date.UTC(y, 4, 15))).filter(e => e.round);
+  const last = (await asiaEvents('tpbl', 1, Date.UTC(month === 6 || month === 7 ? y + 1 : y, 4, 15))).filter(e => e.round);
   if (!last.length) throw new Error('tpbl: last playoffs unread');
-  return { mode: 'last', events: last, groups: null, season: `${y - 1}-${String(y % 100).padStart(2, '0')}` };
+  return { ...tpblBracket(last, null), mode: 'last' };
 }
 // The NBA Cup's: this season's once its group play is on the schedule (the
 // draw known, every record 0-0 till the first night), else last season's

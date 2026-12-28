@@ -418,7 +418,7 @@ export const farPage = (d, now = Date.now()) => /^\d{8}$/.test(d) && d > yyyymmd
 // `ahead`: a day three or more days off (its schedule, nothing live), live's unless said.
 export async function scoreboard(league, dates, keep = 6 * 3_600_000, ahead = LIVE_TTL) {
   const l = LEAGUES[league];
-  if (l?.asia) return asiaEvents(league);
+  if (l?.asia) return asiaEvents(league, 0, now);
   const list = [].concat(dates || []);
   // Scores on now: read again after 10 seconds (the proxy's live copy).
   // A day or month over: kept on the phone 6 hours, not asked again every few seconds.
@@ -575,7 +575,7 @@ export function yearPage(league, year) {
 // future event, not only the current one. Late in the year, next year's too.
 export async function seasonEvents(league, now = Date.now()) {
   const l = LEAGUES[league];
-  if (l?.asia) return asiaEvents(league);
+  if (l?.asia) return asiaEvents(league, 0, now);
   const d = new Date(now);
   const years = [d.getUTCFullYear(), ...(d.getUTCMonth() >= 10 ? [d.getUTCFullYear() + 1] : [])];
   // The year from last night's pack; this week's state (a race just run, its
@@ -583,7 +583,7 @@ export async function seasonEvents(league, now = Date.now()) {
   const [now0, ...pages] = await Promise.all([getJson(`${SITE}/${l.espn}/scoreboard`, { ttl: 5 * 60_000 }).catch(() => null), ...years.map(y => yearPage(league, y).catch(() => null))]);
   // A race series' last year too until a race of this one is run (F1's page from New Year read an
   // empty year and lost the whole last season, its every weekend, until ESPN listed the next, Jay 12-07).
-  const begun = pages.flatMap(p => (p ? parseScoreboard(p, league) : [])).some(e => e.status?.state !== 'pre' && new Date(e.start).getUTCFullYear() === years[0]);
+  const begun = l.kind !== 'match' && [now0, ...pages].some(p => p && parseScoreboard(p, league).some(e => !e.status?.void && ['in', 'post'].includes(e.status?.state) && Date.parse(e.start) <= now && new Date(e.start).getUTCFullYear() === years[0]));
   if (l.kind !== 'match' && !begun) pages.push(await yearPage(league, years[0] - 1).catch(() => null));
   const seen = new Set();
   const events = [now0, ...pages]

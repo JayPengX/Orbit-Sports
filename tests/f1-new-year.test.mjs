@@ -14,6 +14,7 @@ test("a race series' page keeps last season's weekends until a race of the new o
   };
   const { seasonEvents } = await import('../public/lib/espn.mjs');
   const ids = async now => (await seasonEvents('f1', Date.parse(now))).map(e => e.id);
+  assert.deepEqual(await ids('2027-01-01T04:00:00Z'), ['a', 'b', 'c'], 'a future race cannot retire the previous season');
   assert.deepEqual(await ids('2027-03-20T04:00:00Z'), ['c'], "once a race of the new year is run, the year's own");
   assert.deepEqual(await ids('2028-01-15T04:00:00Z'), ['c'], 'the new year listing nothing yet: the last season whole');
 });
