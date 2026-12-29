@@ -117,7 +117,8 @@ test("a footballer's honours from his Wikipedia article: his sides' trophies big
     '* Bundesliga Player of the Month: January 2020',
     '* Bundesliga Team of the Season: 2020–21',
     '* [[Example City F.C.#Player of the Year|Example City Player of the Season]]: 2022–23',
-    '* [[Exampleland Footballer of the Year]]: 2019'
+    '* [[Exampleland Footballer of the Year]]: 2019',
+    '* [[FIFA Club World Cup awards|FIFA Club World Cup Silver Ball]]: 2022'
   ].join('\n');
   const h = parseWikiHonours(wiki);
   assert.deepEqual(
@@ -139,6 +140,8 @@ test("a footballer's honours from his Wikipedia article: his sides' trophies big
       ['Exampleland Footballer of the Year', '', '']
     ]
   );
+  // (A league named without its country: the article's name, Uruguay's, never Spain's in Chinese.)
+  assert.equal(parseWikiHonours("'''Example FC'''\n*[[Uruguayan Primera División|Primera División]]: 2015–16").team[0].name, 'Uruguayan Primera División');
   // (Nothing of his to show: none.)
   assert.deepEqual(parseWikiHonours("==Honours==\n'''Individual'''\n* Player of the Month: May 2024"), { team: [], individual: [] });
 });

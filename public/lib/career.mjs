@@ -207,7 +207,7 @@ const TEAM_RANK = [
   [/^Champions League$/, 95],
   [/^(EURO|Copa America)$/, 90],
   [/^(Premier League|LaLiga|Serie A|Bundesliga|Ligue 1)$/, 85],
-  [/^(Club World Cup|Africa Cup of Nations|Asian Cup)$|olympic/i, 75],
+  [/^(Club World Cup|Africa Cup of Nations|Asian Cup)$|olympic|intercontinental cup/i, 75],
   [/^Europa League$/, 70],
   [/^(FA Cup|Copa del Rey|Coppa Italia|DFB Pokal|Coupe de France)$/, 77],
   [/^(Conference League|UEFA Super Cup)$|nations league/i, 58],
@@ -255,7 +255,7 @@ const INDIVIDUAL = [
   [/^UEFA Team of the Year$/i, 60, 'UEFA Team of the Year', '歐足聯年度最佳陣容'],
   [/Nations League top scorer/i, 52, 'Nations League top scorer', '歐國聯射手王']
 ];
-const MINOR = /of the month|goal of|\bfans?'?\b|rookie|team of the|squad of the|dream|\bXI\b|breakthrough|nominee|runners?-up|third|shortlist|iffhs|\besm\b|globe soccer|guardian|fourfourtwo|onze|\bespn\b|kicker|\bvdv\b|sports personality|sportsperson|idrettsgallaen|world soccer|\bU-?\d{2}\b|youth|record|save of|best goal|puskás|golden player|laureus/i;
+const MINOR = /silver (ball|boot)|bronze (ball|boot)|of the month|goal of|\bfans?'?\b|rookie|team of the|squad of the|dream|\bXI\b|breakthrough|nominee|runners?-up|third|shortlist|iffhs|\besm\b|globe soccer|guardian|fourfourtwo|onze|\bespn\b|kicker|\bvdv\b|sports personality|sportsperson|idrettsgallaen|world soccer|\bU-?\d{2}\b|youth|record|save of|best goal|puskás|golden player|laureus/i;
 // (A club's own award, "Manchester City Player of the Season": the club's, not the game's.)
 const CLUB_OWN = /\b(F\.?C\.?|A\.?F\.?C\.?|C\.?F\.?)(\s|#|$)|\bclub's\b/i;
 const YOUTH = /\bU-?\d{2}\b|under-\d{2}|youth|olympic/i;
@@ -325,7 +325,8 @@ export function parseWikiHonours(wikitext) {
       continue;
     }
     const target = linkTarget(body.slice(0, at));
-    const name = target && trophyKey(target) !== target ? trophyKey(target) : trophyKey(label);
+    // (Ours where we name it; else the article's own name where the label leaves out its country, 'Primera División' for Uruguay's.)
+    const name = target && trophyKey(target) !== target ? trophyKey(target) : target.length > label.length && target.endsWith(label) ? target : trophyKey(label);
     const w = team.get(name) || { name, seasons: [], teams: [], rank: teamRank(name) };
     w.seasons.push(...seasons);
     if (!w.teams.includes(group)) w.teams.push(group);
@@ -345,8 +346,9 @@ export async function footballHonours(id) {
   const title = item?.entities?.[q]?.sitelinks?.enwiki?.title;
   if (!title) return NONE;
   const page = encodeURIComponent(title);
-  const toc = await getJson(`${ENWIKI}?action=parse&page=${page}&prop=sections&format=json&formatversion=2&origin=*`, opts);
-  const at = (toc?.parse?.sections || []).find(x => /^honou?rs$/i.test(String(x.line || '').trim()))?.index;
+  // (tocdata: the sections' list now, prop=sections is going.)
+  const toc = await getJson(`${ENWIKI}?action=parse&page=${page}&prop=tocdata&format=json&formatversion=2&origin=*`, opts);
+  const at = (toc?.parse?.tocdata?.sections || toc?.parse?.sections || []).find(x => /^honou?rs$/i.test(String(x.line || '').trim()))?.index;
   if (!at) return NONE;
   const sec = await getJson(`${ENWIKI}?action=parse&page=${page}&section=${at}&prop=wikitext&format=json&formatversion=2&origin=*`, opts);
   return parseWikiHonours(sec?.parse?.wikitext || '');
