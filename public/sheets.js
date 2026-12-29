@@ -3387,7 +3387,8 @@ function twLines(b, e) {
   if (b.svc === 'hami') return [b.via ? b.via[en ? 'en' : 'zh'] : b.nba ? (en ? 'NBA schedule' : 'NBA 直播賽程') : (en ? 'Home team stream' : '主場線上直播')];
   if (b.svc === 'gamepass') return [en ? 'Separate NFL subscription' : '需另訂 NFL Game Pass'];
   if (b.svc === 'videoland') return [b.nba || e?.league === 'tpbl' ? (en ? 'TV schedule' : '電視節目表') : (en ? 'Home team stream' : '主場線上直播')];
-  if (b.svc === 'dazn') return [en ? 'Home team stream' : '主場線上直播'];
+  // (DAZN: CPBL's home clubs' streams; LaLiga's every game, its rights alone here.)
+  if (b.svc === 'dazn') return [e?.league === 'cpbl' ? (en ? 'Home team stream' : '主場線上直播') : en ? 'Every game' : '每場都有'];
   if (b.svc === 'netflix') return [en ? 'Live in Taiwan' : '台灣直播'];
   if (b.svc === 'appletv') return [en ? 'Every game' : '每場都有'];
   // (TPBL: every game live on the league's own channel.)
