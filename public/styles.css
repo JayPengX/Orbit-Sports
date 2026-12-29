@@ -2661,58 +2661,17 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 :root.q-wide .tab-flow.q-flow-laid .game-grid { grid-template-columns: minmax(0, 1fr); }
 /* A rail of cards in a column: a grid of whole cards (one or two across as
    the column has room), never a card cut at the column's edge. */
-:root.q-wide :is(.col, .q-flow-col, .q-flow-measure, .hb-main, .hb-low) .q-rail { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min, 240px), 1fr)); overflow: visible; scroll-snap-type: none; }
-:root.q-wide :is(.col, .q-flow-col, .q-flow-measure, .hb-main, .hb-low) .q-rail.league-rail { --grid-min: 76px; }
-/* 首頁's board on a tablet on its side or a computer (ui.js homeBoard, q-w3
-   only; Jay 2026-11-06 "not aligned still ugly"): three even tracks and one
-   gap, so every card's edge lines up with the ones above and below it. The
-   lead pieces a track each, a pair as tall as each other, their card tops
-   level (--hb-head); my leagues and teams the third track; 更多賽事 and
-   已結束 on the same tracks under the lead pieces, or across all three
-   (.wide, settleBoard). */
-.home-board { --hb-gap: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px var(--hb-gap); align-items: start; margin-top: 8px; }
-.home-board.solo { grid-template-columns: minmax(0, 1fr); }
-.hb-left { grid-column: 1 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; min-width: 0; }
-.home-board.solo :is(.hb-left, .hb-side) { grid-column: 1 / -1; }
-.hb-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px var(--hb-gap); align-items: stretch; }
-.hb-main > .hb-full { grid-column: 1 / -1; }
-.hb-side { grid-column: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; min-width: 0; }
-.hb-low { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; min-width: 0; }
-.hb-low:empty { display: none; }
-.home-board.wide .hb-left { display: contents; }
-.home-board.wide .hb-main { grid-column: 1 / span 2; grid-row: 1; }
-.home-board.wide .hb-side { grid-row: 1; }
-.home-board.wide .hb-low { grid-column: 1 / -1; grid-row: 2; }
-/* (The kit's section margin loads after this sheet: beaten by specificity; the grid's gap spaces them.) */
-.home-board :is(.hb-main, .hb-side, .hb-low) > * { margin: 0; min-width: 0; }
-/* (A pair as tall as each other: a section's card takes the rest of its height.) */
-.home-board .hb-main > .q-section { display: flex; flex-direction: column; }
-.home-board .hb-main > .q-section > .q-card:last-child { flex: 1 1 auto; }
-/* (The lead game keeps its own height, never stretched to a longer list beside it: its two sides the same bands whatever the day; Jay 2026-11-06: "One is fat, they should look alike".) */
-.home-board .hb-main > .q-hero-card { margin-top: var(--hb-head, 0px); align-self: start; }
-/* (The same upright: a lead game atop a column, level with the card under the title beside it, ui.js cols.) */
+:root.q-wide :is(.col, .q-flow-col, .q-flow-measure, .q-board-col) .q-rail { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min, 240px), 1fr)); overflow: visible; scroll-snap-type: none; }
+:root.q-wide :is(.col, .q-flow-col, .q-flow-measure, .q-board-col) .q-rail.league-rail { --grid-min: 76px; }
+/* A tab's board (ui.js tabBoard, the kit's .q-board): the lead game's card level
+   with the card under the title beside it; in the wide part lists two across. */
+.tab-board { --q-board-gap: 24px; margin-top: 8px; }
 .tab-flow.q-flow-laid:has(> .q-flow-col > .q-section:first-child) > .q-flow-col > .q-hero-card:first-child { margin-top: var(--hb-head, 0px); }
-/* (更多賽事's and 已結束's cards on the board's own tracks.) */
-:root.q-wide .home-board .hb-low .q-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px var(--hb-gap); }
-:root.q-wide .home-board.wide .hb-low .q-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-:root.q-wide .home-board.solo .hb-low .q-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* (我的球隊 under the lead pieces: a tile a team on the same tracks, never one long row across.) */
-html[data-app] .home-board .hb-low .tm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px var(--hb-gap); overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-html[data-app] .home-board.wide .hb-low .tm-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: var(--q-r-card); background: var(--nv-card, var(--q-surface)); box-shadow: inset 0 0 0 0.5px var(--nv-edge, transparent), var(--nv-lift, none); }
-.home-board .hb-low .tm-row::before { display: none; }
-/* (Alone on the board, no side: the day's lead pieces read as wide as a pair, never a stretched single card.) */
-/* (Its own width up to 720px: auto margins in a grid shrink a card to its
-   content, and the lone 下一場 stood a phone's width on an iPad's page, Jay 2026-11-11.) */
-.home-board.solo .hb-main > .hb-full:not(.q-section, .home-note, .q-empty) { width: 100%; max-width: 720px; margin-inline: auto; justify-self: center; }
-/* A list far shorter than the lead game beside it keeps its own height (one
-   row of 我的比賽 was a tall empty box beside 下一場, Jay 2026-11-11; settleBoard). */
-.home-board .hb-main > .q-section.hb-short > .q-card:last-child { flex: 0 0 auto; }
-/* 我的球隊 under a lead game far shorter than the list beside it, in its
-   track (settleBoard .under; Jay 12-18, an iPad: the lead game over a hole). */
-.home-board .hb-main.under > .q-hero-card { grid-row: 1; }
-.home-board .hb-main.under > .q-hero-card + .q-section { grid-row: 1 / span 2; }
-.home-board .hb-main.under > .hb-drop { grid-column: 1; grid-row: 2; }
+.tab-board :is(.q-board-cols, .q-board-laid):has(> .q-board-col > .q-section:first-child) > .q-board-col > .q-hero-card:first-child,
+.tab-board.q-board-laid:has(> .q-board-col > .q-section:first-child) > .q-board-col > .q-hero-card:first-child { margin-top: var(--hb-head, 0px); }
+.q-board-across > .q-section .mine-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 16px; align-items: start; }
+.q-board-across > .q-section { --grid-min: 300px; }
+.q-board-across > .q-section .q-rail { gap: 12px 16px; }
 /* A list of games as tiles side by side (賽事's day, a race series' weekends). */
 :root.q-wide .q-card.list.game-grid { overflow: visible; border-radius: 0; background: none; }
 /* (A card's own grey, --row-bg: a day of picks only drops a pick's tint, never the card, Jay 12-10.) */
@@ -2734,7 +2693,6 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 .tv-split > .tv-cols { display: grid; grid-template-columns: repeat(var(--tv-n, 2), minmax(0, 1fr)); gap: var(--q-s-5, 24px); align-items: start; }
 .tv-split .tv-col { display: grid; gap: 16px; min-width: 0; }
 .tv-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.tv-split .ml-strip { flex-wrap: wrap; margin: 0; padding: 0; gap: 12px 8px; overflow: visible; }
 .tv-lead > *, .tv-lead > .guide-link, .tv-split .tv-col > * { margin: 0; }
 /* (On TV, the channel is what matters: a row's stage is the tag that gives way.) */
 .tv-day .ev-tags > .q-tag { order: 1; }
@@ -3057,7 +3015,10 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 .ml-pic .league-badge.ml-mark { --s: 38px; background: none; box-shadow: none; }
 .ml-item strong { font: 600 14px/1.25 var(--q-font); white-space: nowrap; }
 .ml-item small { color: var(--q-label-2); font: 400 12px/1.3 var(--q-font); white-space: nowrap; }
-:root.q-wide .fl-board .ml-strip { flex-wrap: wrap; margin: 0; padding: 0; gap: 12px 8px; overflow: visible; }
+:root.q-wide :is(.fl-board, .tv-split) .ml-strip { flex-wrap: wrap; margin: 0; padding: 0; gap: 12px 8px; overflow: visible; }
+/* (A tablet or a computer: even places, as many as fit, never one alone on a second row.) */
+:root.q-float :is(.fl-board, .tv-split) .ml-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px 4px; }
+:root.q-float :is(.fl-board, .tv-split) .ml-item { min-width: 0; padding-inline: 0; }
 
 /* 已結束 with 填滿空檔 on: their own games as before, then the filled ones as quiet lines with their scores. */
 .ended-both { display: grid; gap: 12px; }

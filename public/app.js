@@ -44,7 +44,7 @@ import { retrier } from './lib/retry.mjs';
 import { SERVICE_HOME } from './lib/broadcast.mjs';
 import { GUIDE_LEAGUES, hamiShows, gameShows } from './lib/tv-guide.mjs';
 import { namedGames, DEFAULT_SERVICES, SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
-import { serviceIcon, shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
+import { serviceIcon, shortLeague, cols, tabBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
 import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
 import { teamsByZh } from '#kit/names.mjs';
@@ -955,10 +955,10 @@ function overHeld(held, fresh, pages) {
   }
   return Object.assign([...out, ...byKey.values()], { failed: fresh.failed, read: fresh.read });
 }
-// A full-height sheet open (a game's, a team's, a player's): what's under it
+// A full-height sheet open (a game's, a team's, a player's; not one beside the list): what's under it
 // isn't read or drawn again every few seconds (nobody sees it); the day is
 // drawn and read again once the sheet closes.
-const sheetOver = () => document.querySelector('dialog.q-full[open]');
+const sheetOver = () => document.querySelector('dialog.q-full[open]:not(.q-docked)');
 const heldDays = new Set();
 document.addEventListener(
   'close',
@@ -2016,20 +2016,26 @@ const dayWaits = slot => !slot?.drawn && (slot?.partial > 0 || (state.prefs.fill
 // always among 我的比賽, its hour taken (not a league's chosen game, which
 // competes for its hour like any other).
 const ownGame = e => isFollowedEvent(e, { chosen: false });
-// 首頁's sections on the board (ui.js homeBoard): cols' two lists, in their
-// places: left [lead game, 正在進行, a day gone by, a note, the spinner,
-// 我的比賽], right [their teams' later games when 推薦 leads, 更多賽事, 我的球隊, 已結束].
-// The lead game, 正在進行 and 我的比賽 pair up; their later games and teams to
-// the side. (我的聯賽 left for 追蹤 11-10: its slot had taken 我的球隊's,
-// and 已結束 went to the side, not under the board.)
-// (Its pieces in renderHome's order: two added there without here, the
-// week ahead and the empty day's line, 11-14, read 我的比賽 off the end and
-// paired the othersNote line as the lead game, so an iPad on its side and a
-// computer lost 我的比賽 and showed the line as a tall empty card; Jay 11-15.)
+// 首頁's sections on a wide screen (ui.js tabBoard): the lead game beside what's
+// theirs on now or the day's list and my teams, more games under the lead;
+// what's over and the week ahead in cards across the page under them. No lead
+// game: the day's list in the wide part, the rest beside it. Upright: the day
+// on the left, the teams and the rest on the right.
 function homeLayout([note, hero, live, past, week, empty, spin, mine], [later, more, teams, ended]) {
   const isList = x => x?.classList?.contains('q-section');
-  const pairs = new Set([hero, live, isList(mine) ? mine : null].filter(Boolean));
-  return homeBoard([note, hero, live, isList(mine) ? mine : null, past, week, empty, spin, isList(mine) ? null : mine], [later, teams], pairs, [more, ended]);
+  const list = isList(mine) ? mine : null;
+  const say = [note, empty, spin, list ? null : mine].filter(Boolean);
+  const lists = [list, past, week, ended].filter(Boolean);
+  const lead = hero || (live && lists.length ? live : null);
+  const beside = lead ? (hero && live) || lists.shift() || null : null;
+  // (The lead, what's beside it and my teams at the top, the lists under all three: every column ends together.)
+  const top = beside && [[lead, more], [beside], [teams, later]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const wide = beside
+    ? [{ span: top.length, parts: say, cols: top, foot: lists }]
+    : [{ span: 2, parts: [...say, lead, lists.shift()] }, [teams, later, more, ...lists]];
+  const left = [note, hero, live, list || mine, past, week, empty, spin];
+  const right = [later, teams, more, ended];
+  return tabBoard($('panel-home'), wide, left.some(Boolean) && right.some(Boolean) ? [left, right] : [[...left, ...right].filter(Boolean).slice(0, 1), [...left, ...right].filter(Boolean).slice(1)]);
 }
 // Behind the loading screen, the day's reads landing close together draw
 // 首頁 once, not once each (13 drawings before it was up, ~80 ms each on a
@@ -2481,8 +2487,8 @@ function renderHome() {
     homeFilters(),
     h.picking ? sportPicker() : null,
     // (A wide screen: the day's answer on the left, what's next of theirs on
-    // the right; a tablet on its side or a computer, the board, ui.js homeBoard.)
-    (screenFit().w3 ? homeLayout : cols)([
+    // the right; a phone keeps its one column, cols.)
+    (kitUI.board && screenFit().wide && screenFit().float ? homeLayout : cols)([
       othersNote,
       h.picking ? null : hero,
       h.picking ? null : liveBlock,
@@ -2817,7 +2823,7 @@ function liveBar() {
 // Theirs on TV this week, by day (首頁's on a computer once today's are over).
 function weekBlock(byDay) {
   return byDay.size
-    ? section(t('myGames'), el('div', { class: 'by-day mine-list' }, [...byDay].map(([d, list]) => [el('p', { class: 'day-head', text: dayLabel(d, { long: true }) }), el('div', { class: 'q-card list' }, list.map(e => eventRow(e, { day: false })))]).flat()), {
+    ? section(t('myGames'), el('div', { class: 'by-day mine-list' }, [...byDay].map(([d, list]) => [el('p', { class: 'day-head', text: dayLabel(d, { long: true }) }), el('div', { class: 'q-card list' }, list.map(e => eventRow(e, { day: false })))]).flatMap(x => (screenFit().float ? el('div', { class: 'day-group' }, x) : x))), {
         action: el('span', { class: 'q-tag tint', text: L({ zh: `${TV_DAYS} 天`, en: `${TV_DAYS} days` }) })
       })
     : null;
@@ -5482,7 +5488,7 @@ onScreen(fit => {
   if (fitKey(fit) === screenWas) return;
   screenWas = fitKey(fit);
   kitUI.flowColumns(document);
-  // (首頁: the board on q-w3, cols below it, drawn again for the new width.)
+  // (首頁: the board on a tablet or a computer, cols on a phone, drawn again for the new width.)
   if (state.home.drawnOnce) renderHome();
   if (state.tab === 'matches' && state.scores.league === ALL && state.prefsLoaded) renderAll();
   // (數據: the stats down the side on a wide page, the chips over the ranking on a narrow one.)
@@ -5631,7 +5637,7 @@ const repaintOpen = () => {
     // Which days a sport plays on TV here changes with the lists: worked out again.
     state.home.sportDays.clear();
     if (state.tab === 'home' && SPORTS[state.home.filter]) pickFilter(state.home.filter);
-    if (document.querySelector('dialog[open]')) return;
+    if (kitUI.covered ? kitUI.covered() : document.querySelector('dialog[open]')) return;
     if (state.tab === 'home' && state.days.get(state.home.date)?.at) renderHome();
     if (state.tab === 'live') renderLive();
     if (state.tab === 'matches' && state.scores.byDay instanceof Map && !state.scores.q) renderScores();

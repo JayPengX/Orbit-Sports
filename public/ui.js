@@ -51,8 +51,10 @@ const cardSig = n => (n.nodeType === 1 ? `${n.className}|${n.querySelector('.car
 // what it is now (a name fitted, a chart drawn after it went in). Only the
 // parts that changed are swapped.
 const built = new WeakMap();
+// What a box holds now, in its columns or a tab's board (tabBoard) or not.
+const partsNow = node => node.__parts || [...node.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c]));
 function keepSame(node, list) {
-  const olds = [...node.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c])).filter(o => built.has(o));
+  const olds = partsNow(node).filter(o => built.has(o));
   const used = new Set(list);
   list.forEach((k, i) => {
     if (k.nodeType !== 1 || k.parentNode === node || k.parentNode?.parentNode === node || built.has(k)) return;
@@ -71,7 +73,7 @@ function keepSame(node, list) {
   });
 }
 function keepScrollers(node, list) {
-  const olds = [...node.children].flatMap(c => (c.classList.contains('q-flow-col') ? [...c.children] : [c]));
+  const olds = partsNow(node);
   if (!olds.some(o => o.querySelector(SCROLLERS))) return;
   const used = new Set(list);
   list.forEach((k, i) => {
@@ -154,143 +156,37 @@ export function cols(left, right) {
   }
   return flow;
 }
-// 首頁 on a tablet on its side or a computer (q-w3; Jay 2026-11-06, an iPad,
-// twice: "not aligned still ugly"). A board of three even tracks, one gap
-// everywhere, so every edge lines up: the day's lead pieces (the lead game,
-// 正在進行, 我的比賽) a track each in pairs, as tall as each other, their card
-// tops level with the side's; my leagues and teams in the third track; the
-// rest (更多賽事, 已結束: `low`) under the lead pieces, their cards on the same
-// tracks, or across all three when that leaves less empty (settleBoard).
-// Narrower screens: cols, as before (the phone untouched: this builds only on q-w3).
-export function homeBoard(main, side, pairs = new Set(), low = []) {
-  const m = main.flat().filter(Boolean);
-  const s = side.flat().filter(Boolean);
-  const w = low.flat().filter(Boolean);
-  if (!m.length && !s.length && !w.length) return null;
-  // (Each run of lead pieces in twos; an odd one out the column's width.)
-  let run = [];
-  const close = () => {
-    run.forEach((x, i) => x.classList.toggle('hb-full', run.length % 2 === 1 && i === run.length - 1));
-    run = [];
-  };
-  for (const x of m) {
-    if (pairs.has(x)) run.push(x);
-    else (close(), x.classList.add('hb-full'));
-  }
-  close();
-  const body = m.length ? el('div', { class: 'hb-main' }, m) : null;
-  // (Always there, empty or not: a side piece may drop into it, settleBoard.)
-  const under = el('div', { class: 'hb-low' }, w);
-  const left = el('div', { class: 'hb-left' }, [body, under]);
-  // (What follows the side's first piece, 我的球隊, may go under the lead pieces when the side runs long.)
-  s.slice(1).forEach(x => x.classList.add('hb-drop'));
-  const aside = s.length ? el('div', { class: 'hb-side' }, s) : null;
-  const board = el('div', { class: `home-board${(body || w.length) && aside ? '' : ' solo'}` }, [left, aside]);
-  // (Settled as it is drawn, shown, or changes size: a tab opened later, a picture in.)
-  if (typeof ResizeObserver === 'function') {
-    let was = '';
-    const size = () => {
-      const r = board.getBoundingClientRect();
-      return `${Math.round(r.width)}x${Math.round(r.height)}`;
-    };
-    const ro = new ResizeObserver(() => {
-      if (!board.isConnected) return ro.disconnect();
-      if (size() !== was) settleBoard(board), (was = size());
-    });
+// A tab's sections on the kit's board (a tablet or a computer; Jay 2026-12-29):
+// each where the tab put it, the same every day. Drawn again (a live score every
+// few seconds) into the board on screen, a section that's the same left alone.
+// The lead game's card stands level with the card under the title beside it
+// (Jay 11-06, 12-03: "not aligned still ugly"), headRoom.
+export function tabBoard(box, cols3, cols2) {
+  const all = cols => cols.flatMap(c => (Array.isArray(c) ? c : [...(c.parts || []), ...all(c.cols || []), ...(c.foot || [])])).filter(Boolean);
+  const list = all(cols3);
+  const old = box.querySelector(':scope > .tab-board');
+  const next = [...list];
+  if (old) {
+    keepSame(old, next);
+    keepScrollers(old, next);
+    keepPictures(old, next, new Set(next.filter(k => old.__parts.includes(k))));
+  } else keepSame(el('div'), next);
+  const as = new Map(list.map((x, i) => [x, next[i]]));
+  const kept = cols => cols.map(c => (Array.isArray(c) ? c.filter(Boolean).map(x => as.get(x) || x) : { ...c, parts: kept([c.parts || []])[0], cols: kept(c.cols || []), foot: kept([c.foot || []])[0] }));
+  const board = old || el('div', { class: 'q-board tab-board' });
+  board.__parts = next;
+  if (!old && typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => (board.isConnected ? headRoom(board) : ro.disconnect()));
     ro.observe(board);
   }
+  kitUI.board({ phone: next, cols3: kept(cols3), cols2: kept(cols2) }, board);
   return board;
 }
-// The board's choices, measured: the lead game's card dropped level with the
-// cards under section titles beside it (--hb-head); 我的球隊 in the side or
-// under the lead pieces; 更多賽事/已結束 under the lead pieces (two tracks) or
-// across all three under everything (`wide`): whichever leaves least of the
-// screen empty.
-// (Room under a paired list's rows, in px, past which it keeps its own height.)
-export const SHORT_ROOM = 96;
 // How far a section's card sits under its top (its title's room), as --hb-head on root.
 function headRoom(root) {
   const sec = root.querySelector('.q-section > .q-section-head');
   const head = sec ? sec.nextElementSibling?.getBoundingClientRect().top - sec.parentElement.getBoundingClientRect().top : 0;
   root.style.setProperty('--hb-head', `${Math.max(0, Math.round(head || 0))}px`);
-}
-export function settleBoard(board) {
-  if (!board?.isConnected) return;
-  headRoom(board);
-  const main = board.querySelector('.hb-main');
-  const low = board.querySelector('.hb-low');
-  const side = board.querySelector('.hb-side');
-  // (Measured afresh: what sat under the lead game back in the side first.)
-  main?.classList.remove('under');
-  for (const x of main ? main.querySelectorAll(':scope > .hb-drop') : []) side?.append(x);
-  // A list paired with a taller lead piece: stretched level with it only
-  // while that's no more than a little room under its rows, never a tall
-  // empty box under one row (Jay 2026-11-11, 我的比賽 beside 下一場).
-  for (const sec of main ? main.querySelectorAll(':scope > .q-section:not(.hb-full)') : []) {
-    const card = sec.lastElementChild;
-    if (!card) continue;
-    sec.classList.remove('hb-short');
-    const level = card.getBoundingClientRect().height;
-    sec.classList.add('hb-short');
-    const own = card.getBoundingClientRect().height;
-    sec.classList.toggle('hb-short', level - own > Math.max(SHORT_ROOM, level * 0.4));
-  }
-  if (!low || !side || board.classList.contains('solo')) return;
-  const drops = [...board.querySelectorAll('.hb-drop')];
-  const gap = parseFloat(getComputedStyle(board).rowGap) || 0;
-  const hOf = n => (n && n.childElementCount ? n.getBoundingClientRect().height : 0);
-  // (Empty area in track-heights: two tracks under the lead pieces, one under the side.)
-  const empty = wide => {
-    const top = hOf(main);
-    const sh = hOf(side);
-    const lh = hOf(low);
-    if (wide) return sh > top ? (sh - top) * 2 : top - sh;
-    const left = top + (top && lh ? gap : 0) + lh;
-    return left > sh ? left - sh : (sh - left) * 2;
-  };
-  const tries = [];
-  for (const drop of drops.length ? [false, true] : [false]) {
-    for (const wide of [false, true]) {
-      if (drop) drops.forEach(x => low.append(x));
-      else drops.forEach(x => side.append(x));
-      if (wide && !low.childElementCount) continue;
-      board.classList.toggle('wide', wide);
-      tries.push({ drop, wide, empty: empty(wide) });
-    }
-  }
-  // (Ties: the side as it was, under the lead pieces.)
-  const best = tries.reduce((a, b) => (b.empty < a.empty - 1 ? b : a));
-  drops.forEach(x => (best.drop ? low : side).append(x));
-  board.classList.toggle('wide', best.wide);
-  // The lead game beside a far longer list (推薦, 我的比賽) stood over a hole
-  // as tall as itself: 我的球隊 goes in its track, under it, when that leaves
-  // the board less empty (Jay 12-18, an iPad: "the UI's weakness").
-  const hero = main?.querySelector(':scope > .q-hero-card:not(.hb-full)');
-  const mate = hero?.nextElementSibling;
-  if (drops.length !== 1 || !mate?.classList.contains('q-section') || mate.classList.contains('hb-full')) return;
-  if (mate.getBoundingClientRect().bottom - hero.getBoundingClientRect().bottom < 2 * SHORT_ROOM) return;
-  const before = slack(board);
-  const [drop] = drops;
-  const home = drop.parentElement;
-  mate.after(drop);
-  main.classList.add('under');
-  if (slack(board) < before - 1) return;
-  main.classList.remove('under');
-  home.append(drop);
-}
-// The board's empty area: each of its three tracks down to the board's foot,
-// less what its pieces cover (a hole between pieces counts as one under them).
-function slack(board) {
-  const b = board.getBoundingClientRect();
-  const track = b.width / 3;
-  let covered = 0;
-  for (const n of board.querySelectorAll(':scope :is(.hb-main, .hb-side, .hb-low) > *')) {
-    const r = n.getBoundingClientRect();
-    const a = Math.max(0, Math.floor((r.left - b.left + 2) / track));
-    const z = Math.min(2, Math.floor((r.right - b.left - 2) / track));
-    if (r.height && z >= a) covered += r.height * (z - a + 1);
-  }
-  return 3 * b.height - covered;
 }
 // Like cards of a list (a day's leagues, the teams followed) in as many
 // columns as the screen has room for, each card to the shortest so far, so
@@ -1091,7 +987,7 @@ export function sheet(title, { accent, league, full } = {}) {
   const body = el('div', { class: 'sheet-body' });
   // (The league's name a tap to its page in 賽事.)
   const head = league ? (() => { const f = document.createDocumentFragment(); f.append(el('button', { class: 'sheet-league', type: 'button', onclick: () => ctx.openLeague?.(league) }, [leagueMark(league), el('span', { text: title })])); return f; })() : title;
-  const s = kitUI.sheet({ title: head, body: [body], cls: `fx-sheet${league ? ' q-full q-sheet-wide' : full ? ' q-full' : ''}`, detent: league || full ? 'large' : '', label: title, closeLabel: ctx.t('close') });
+  const s = kitUI.sheet({ title: head, body: [body], cls: `fx-sheet${league ? ' q-full q-sheet-wide' : full ? ' q-full' : ''}`, detent: league || full ? 'large' : '', beside: Boolean(league), label: title, closeLabel: ctx.t('close') });
   if (league) s.head?.querySelector('h2')?.classList.add('sheet-lg');
   if (accent) s.el.style.setProperty('--q-accent', accent);
   return { dialog: s.el, body, close: s.close, head: s.head };
