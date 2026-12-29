@@ -1028,20 +1028,14 @@ export function fieldNow(e) {
   return lead ? `${e.session ? `${e.session} · ` : ''}${en ? 'Leader' : '領先'} ${lead.short || lead.name}` : '';
 }
 
-// How much a broadcaster's artwork is enlarged inside its tile: the App Store
-// icons of Videoland (緯來) and NBA League Pass draw their mark in a small part
-// of the square, the others fill it (each measured on its 100 px artwork: the
-// mark's longest side 76 of 100, the rest 85 or more).
-export const MARK_ZOOM = { videoland: 1.25, leaguepass: 1.25 };
 // A channel's name in the reader's language, with its note.
+// (A service's mark on its own flat ground: ELTA's and YouTube's drawn, the rest their app's artwork
+// without the rim baked into it; the tile's corners and hairline are ours, Jay 12-29.)
+const DRAWN = new Set(['elta', 'youtube']);
 export function serviceIcon(svc) {
   const brand = svc === 'gamepass' ? 'dazn' : svc === 'cpbltv' ? 'hami' : svc;
-  const cls = 'replay-icon service-mark';
-  if (brand === 'elta') return el('span', { class: cls, 'aria-hidden': 'true' });
-  const src = new URL(`./img/broadcasters/${brand}.jpg`, import.meta.url).href;
-  // (A mark its App Store artwork draws small, 緯來's and the NBA's, drawn as large as the rest: Jay 12-28.)
-  const zoom = MARK_ZOOM[brand];
-  return el('img', { class: zoom ? `${cls} mark-zoom` : cls, src, alt: '', style: zoom ? `--z:${zoom}` : null, onerror: ev => ev.currentTarget.replaceWith(kitUI.tile(kitUI.icons.tv, 'var(--accent)')) });
+  const src = new URL(`./img/broadcasters/${brand}.${DRAWN.has(brand) ? 'svg' : 'webp'}`, import.meta.url).href;
+  return el('img', { class: 'replay-icon service-mark', src, alt: '', onerror: ev => ev.currentTarget.replaceWith(kitUI.tile(kitUI.icons.tv, 'var(--accent)')) });
 }
 export const tvName = b => `${ctx.locale === 'en' ? b.en : b.zh}${b.note ? `（${ctx.locale === 'en' ? b.note.en : b.note.zh}）` : ''}`;
 // A row's 📺 line: the channels a game is on, when a schedule says (not a guess from the league).

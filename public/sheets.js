@@ -1910,7 +1910,7 @@ function overview(d, e, table, nameOf, { line = null, wait = { summary: true, li
     ['👥', T('attendance'), d?.attendance ? Number(d.attendance).toLocaleString(L() === 'en' ? 'en-US' : 'zh-TW') : ''],
     ['🧑‍⚖️', T('officials'), joinNodes((d?.officials || []).slice(0, 3).map(x => el('span', { class: 'nb', text: x })), L() === 'en' ? ', ' : '、')],
     // ESPN's note ("ALWC - Game 1") only where the stage tag doesn't already say it.
-    ['🏆', T('competition'), joinNodes([leagueName(e.league, L()), stageTag(e, L()) && L() !== 'en' ? '' : zhLater(e.note)], ' · ')]
+    ['🏆', T('competition'), joinNodes([leagueName(e.league, L()), (stageTag(e, L()) && L() !== 'en') || /^flex game/i.test(e.note || '') ? '' : zhLater(e.note)], ' · ')]
   ]
     .filter(Boolean)
     .filter(([, , v]) => v && (!Array.isArray(v) || v.length));
@@ -3292,8 +3292,7 @@ const replayKnown = new Map();
 // ELTA's mark (its app's icon, as it is) from the stylesheet, not a picture
 // element: decoded once when the app opens (one kept off screen) and every
 // row's the same image already drawn, so it never blinks.
-const eltaLogo = () => el('span', { class: 'replay-icon', 'aria-hidden': 'true' });
-if (typeof document !== 'undefined' && document.body) document.body.append(el('span', { class: 'replay-icon replay-icon-keep', 'aria-hidden': 'true' }));
+const eltaLogo = () => serviceIcon('elta');
 // Where a program is in its channel's guide: the channel, its day and the
 // time it started ("愛爾達1台・10/6（二）19:30"), so it's found at once.
 function guideText(b, en = L() === 'en') {

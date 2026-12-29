@@ -36,6 +36,7 @@ import { fold } from './text.mjs';
 import { parseSplits } from './hoops.mjs';
 import { pctText, gbText } from './title.mjs';
 import { SITE, yyyymmdd, parseStatus, overByRule, freshHeadshot, fallbackLogo, parseSeries, knockoutRound, stageFrom, favChance, usDayOf, startOf, localSide as kitLocalSide, withLogo as kitWithLogo, parseScoreboard as kitParseScoreboard } from '#kit/sports-espn.mjs';
+import * as kitEspn from '#kit/sports-espn.mjs';
 export { SITE, yyyymmdd, parseStatus, overByRule, freshHeadshot, fallbackLogo, parseSeries, knockoutRound, favChance, startOf, usDayOf };
 
 export const STANDINGS = 'https://site.api.espn.com/apis/v2/sports';
@@ -418,7 +419,7 @@ export const farPage = (d, now = Date.now()) => /^\d{8}$/.test(d) && d > yyyymmd
 // `ahead`: a day three or more days off (its schedule, nothing live), live's unless said.
 export async function scoreboard(league, dates, keep = 6 * 3_600_000, ahead = LIVE_TTL) {
   const l = LEAGUES[league];
-  if (l?.asia) return asiaEvents(league, 0, now);
+  if (l?.asia) return asiaEvents(league);
   const list = [].concat(dates || []);
   // Scores on now: read again after 10 seconds (the proxy's live copy).
   // A day or month over: kept on the phone 6 hours, not asked again every few seconds.
@@ -749,7 +750,9 @@ export function seasonRounds(pages, league, at, july) {
 // has its rounds by name. Kept by season (a game of last season's opened
 // first had this season's counted on from it); a season that couldn't be
 // read is asked again a minute on, never kept as "no rounds".
+// (The NFL's week is on the game itself: kit nflWeek.)
 export function weekOf(e, onLoad) {
+  if (e?.week) return e.week;
   const l = LEAGUES[e?.league];
   if (!l?.espn || l.sport !== 'soccer' || (l.cup && !l.standings) || e.kind !== 'match' || e.round) return null;
   const d = new Date(Date.parse(e.start) || Date.now());
@@ -818,17 +821,37 @@ function keepRounds(key, rounds) {
 }
 // How a league counts its rounds: 'matchday' (第 N 比賽日: a cup's league
 // phase; MLS's calendar, where a side can sit one out), 'matchweek' (第 N 輪:
-// a league where every side plays every round), or null.
+// a league where every side plays every round), 'week' (第 N 週: the NFL's), or null.
 export function roundKind(league) {
   const l = LEAGUES[league];
+  if (league === 'nfl') return 'week';
   if (!l || l.sport !== 'soccer') return null;
   return l.cup || CALENDAR_ROUNDS.has(league) ? 'matchday' : 'matchweek';
+}
+// An NFL game whose day isn't set: the Taiwan days it can be on, from ESPN's own note ("Flex Game: 1/9
+// or 1/10", US days; an afternoon or night there is the next day here), or [].
+export function flexDays(e) {
+  const m = e?.league === 'nfl' && e.timeTbd && /^flex game: (\d+)\/(\d+)(?: or (\d+)\/(\d+))?/i.exec(e.note || '');
+  if (!m) return [];
+  const y = new Date(e.start).getUTCFullYear();
+  return [[m[1], m[2]], [m[3], m[4]]].filter(x => x[0]).map(([mo, d]) => new Date(Date.UTC(y, mo - 1, Number(d) + 1)).toISOString().slice(0, 10));
+}
+// The week a regular-season kickoff is in: the first is the week after Labor Day (September's first
+// Monday), each from its Tuesday; null out of the season's 18.
+export function nflWeekOf(at) {
+  const d = new Date(at - 5 * 3_600_000);
+  const y = d.getUTCMonth() < 6 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+  const first = Date.UTC(y, 8, 2 + ((8 - new Date(Date.UTC(y, 8, 1)).getUTCDay()) % 7));
+  const n = Math.floor((d - first) / (7 * 86_400_000)) + 1;
+  return n >= 1 && n <= 18 ? n : null;
 }
 // A round said in the reader's words, or a span of them ("第 6–7 輪").
 export function roundLabel(league, from, to = from, lang = 'zh') {
   if (!from) return '';
   const n = to && to !== from ? `${from}–${to}` : `${from}`;
-  const day = roundKind(league) === 'matchday';
+  const kind = roundKind(league);
+  const day = kind === 'matchday';
+  if (kind === 'week') return lang === 'en' ? `Week ${n}` : `第 ${n} 週`;
   if (lang === 'en') return `${day ? 'Matchday' : 'Matchweek'} ${n}`;
   return day ? `第 ${n} 比賽日` : `第 ${n} 輪`;
 }
@@ -2438,7 +2461,7 @@ export function parseSchedule(data, league) {
     const lg = own || league;
     const home = withLogo(lg, parseSide(comp?.competitors?.find(c => c.homeAway === 'home')));
     const away = withLogo(lg, parseSide(comp?.competitors?.find(c => c.homeAway === 'away')));
-    return { id: String(e.id), league: lg, kind: 'match', name: e.name, short: e.shortName, ...startOf(e.date, comp), status: overByRule(parseStatus(comp?.status), away, home, lg), home, away, venue: comp?.venue?.fullName || '', note: comp?.notes?.[0]?.headline || '',
+    return { id: String(e.id), league: lg, kind: 'match', name: e.name, short: e.shortName, ...startOf(e.date, comp), ...kitEspn.nflWeek?.(e, lg), status: overByRule(parseStatus(comp?.status), away, home, lg), home, away, venue: comp?.venue?.fullName || '', note: comp?.notes?.[0]?.headline || '',
       // Its stage, round and series as a day's board has them (kit sports-espn.mjs): an NBA Cup game marked
       // in a team's 賽程 and on the game opened from it, as from 賽事 (Jay 11-26: "unify it").
       stage: stageFrom({ seasonType: Number(e.seasonType?.type ?? e.season?.type) || 0, seasonSlug: e.season?.slug || '', typeAbbr: comp?.type?.abbreviation, note: comp?.notes?.[0]?.headline || '', name: e.name, cup: LEAGUES[lg]?.cup }),

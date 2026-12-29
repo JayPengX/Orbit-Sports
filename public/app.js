@@ -18,7 +18,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
 import { gameKey, matchOnly, endedFollows, theirNext } from './lib/follows.mjs';
-import { team as readTeam, winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
+import { team as readTeam, winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, flexDays, nflWeekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders } from './lib/leaders.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
@@ -2978,7 +2978,7 @@ function guideRow(p, events, now) {
         detail ? el('small', { class: 'tvg-detail', text: detail }) : null,
         ...(p.channels.length
           ? p.channels.map(c => el('span', { class: `tvg-ch${hasAudio(c, state.prefs.audio || 'en') ? ' mine' : ''}` }, [L(eltaChannel(c.ch).short).replace(/^愛爾達/, '體育'), el('i', { text: L(AUDIO_SHORT[c.audio] || AUDIO_SHORT.zh) })]))
-          : [el('span', { class: 'tvg-ch tbd', text: p.tba ? L({ zh: '對戰待公布', en: 'Teams TBA' }) : L({ zh: '頻道待公布', en: 'Channel TBA' }) })])
+          : [el('span', { class: 'tvg-ch tbd', text: p.tba ? [p.week && roundLabel('nfl', p.week, p.week, locale), L({ zh: '對戰待公布', en: 'Teams TBA' })].filter(Boolean).join(' · ') : L({ zh: '頻道待公布', en: 'Channel TBA' }) })])
       ])
     ]),
     on && watch ? watchLink(watch, { class: 'tvg-watch', text: L({ zh: '觀看', en: 'Watch' }) }) : null
@@ -2989,6 +2989,8 @@ function guideRow(p, events, now) {
 const ownShows = svc => (svc === 'elta' ? guideItems() : svc === 'hami' ? hamiShows(guideItems()) : []);
 const guideRead = new Map();
 const guideKey = (svc, d) => `${GUIDE_LEAGUES[svc].join()}|${d}`;
+// (The days that couldn't be read: said so, never 這天沒有節目, Jay 12-29.)
+const guideMissed = new Set();
 function readGuideDay(svc, d, then) {
   const key = guideKey(svc, d);
   if (!GUIDE_LEAGUES[svc] || (guideRead.has(key) && Date.now() - guideRead.get(key) < 10 * 60_000)) return;
@@ -2996,7 +2998,12 @@ function readGuideDay(svc, d, then) {
   const first = !guideRead.has(key);
   guideRead.set(key, first ? NaN : Date.now());
   readDay(GUIDE_LEAGUES[svc], d, { night: true })
-    .then(() => guideRead.set(key, Date.now()), () => guideRead.set(key, Date.now() - 9.5 * 60_000))
+    .then(out => {
+      if (out.failed) throw new Error('unread');
+      guideMissed.delete(key);
+      guideRead.set(key, Date.now());
+    })
+    .catch(() => (guideMissed.add(key), guideRead.set(key, Date.now() - 9.5 * 60_000)))
     .finally(then);
 }
 const dayGames = d => {
@@ -3007,7 +3014,7 @@ const guideDay = (svc, d) => {
   const own = ownShows(svc).filter(p => localDate(p.start) === d);
   const games = gameShows(svc, dayGames(d), tvOf, own);
   // (Netflix's NFL games are announced by their hour before their sides are.)
-  const tba = svc !== 'netflix' || games.length ? [] : namedGames(svc, 'nfl').filter(at => localDate(at) === d && at > Date.now()).map(at => ({ league: 'nfl', start: at, end: at + 210 * 60_000, teams: [], title: 'NFL', channels: [], tba: true }));
+  const tba = svc !== 'netflix' || games.length ? [] : namedGames(svc, 'nfl').filter(at => localDate(at) === d && at > Date.now()).map(at => ({ league: 'nfl', start: at, end: at + 210 * 60_000, teams: [], title: 'NFL', week: nflWeekOf(at), channels: [], tba: true }));
   return [...own, ...games, ...tba].sort((a, b) => a.start - b.start);
 };
 // The days a service has something, from today to two weeks on: its programs', and its leagues'
@@ -3071,6 +3078,7 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
   let picked = false;
   const again = () => s.dialog.isConnected && paint();
   const unread = d => GUIDE_LEAGUES[svc] && !(guideRead.get(guideKey(svc, d)) >= 0);
+  const missed = d => GUIDE_LEAGUES[svc] && guideMissed.has(guideKey(svc, d));
   // (Opened with nothing left today, the afternoon after the morning's games: on the next day
   // with showings, not on 這天沒有節目。 under a guide full of them, 11-12.)
   const showing = (d, now = Date.now()) => guideDay(svc, d).filter(p => d !== today() || p.end > now);
@@ -3091,7 +3099,7 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
     days = guideDays(svc, again);
     if (days.length && !days.includes(day)) day = days.find(d => d >= day) || days.at(-1);
     if (days.length && GUIDE_LEAGUES[svc]) readGuideDay(svc, day, again);
-    if (!picked && days.length && !unread(day) && !showing(day, now).length) {
+    if (!picked && days.length && !unread(day) && !missed(day) && !showing(day, now).length) {
       const next = days.find(d => d > day);
       if (next) return (day = next), paint();
     }
@@ -3109,7 +3117,7 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
       s.body,
       order.length > 1 ? el('div', { class: 'q-chips svc-rail', 'data-noswipe': '' }, order.map(id => el('button', { class: 'q-chip', type: 'button', 'aria-pressed': String(id === svc), onclick: () => pick(id) }, [serviceIcon(id), shortService(id)]))) : null,
       days.length ? kitUI.dayBar(strip, { flat: true, days, current: day, today: today(), bounds: { from: days[0], to: days.at(-1) }, clamp: v => days.find(d => d >= v) ?? days.at(-1), onPick: d => ((day = d), (picked = true), paint()) }) : null,
-      wait ? el('div', { class: 'q-card list tv-guide', 'aria-hidden': 'true' }, [el('div', { class: 'tvg-wait' }, [skeleton([60, 80, 70, 60])])]) : list.length ? card(list, now) : empty(days.length ? L({ zh: '這天沒有節目。', en: 'Nothing that day.' }) : L({ zh: '這兩週沒有節目。', en: 'Nothing in the next two weeks.' })),
+      wait ? el('div', { class: 'q-card list tv-guide', 'aria-hidden': 'true' }, [el('div', { class: 'tvg-wait' }, [skeleton([60, 80, 70, 60])])]) : list.length ? card(list, now) : missed(day) ? kitUI.empty({ icon: 'tv', title: L({ zh: '這天的節目還讀不到', en: "Couldn't read this day yet" }), action: { label: L({ zh: '再試一次', en: 'Try again' }), onTap: () => (guideRead.delete(guideKey(svc, day)), paint()) } }) : empty(days.length ? L({ zh: '這天沒有節目。', en: 'Nothing that day.' }) : L({ zh: '這兩週沒有節目。', en: 'Nothing in the next two weeks.' })),
       ...more.flatMap(([d, rows]) => [el('h3', { class: 'q-list-head tv-guide-day', text: `${kitUI.dayTop(d, { today: today() })} ${kitUI.dayNum(d, { today: today() })}` }), card(rows, now)]),
       el('div', { class: 'q-list svc-open' }, [watchLink(home, { class: 'q-cell chevron' }, [el('span', { class: 'q-cell-icon' }, [serviceIcon(svc)]), el('span', { class: 'q-cell-text' }, [el('span', { text: L({ zh: `打開 ${shortService(svc)}`, en: `Open ${shortService(svc)}` }) }), el('small', { text: home.free ? L({ zh: '免費', en: 'Free' }) : L({ zh: '需要訂閱', en: 'Needs a subscription' }) })])])])
     );
@@ -4680,7 +4688,10 @@ function renderScores() {
     // (Its 推薦 not known yet: the rows in their shape, drawn whole with their pills once read.)
     if (card && !picksReady(sc.date)) kitUI.waiting(card);
     else if (card && !whole) moreRows(card, shown.slice(FIRST_ROWS), row);
-    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), card || empty(t('noGames'))]);
+    // (The NFL's last weeks: days the league hasn't set yet, all on one day in ESPN's list, Jay 12-29.)
+    const flex = [...new Set(shown.flatMap(flexDays))].sort();
+    const unset = flex.length ? el('p', { class: 'day-note', text: L({ zh: `日期和時間還沒排定，會在 ${flex.map(d => dayLabel(d).split(' ')[0]).join(' 或 ')} 開打`, en: `Day and time not set yet: ${flex.map(d => dayLabel(d).split(' ')[0]).join(' or ')}` }) }) : null;
+    list = el('div', {}, [el('p', { class: 'day-head', text: [dayLabel(sc.date, { long: true }), wk, t('gamesN', { n: shown.length })].filter(Boolean).join(' · ') }), unset, card || empty(t('noGames'))]);
   }
   // The league as the page's head: its name, following it at the right.
   const name = leagueName(sc.league, locale);
