@@ -197,7 +197,9 @@ const HEADING_ONLY = /^(club|clubs|international|national team|team)$/i;
 // "2022–23" → 2022/2023; a single year as it is.
 const seasonOf = (a, b) => (b ? `${a}/${b.length === 2 ? a.slice(0, 2) + b : b}` : a);
 
-// What a trophy weighs: a footballer's page leads with what matters most, as
+// What a trophy weighs (individual awards on the same scale, INDIVIDUAL: the
+// Ballon d'Or above all, a big award under a league title, over a cup).
+// A footballer's page leads with what matters most, as
 // an NBA player's leads with his titles and MVPs (Jay 12-28: Haaland's list
 // opened on the Austrian league, the Champions League near its end).
 const TEAM_RANK = [
@@ -207,7 +209,7 @@ const TEAM_RANK = [
   [/^(Premier League|LaLiga|Serie A|Bundesliga|Ligue 1)$/, 85],
   [/^(Club World Cup|Africa Cup of Nations|Asian Cup)$|olympic/i, 75],
   [/^Europa League$/, 70],
-  [/^(FA Cup|Copa del Rey|Coppa Italia|DFB Pokal|Coupe de France)$/, 62],
+  [/^(FA Cup|Copa del Rey|Coppa Italia|DFB Pokal|Coupe de France)$/, 77],
   [/^(Conference League|UEFA Super Cup)$|nations league/i, 58],
   [/^EFL Cup$/, 45],
   [/super ?cup|supercopa|supercoppa|supercup|shield|trophée des champions|supertaça/i, 30],
@@ -221,37 +223,37 @@ const teamRank = name => TEAM_RANK.find(([re]) => re.test(name))[1];
 const INDIVIDUAL = [
   [/^Ballon d'Or$/i, 100, "Ballon d'Or", '金球獎'],
   [/^(The Best )?FIFA (Men's )?(World )?Player( of the Year)?$|^The Best FIFA Men's Player$/i, 96, 'The Best FIFA Player', 'FIFA 年度最佳球員'],
-  [/World Cup Golden Ball/i, 92, 'World Cup Golden Ball', '世界盃金球獎'],
-  [/^European Golden Shoe$/i, 90, 'European Golden Shoe', '歐洲金靴'],
-  [/^UEFA (Men's )?Player of the Year|^UEFA Best Player in Europe/i, 90, 'UEFA Player of the Year', '歐足聯年度最佳球員'],
-  [/World Cup Golden Boot/i, 88, 'World Cup Golden Boot', '世界盃金靴'],
-  [/^Premier League Player of the Season$/i, 88, 'Premier League Player of the Season', '英超賽季最佳球員'],
-  [/^La ?Liga (Best Player|Player of the Season)$/i, 88, 'LaLiga Player of the Season', '西甲賽季最佳球員'],
-  [/^Serie A (Footballer of the Year|Most Valuable Player|Best Player)$/i, 88, 'Serie A Player of the Season', '義甲賽季最佳球員'],
-  [/^Bundesliga Player of the Season$/i, 88, 'Bundesliga Player of the Season', '德甲賽季最佳球員'],
-  [/^(UNFP )?Ligue 1 Player of the Year$/i, 88, 'Ligue 1 Player of the Year', '法甲年度最佳球員'],
-  [/^PFA Players' Player of the Year$/i, 87, "PFA Players' Player of the Year", 'PFA 球員票選年度最佳'],
-  [/^Gerd Müller Trophy$/i, 86, 'Gerd Müller Trophy', '蓋德穆勒獎（年度最佳射手）'],
-  [/^Yashin Trophy$/i, 86, 'Yashin Trophy', '雅辛獎（年度最佳門將）'],
-  [/Champions League (top scorer|top goalscorer)/i, 86, 'Champions League top scorer', '歐冠金靴'],
-  [/(European Championship|EURO).*Player of the Tournament/i, 86, 'EURO Player of the Tournament', '歐洲盃最佳球員'],
-  [/^FWA Footballer of the Year$/i, 86, 'FWA Footballer of the Year', '英格蘭足球記者協會年度最佳'],
-  [/^Premier League Golden Boot$/i, 85, 'Premier League Golden Boot', '英超金靴'],
-  [/^Pichichi Trophy$/i, 85, 'Pichichi Trophy', '西甲金靴（皮奇奇獎）'],
-  [/^Capocannoniere$|^Serie A top scorer$/i, 85, 'Serie A top scorer', '義甲金靴'],
-  [/^Bundesliga top scorer$|Torjägerkanone/i, 85, 'Bundesliga top scorer', '德甲金靴'],
-  [/^Ligue 1 top scorer$/i, 85, 'Ligue 1 top scorer', '法甲金靴'],
-  [/^Kopa Trophy$/i, 84, 'Kopa Trophy', '柯帕獎（年度最佳年輕球員）'],
-  [/Champions League Forward of the Season/i, 84, 'Champions League Forward of the Season', '歐冠賽季最佳前鋒'],
-  [/Champions League Midfielder of the Season/i, 84, 'Champions League Midfielder of the Season', '歐冠賽季最佳中場'],
-  [/Champions League Defender of the Season/i, 84, 'Champions League Defender of the Season', '歐冠賽季最佳後衛'],
-  [/Champions League Goalkeeper of the Season/i, 84, 'Champions League Goalkeeper of the Season', '歐冠賽季最佳門將'],
-  [/^Premier League Young Player of the Season$/i, 74, 'Premier League Young Player of the Season', '英超賽季最佳年輕球員'],
-  [/^PFA Young Player of the Year$/i, 74, 'PFA Young Player of the Year', 'PFA 年度最佳年輕球員'],
-  [/^Golden Boy$/i, 74, 'Golden Boy', '金童獎'],
-  [/FIFPRO (Men's )?World 11|FIFA (FIFPRO )?Men's World 11/i, 72, "FIFPRO Men's World 11", 'FIFPRO 年度世界最佳陣容'],
-  [/^UEFA Team of the Year$/i, 70, 'UEFA Team of the Year', '歐足聯年度最佳陣容'],
-  [/Nations League top scorer/i, 60, 'Nations League top scorer', '歐國聯射手王']
+  [/World Cup Golden Ball/i, 88, 'World Cup Golden Ball', '世界盃金球獎'],
+  [/^European Golden Shoe$/i, 84, 'European Golden Shoe', '歐洲金靴'],
+  [/^UEFA (Men's )?Player of the Year|^UEFA Best Player in Europe/i, 84, 'UEFA Player of the Year', '歐足聯年度最佳球員'],
+  [/World Cup Golden Boot/i, 80, 'World Cup Golden Boot', '世界盃金靴'],
+  [/^Premier League Player of the Season$/i, 80, 'Premier League Player of the Season', '英超賽季最佳球員'],
+  [/^La ?Liga (Best Player|Player of the Season)$/i, 80, 'LaLiga Player of the Season', '西甲賽季最佳球員'],
+  [/^Serie A (Footballer of the Year|Most Valuable Player|Best Player)$/i, 80, 'Serie A Player of the Season', '義甲賽季最佳球員'],
+  [/^Bundesliga Player of the Season$/i, 80, 'Bundesliga Player of the Season', '德甲賽季最佳球員'],
+  [/^(UNFP )?Ligue 1 Player of the Year$/i, 80, 'Ligue 1 Player of the Year', '法甲年度最佳球員'],
+  [/^PFA Players' Player of the Year$/i, 72, "PFA Players' Player of the Year", 'PFA 球員票選年度最佳'],
+  [/^Gerd Müller Trophy$/i, 76, 'Gerd Müller Trophy', '蓋德穆勒獎（年度最佳射手）'],
+  [/^Yashin Trophy$/i, 76, 'Yashin Trophy', '雅辛獎（年度最佳門將）'],
+  [/Champions League (top scorer|top goalscorer)/i, 76, 'Champions League top scorer', '歐冠金靴'],
+  [/(European Championship|EURO).*Player of the Tournament/i, 76, 'EURO Player of the Tournament', '歐洲盃最佳球員'],
+  [/^FWA Footballer of the Year$/i, 76, 'FWA Footballer of the Year', '英格蘭足球記者協會年度最佳'],
+  [/^Premier League Golden Boot$/i, 79, 'Premier League Golden Boot', '英超金靴'],
+  [/^Pichichi Trophy$/i, 79, 'Pichichi Trophy', '西甲金靴（皮奇奇獎）'],
+  [/^Capocannoniere$|^Serie A top scorer$/i, 79, 'Serie A top scorer', '義甲金靴'],
+  [/^Bundesliga top scorer$|Torjägerkanone/i, 79, 'Bundesliga top scorer', '德甲金靴'],
+  [/^Ligue 1 top scorer$/i, 79, 'Ligue 1 top scorer', '法甲金靴'],
+  [/^Kopa Trophy$/i, 72, 'Kopa Trophy', '柯帕獎（年度最佳年輕球員）'],
+  [/Champions League Forward of the Season/i, 72, 'Champions League Forward of the Season', '歐冠賽季最佳前鋒'],
+  [/Champions League Midfielder of the Season/i, 72, 'Champions League Midfielder of the Season', '歐冠賽季最佳中場'],
+  [/Champions League Defender of the Season/i, 72, 'Champions League Defender of the Season', '歐冠賽季最佳後衛'],
+  [/Champions League Goalkeeper of the Season/i, 72, 'Champions League Goalkeeper of the Season', '歐冠賽季最佳門將'],
+  [/^Premier League Young Player of the Season$/i, 60, 'Premier League Young Player of the Season', '英超賽季最佳年輕球員'],
+  [/^PFA Young Player of the Year$/i, 60, 'PFA Young Player of the Year', 'PFA 年度最佳年輕球員'],
+  [/^Golden Boy$/i, 60, 'Golden Boy', '金童獎'],
+  [/FIFPRO (Men's )?World 11|FIFA (FIFPRO )?Men's World 11/i, 66, "FIFPRO Men's World 11", 'FIFPRO 年度世界最佳陣容'],
+  [/^UEFA Team of the Year$/i, 60, 'UEFA Team of the Year', '歐足聯年度最佳陣容'],
+  [/Nations League top scorer/i, 52, 'Nations League top scorer', '歐國聯射手王']
 ];
 const MINOR = /of the month|goal of|\bfans?'?\b|rookie|team of the|squad of the|dream|\bXI\b|breakthrough|nominee|runners?-up|third|shortlist|iffhs|\besm\b|globe soccer|guardian|fourfourtwo|onze|\bespn\b|kicker|\bvdv\b|sports personality|sportsperson|idrettsgallaen|world soccer|\bU-?\d{2}\b|youth|record|save of|best goal|puskás|golden player|laureus/i;
 // (A club's own award, "Manchester City Player of the Season": the club's, not the game's.)
@@ -261,7 +263,7 @@ const individualOf = (label, target = '') => {
   if (YOUTH.test(label) || CLUB_OWN.test(target)) return null;
   const known = INDIVIDUAL.find(([re]) => re.test(label));
   if (known) return { name: known[2], zh: known[3], rank: known[1] };
-  return MINOR.test(label) || /\bF\.?C\.? /.test(label) ? null : { name: label, zh: '', rank: 40 };
+  return MINOR.test(label) || /\bF\.?C\.? /.test(label) ? null : { name: label, zh: '', rank: 35 };
 };
 // A list's seasons newest first, and its count.
 const tidy = w => {

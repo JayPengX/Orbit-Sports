@@ -7760,34 +7760,29 @@ export async function openPlayer(league, id, fallback = {}) {
     // (A footballer's: each competition won said in full, 歐霸盃冠軍, with the club he won it with; Jay 2026-10-31: "what is 歐霸".)
     const trophyName = name => (en ? `${name} winner` : OLYMPIC.test(name) ? '奧運足球金牌' : trophyWord(name) ? `${trophyWord(name)}冠軍` : zhLater(name, 'en', x => `${x}冠軍`));
     const awardsOf = (list, comps = false) => card(W('榮譽', 'Honours'), el('ul', { class: 'award-list' }, list.map(w => el('li', {}, [el('strong', {}, [comps ? trophyName(w.name) : zhLater(w.name)]), w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : null, w.seasons.length ? el('small', { class: 'muted', text: [...(w.teams || []).map(t => (en ? t : teamNameZh('', t, 'soccer')?.short || t.replace(/^(.+?)( U-?\d\d)?$/, (m, c, u = '') => countryName(c, L()) + u))), w.seasons.slice(0, 6).map(x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2').replace(/^(\d{4})\s+\D+$/, '$1')).join(' · ') + (w.seasons.length > 6 ? ' …' : '')].join(' · ') }) : null]))));
-    // A footballer's, no longer than an NBA player's (Jay 12-28: Haaland's was "way worse", then
-    // "too long, NBA ain't even that long"): a line a trophy, its count or its season at the end;
-    // his sides' four biggest, his own three that weigh most, the rest behind one 再看
-    // (career.mjs parseWikiHonours: each by its weight).
-    const [TEAM_SHOWN, SOLO_SHOWN] = [4, 3];
+    // A footballer's, the NBA player's card exactly (Jay 12-29: "you see how terribly different
+    // this is?"): one list, his sides' trophies and his own awards together by weight (career.mjs
+    // parseWikiHonours: the Champions League and the league first, a big award under them, the
+    // cups after), each row as the NBA's: its name, its count (1× too), every season under it.
+    // As many as ESPN gives an NBA player (eight), the rest behind 再看.
+    const HONOURS_SHOWN = 8;
     const shortSeason = x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2');
-    const awardLine = (name, w, club = '') =>
-      el('li', { class: 'award-line', title: [club, w.seasons.map(shortSeason).join(' · ')].filter(Boolean).join(' · ') }, [
-        el('strong', { class: 'one-line' }, [name]),
-        w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : el('small', { class: 'muted num', text: shortSeason(w.seasons[0] || '') })
+    const honourRow = w =>
+      el('li', {}, [
+        el('strong', {}, [w.solo ? (en ? w.name : w.zh || zhLater(w.name)) : trophyName(w.name)]),
+        el('span', { class: 'award-count num', text: `${w.seasons.length}×` }),
+        el('small', { class: 'muted', text: w.seasons.map(shortSeason).join(' · ') })
       ]);
-    const clubOf = w => (w.teams || []).map(t => (en ? t : teamNameZh('', t, 'soccer')?.short || t)).join(' · ');
     const footballAwards = (team, solo) => {
-      const box = el('div', { class: 'award-groups' });
-      let all = false;
-      const draw = () => {
-        const t = all ? team : team.slice(0, TEAM_SHOWN);
-        const o = all ? solo : solo.slice(0, SOLO_SHOWN);
-        const left = team.length - t.length + solo.length - o.length;
+      const all = [...team, ...solo.map(w => ({ ...w, solo: true }))].sort((x, y) => y.rank - x.rank || y.seasons.length - x.seasons.length || (y.seasons[0] || '').localeCompare(x.seasons[0] || ''));
+      const box = el('div');
+      let open = false;
+      const draw = () =>
         put(
           box,
-          t.length ? el('p', { class: 'mini-h', text: W('團隊榮譽', 'With his teams') }) : null,
-          t.length ? el('ul', { class: 'award-list compact' }, t.map(w => awardLine(trophyName(w.name), w, clubOf(w)))) : null,
-          o.length ? el('p', { class: 'mini-h award-solo-h', text: W('個人獎項', 'Individual') }) : null,
-          o.length ? el('ul', { class: 'award-list compact' }, o.map(w => awardLine(en ? w.name : w.zh || zhLater(w.name), w))) : null,
-          left > 0 || all ? moreToggle({ more: W(`再看 ${left} 項`, `${left} more`), less: W('收起', 'Fewer'), open: all, onToggle: open => ((all = open), draw()) }) : null
+          el('ul', { class: 'award-list' }, (open ? all : all.slice(0, HONOURS_SHOWN)).map(honourRow)),
+          all.length > HONOURS_SHOWN ? moreToggle({ more: W(`再看 ${all.length - HONOURS_SHOWN} 項`, `${all.length - HONOURS_SHOWN} more`), less: W('收起', 'Fewer'), open, onToggle: o => ((open = o), draw()) }) : null
         );
-      };
       draw();
       return card(W('榮譽', 'Honours'), box);
     };
