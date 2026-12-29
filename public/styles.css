@@ -1044,6 +1044,8 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .lg-text { display: grid; gap: 1px; min-width: 0; }
 .lp-goals .lg-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .lg-sub { font-size: 12px; color: var(--q-muted); font-weight: 600; }
+/* Why a play is among a game's few: the row's point, never faint. */
+.lp-goals .lg-why { color: var(--q-text); font-size: 13px; }
 .lg-how { font-size: 12px; color: var(--q-text-2, var(--q-muted)); font-weight: 600; }
 /* An assist: the player's small face and name, a tap to their page. */
 .lg-help { display: flex; min-width: 0; }
@@ -1678,8 +1680,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .wp-sides { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 2px 0; }
 .wp-sides .logo, .wc-labels .logo { width: 20px; height: 20px; flex: none; vertical-align: 0; object-fit: contain; }
 .wp-axis-in { margin-left: 30px; }
-.wp-gain { --side: var(--q-text-2); color: var(--side); background: color-mix(in srgb, var(--side) 16%, transparent); }
-.wp-gain.home, .wp-gain.away { color: var(--side); background: color-mix(in srgb, var(--side) 16%, transparent); }
+.wp-gain { --side: var(--q-text-2); color: var(--ink, var(--side)); background: color-mix(in srgb, var(--side) 16%, transparent); }
+.wp-gain.home, .wp-gain.away { color: var(--ink, var(--side)); background: color-mix(in srgb, var(--side) 16%, transparent); }
 /* The F1 chart's drivers: each face in a ring of their team's colour (a teammate's dashed, as their line). */
 .rc-chips { gap: 6px 12px; }
 .rc-chip i.rc-face { display: inline-grid; width: 24px; height: 24px; border-radius: 50%; background: none; box-sizing: border-box; border: 2px solid var(--team); padding: 1px; }
@@ -3041,9 +3043,9 @@ html[data-app] .home-board .hb-low .tm-row { overflow: hidden; border-radius: va
 /* A 320 phone's plays: the score under the clock, so the name has the row's room
    (one line, its surname alone only where even that won't fit). */
 @media (max-width: 359px) {
-  .plays li:not(.period-head):not(.run-mark) { grid-template-columns: 50px minmax(0, 1fr); row-gap: 2px; }
+  .plays li:not(.period-head):not(.run-mark) { grid-template-columns: 56px minmax(0, 1fr); row-gap: 2px; }
   .plays li:not(.period-head):not(.run-mark) > .play-when { grid-column: 1; grid-row: 1; align-self: end; }
-  .plays li:not(.period-head):not(.run-mark) > strong.num { grid-column: 1; grid-row: 2; align-self: start; font-size: 12.5px; }
+  .plays li:not(.period-head):not(.run-mark) > strong.num { grid-column: 1; grid-row: 2; align-self: start; font-size: 12px; }
   .plays li:not(.period-head):not(.run-mark) > .play-when + * { grid-column: 2; grid-row: 1 / span 2; }
 }
 

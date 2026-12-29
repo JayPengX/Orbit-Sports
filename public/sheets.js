@@ -18,11 +18,11 @@ import { onCourt, onPitch, pitchSpots, minutesPlayed } from './lib/onfield.mjs';
 import { playPeriod, withNewest } from './lib/live.mjs';
 import { personKey, pitcherRole } from './lib/mlb.mjs';
 import { lineXs, periodMarks, pointStamp, stampAt, quietRuns, periodName, nearestMoment, momentsAt, holdToEnd, sideColors, readableOn, hasHue, gameArc, heroColor as cardColor } from './lib/wpline.mjs';
-import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, sentence, footballPlayZh } from './lib/moments.mjs';
+import { playMoments, eventMoments, raceMoments, scoreAt, bandName, lateClock, feedText, playParts, playText, goalHowParts, basketEn, footballPlayZh } from './lib/moments.mjs';
 import { controlBands, causeOf, PM_LEAGUE } from './lib/winprob.mjs';
 import { nameScore } from '#kit/sports-winprob.mjs';
 import { soccerLine, shotsOf, furthest, mostGoals } from './lib/soccerwp.mjs';
-import { foldPlays, isSub, foulZh, foulEn, liveState, clutchPlays } from './lib/plays.mjs';
+import { foldPlays, isSub, liveState, decidingPlays, whyText } from './lib/plays.mjs';
 import { statName, boxHead, statsTitle, metric, fixedWord, dateText, injuryZh, injuryWhatZh, seriesLineZh, weatherZh, pitchZh, posZh, standingZh, leaderValue, teamStatRows } from './lib/statnames.mjs';
 import { f1Driver, f1Constructor, countryName, logoPicture, countryFlag } from '#kit/logos.mjs';
 import { isFlag } from '#kit/photos.mjs';
@@ -807,7 +807,7 @@ function liveChips(e, sm) {
   const tint = tintOf(e);
   const sideOf = id => (String(id) === String(e.home.id) ? 'home' : 'away');
   const short = id => sm.byId[id]?.short || sm.byId[id]?.name || (sideOf(id) === 'home' ? e.home : e.away).short || '';
-  const chip = (text, id = null) => el('span', { class: `wp-gain lp-chip${id ? ` ${sideOf(id)}` : ''}`, style: id && tint[sideOf(id)] ? `--side:${tint[sideOf(id)]}` : null, text });
+  const chip = (text, id = null) => el('span', { class: `wp-gain lp-chip${id ? ` ${sideOf(id)}` : ''}`, style: id && tint[sideOf(id)] ? sideStyle(tint[sideOf(id)]) : null, text });
   const chips = [];
   if (now.run) chips.push(chip(en ? `${short(now.run.team)} ${now.run.mine}-${now.run.theirs} run` : `${short(now.run.team)} ${now.run.mine}-${now.run.theirs} 攻勢`, now.run.team));
   if (now.drought) chips.push(chip(en ? `${short(now.drought.team)} no FG ${mmss(now.drought.secs)}` : `${short(now.drought.team)} ${mmss(now.drought.secs)} 未投進`, now.drought.team));
@@ -974,7 +974,7 @@ const helpersLine = (league, helpers) => (helpers?.length ? fitLine(el('span', {
 // owner, 2026-10-18: a game on had its goals there, one over had nothing):
 // football's goals and red cards, each with how it went in and who set it
 // up; baseball's scoring plays (the inning, the batter, what he did, the
-// RBIs); basketball's top scorer on each side and its deciding stretch;
+// RBIs); basketball's top scorer on each side and the plays that decided it;
 // each with the score after it. From the game's own page (sm); a game on
 // gets its situation above it (livePanel).
 export function storyRows(e, sm) {
@@ -990,15 +990,9 @@ export function storyRows(e, sm) {
       .map(k => ({ kind: /red-card/.test(k.type) ? 'red' : /own-goal/.test(k.type) ? 'own' : /penalty/.test(k.type) ? 'pen' : 'goal', minute: k.clock, team: k.team, who: k.who, person: k.pic, how: k.scoring ? goalHowParts(lineOf(k)?.text || k.text, k.type, en) : null, helpers: k.scoring ? lineOf(k)?.helpers || k.helpers || null : null }));
     return events.length ? goalTimeline(e, events) : null;
   }
-  // Basketball, a game of a hundred baskets: its deciding stretch, if it had
-  // one (one possession in the last two minutes of the fourth or an overtime): each
-  // basket from there, how it went in (a three, a layup, a dunk, who
-  // assisted), the score after it.
-  const secs = c => {
-    const [m, x] = String(c || '').split(':');
-    return x == null ? Number(m) || 0 : Number(m) * 60 + (Number(x) || 0);
-  };
-  const plays = sport === 'basketball' ? clutchPlays(foldPlays(sm.feed || []), secs, (sm.status || e.status)?.state === 'post') : (sm.plays || []).filter(p => p.team && p.home != null && p.away != null);
+  // Basketball, a game of a hundred baskets: the plays that decided a close
+  // one (plays.mjs decidingPlays), each with why under it, the score after it.
+  const plays = sport === 'basketball' ? decidingPlays(foldPlays(sm.feed || []), (sm.status || e.status)?.state === 'post') : (sm.plays || []).filter(p => p.team && p.home != null && p.away != null);
   if (!plays.length) return null;
   const sideOf = p => (p.team === String(e.home.id) ? 'home' : 'away');
   // (A clock's period over its time, each on its line: the minute's column is narrow.)
@@ -1013,24 +1007,18 @@ export function storyRows(e, sm) {
       // (Baseball as its key moments say it, short in both languages: who, what, the RBIs.)
       // (Baseball: the batter on the line, what he did and its RBIs under it, as its key moments: one line ran onto three.)
       const hit = sport === 'baseball' ? playText(sport, { ...p, scoring: true }, en, tname) : '';
-      // (Basketball: a free-throw trip's foul under it, R. Jenkins 犯規.)
-      const { main, sub } = sport === 'baseball' ? (p.who && hit.startsWith(`${p.who} `) ? { main: p.who, sub: hit.slice(p.who.length + 1) } : { main: hit, sub: '' }) : sport === 'basketball' ? { main: en ? basketEn(p) : playParts(feedText(sport, p, en, tname), '').main, sub: en ? foulEn(p.foul) : foulZh(p.foul) } : playParts(feedText(sport, p, en, tname), '');
+      const { main, sub } = sport === 'baseball' ? (p.who && hit.startsWith(`${p.who} `) ? { main: p.who, sub: hit.slice(p.who.length + 1) } : { main: hit, sub: '' }) : sport === 'basketball' ? { main: en ? basketEn({ ...p, who: p.who || tname }) : playParts(feedText(sport, p, en, tname), '').main, sub: '' } : playParts(feedText(sport, p, en, tname), '');
       // Who helped (an assist): the player's face, a tap away (not their name in brackets).
       const helper = helpersLine(e.league, p.helpers);
       const pic = p.pic ? personPic({ ...p.pic, en: p.pic.name }, e.league, 'sm round') : logo(team.logo, tname, 'sm');
-      // A trip that came up empty: who got the ball back under it (the rebounder's team badge), the score as it was, faint.
-      // (A defensive one just 籃板: "V. Edgecombe 防守籃板" was cut at 320; an offensive one said, a second chance.)
-      const off = p.reb && /offensive/i.test(`${p.reb.type} ${p.reb.text}`);
-      const back = p.reb ? [p.reb.who || '', en ? (off ? 'off. rebound' : 'rebound') : off ? '進攻籃板' : '籃板'].filter(Boolean).join(' ') : '';
-      const rebTeam = p.reb && [e.home, e.away].find(t => String(t.id) === p.reb.team);
-      const under = p.empty ? (back ? fitLine(el('small', { class: 'lg-sub' }, [rebTeam ? teamTag(rebTeam, back, e.league, { tap: false }) : document.createTextNode(back)])) : fitLine(el('small', { class: 'lg-sub' }, [teamTag(team, tname, e.league, { tap: false })]))) : null;
-      const said = p.empty ? (en ? (p.ft ? basketEn(p) : sentence(p.text)) : playParts(feedText(sport, p, false, tname), '').main) : main;
-      const second = under || helper || fitLine(el('small', { class: 'lg-sub' }, [teamTag(team, sport === 'baseball' && sub ? sub : [tname, sub].filter(Boolean).join(' · '), e.league, { tap: false })]));
+      // (Basketball: why the play is here, 反超，此後未再落後, by its team's badge; the assist and the foul are 過程's.)
+      const why = p.why ? el('small', { class: 'lg-sub lg-why' }, [teamTag(team, whyText(p.why, en), e.league, { tap: false })]) : null;
+      const second = why || helper || fitLine(el('small', { class: 'lg-sub' }, [teamTag(team, sport === 'baseball' && sub ? sub : [tname, sub].filter(Boolean).join(' · '), e.league, { tap: false })]));
       // Who on a line of their own, what they did and the rest under it (as 過程's rows: never a long name squeezed smaller, Jay 2026-11-03).
-      const split = !en && sport === 'basketball' ? PLAY_WHO.exec(said) : null;
-      const who = [pic, el('span', { class: 'lg-text' }, split ? [el('span', { class: 'lg-name lg-who-name', text: split[1] }), el('span', { class: 'lg-line' }, [el('span', { class: 'lg-what', text: split[2] }), second])] : [fitLine(el('span', { class: 'lg-name', text: said })), second])];
+      const split = !en && sport === 'basketball' ? PLAY_WHO.exec(main) : null;
+      const who = [pic, el('span', { class: 'lg-text' }, split ? [el('span', { class: 'lg-name lg-who-name', text: split[1] }), el('span', { class: 'lg-line' }, [el('span', { class: 'lg-what', text: split[2] }), second])] : [fitLine(el('span', { class: 'lg-name', text: main })), second])];
       const can = p.pic?.id && LEAGUES[e.league]?.espn && /^\d+$/.test(String(p.pic.id));
-      return el('li', { class: `lg-${s2}${p.empty ? ' lg-empty' : ''}` }, [
+      return el('li', { class: `lg-${s2}` }, [
         el('span', { class: 'lg-min num' }, [when(p)].flat().map(x => el('span', { text: x }))),
         can ? el('button', { class: 'lg-who tap', type: 'button', 'aria-label': p.pic.name || '', onclick: ev => (ev.stopPropagation(), ctx.openPlayer(e.league, String(p.pic.id), { name: p.pic.name, logo: p.pic.headshot })) }, who) : el('span', { class: 'lg-who' }, who),
         el('span', { class: 'lg-score num' }, inOrder(e, ['away', 'home']).flatMap((k, i) => [i ? document.createTextNode('–') : null, el('b', { class: k === s2 && !p.empty ? 'on' : '', text: String(p[k]) })]).filter(Boolean))
@@ -1663,7 +1651,8 @@ function matchSection(view, d, e, table, lw = {}) {
       const m = (p.ids || [p.id]).map(id => id && marks.get(id)).find(Boolean) || null;
       const runs = Boolean(m && (m.periods || m.rally));
       const delta = m ? Math.round(Math.abs(m.delta) * 100) : 0;
-      const chip = () => !delta ? null : el('span', { class: `wp-gain ${m.side}`, style: tint[m.side] ? `--side:${tint[m.side]}` : null, text: `${m.side === 'home' ? sideShort(e.home.id) : sideShort(e.away.id)} +${delta}%` });
+      // (A key play says why it's one, then its swing, in its side's colour: 反超，此後未再落後 +15%.)
+      const chip = () => !delta && !m?.why ? null : el('span', { class: `wp-gain ${m.side}`, style: tint[m.side] ? sideStyle(tint[m.side]) : null, text: m.why ? `${m.why}${delta ? ` +${delta}%` : ''}` : `${m.side === 'home' ? sideShort(e.home.id) : sideShort(e.away.id)} +${delta}%` });
       const what = [p.id, p.clock, said(p), p.home, p.away, p.scoring, p.team, p.pic?.id, sport === 'soccer' ? period : '', m ? [m.side, delta, m.text, m.team, runs] : 0, clockless, L()];
       // A run: a line of its own after the play that ended it (its words, its swing).
       // (Its side's logo where a play has its face; the row tinted in the shirt that side wore, the chart's colour.)
@@ -1688,7 +1677,7 @@ function matchSection(view, d, e, table, lw = {}) {
         make: () => {
           // A key play: its swing under its words (the score stays on the right).
           const line = playLine(e.league, p, side(p.team));
-          if (m && !runs && delta) line.querySelector('.play-words')?.append(chip());
+          if (m && !runs) line.querySelector('.play-words')?.append(...[chip()].filter(Boolean));
           // (A score tinted in the shirt its side wore, as the chart colours it.)
           const by = String(p.team) === String(e.home.id) ? 'home' : String(p.team) === String(e.away.id) ? 'away' : '';
           return el('li', { class: [p.scoring ? 'scoring' : '', m && !runs ? 'key' : ''].filter(Boolean).join(' '), style: (p.scoring || (m && !runs)) && tint[by] ? `--side:${tint[by]}` : null }, [
@@ -2301,6 +2290,8 @@ function tintOf(e) {
 }
 // Each side's colour as text: its band's, darker (or lighter) to read at 4.5:1.
 const inkOf = c => readableOn(c, cardBg(), 4.5) || c;
+// A side's chip: tinted in its colour, its words in its ink.
+const sideStyle = c => `--side:${c};--ink:${inkOf(c)}`;
 // Each side's colour for its players' rings: the win chance chart's, so a
 // side's ring is the colour its line is (the owner, 2026-10-17: Chelsea's
 // ring navy on the pitch, its line white).
@@ -2543,7 +2534,7 @@ function winProbCard(line, e, timeline, events = []) {
   // (The moment's side, never the sign of its number: a score helps only the side that scored, Jay 2026-11-06.)
   const gain = m => `${side[m.side].name} +${Math.round(Math.abs(m.delta) * 100)}%`;
   // (None on a decided game's run to the result: no price there to move; none where it didn't move.)
-  const gainChip = m => pts[m.i]?.settled || !Math.round(Math.abs(m.delta) * 100) ? null : el('span', { class: `wp-gain ${m.side}`, style: `--side:${sideC(m.side)}`, text: gain(m) });
+  const gainChip = m => pts[m.i]?.settled || !Math.round(Math.abs(m.delta) * 100) ? null : el('span', { class: `wp-gain ${m.side}`, style: sideStyle(sideC(m.side)), text: gain(m) });
   // The key moment closest to a finger (within 2.5% of the chart), if any.
   const near = i => nearestMoment(listed, xs, i);
   // The sides in the cards' order, adding up to 100.
@@ -2575,7 +2566,7 @@ function winProbCard(line, e, timeline, events = []) {
   const face = m => (m.own ? el('span', { class: 'wp-pair og' }, [teamTap(sideOfTeam(m.team)), m.by ? personTap(e.league, m.by, personPic(m.by, e.league, 'sm round')) : null].filter(Boolean)) : m.pics?.length > 1 ? el('span', { class: 'wp-pair' }, m.pics.map(p => personTap(e.league, p, personPic(p, e.league, 'sm round')))) : m.pic ? personTap(e.league, m.pic, personPic(m.pic, e.league, 'sm round')) : m.team ? teamTap(String(m.team) === String(e.home.id) ? e.home : e.away) : momentGlyph(m.icon));
   // Dotted on the line: the big swings and a lead taken or tied, never two crowding each other (the bigger kept; a lead taken first).
   // (Baseball: a run scored over a pitch next to it.)
-  const weight = m => (m.always ? 2 : 0) + (m.rally ? 1 : 0) + (m.turned ? 1 : 0) + Math.abs(m.delta);
+  const weight = m => (m.always || m.decides ? 2 : 0) + (m.rally ? 1 : 0) + (m.turned ? 1 : 0) + Math.abs(m.delta);
   // A moment's dot on the edge of the band of the side it helped (the home
   // side's above, the away side's below the draw), not in the draw's middle.
   const pinY = m => (asLine ? 1 - pts[m.i].home : m.side === 'home' ? pts[m.i].home : pts[m.i].home + (pts[m.i].draw ?? 0));
@@ -2588,7 +2579,7 @@ function winProbCard(line, e, timeline, events = []) {
   // (A soccer game's goals and red cards always: Ipswich–Man City's five goals moved a favourite's price little, and none had a dot.)
   // (A goal always: Messi's 2–0 at 56' and 3–0 at 60' sat closer than the
   // spacing, and the second went unlisted; only one on top of another goes.)
-  for (const m of moments.filter(m => Math.abs(m.delta) >= 0.12 || m.turned || m.always).sort((a, b) => weight(b) - weight(a))) if (dotted.every(d => Math.abs(xs[d.i] - xs[m.i]) >= (m.always ? 0.012 : 0.04))) dotted.push(m);
+  for (const m of moments.filter(m => Math.abs(m.delta) >= 0.12 || m.turned || m.always || m.decides).sort((a, b) => weight(b) - weight(a))) if (m.decides || dotted.every(d => Math.abs(xs[d.i] - xs[m.i]) >= (m.always ? 0.012 : 0.04))) dotted.push(m);
   // The list is the dotted ones, in the game's order (the owner, 2026-10-18:
   // a moment listed with no dot read as one that didn't matter).
   const listed = [...dotted].sort((a, b) => a.i - b.i);

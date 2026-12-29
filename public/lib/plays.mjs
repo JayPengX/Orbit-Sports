@@ -223,73 +223,106 @@ export function nbaTimeouts(feed, teamId, { period = 0, clock = '' } = {}) {
   return { left, used: 7 - left };
 }
 
-// The closing stretch: the fourth's last two minutes and, a game gone to
-// overtime, the last overtime's last two (Jay 11-18, 黃蜂–湖人: the fourth's
-// end gone); only when it came down to one possession (3 points or fewer at
-// some point in it, or a tie); none in a game the leader saw out
-// (Cavaliers–76ers, 2026-10-22). A game over starts its last period's
-// stretch where it was last level or the loser ahead (Jay 12-03,
-// Thunder–Lakers). From there only the plays that decided it, at most
-// `CLUTCH_MAX` (Jay 12-28, 76ers–快艇: twelve rows, misses six down and free
-// throws that changed nothing): a basket that tied it or put a side ahead,
-// one that made it a one-possession game or took it out of one, one inside
-// it; a trip that came up empty with the game a possession or less (a miss
-// with who took the rebound, a turnover), the trailing side's first. Fouls,
-// timeouts and changes are never listed; a free-throw trip is one row with
-// its foul (foldPlays).
-export const CLUTCH_MAX = 5;
+// The plays that decided a close game, each with why it's one (Jay 12-29:
+// Edgecombe's three that made it six, five misses in a row at 108–109: "make
+// no sense, not the lead, not special, don't know why"). Told from the
+// result back, never by a play's own size:
+//   - the basket that put the winner ahead for good (反超，此後未再落後; in the
+//     last half minute, 致勝分), wherever in the last period it came;
+//   - the ties and leads traded in the last two minutes, the last one first,
+//     and the basket that sent it to overtime;
+//   - after it, how near the other side came (追到剩 1 分), and the points that
+//     ended it (鎖定勝局): the winner's first after the other side's last real
+//     chance; with none, that chance itself, missed (追平機會落空).
+// Nothing else: never a miss that only kept the score, a basket in a lead
+// already safe, points after it was over. At most DECIDING_MAX, the game's
+// order. Only a game within one possession somewhere in its last two minutes
+// has any. `feed`: foldPlays' rows; a game on has no 此後 or 鎖定 yet.
+export const DECIDING_MAX = 5;
+const POSSESSION = 3;
 const MISS = /\bmisses\b|\bblocks\b/i;
 const LOST = /turnover|bad pass|traveling|lost ball|offensive foul|shot clock/i;
-const margin = p => Number(p.home) - Number(p.away);
-export function clutchPlays(feed, secs, over = false) {
-  const scored = feed.filter(p => p.scoring && p.team && p.home != null && p.away != null);
-  const end = Math.max(4, ...feed.map(p => p.periodNum || 0));
-  const late = p => (p.periodNum === 4 || p.periodNum === end) && secs(p.clock) <= 120;
-  const first = scored.findIndex(late);
-  if (first < 0) return [];
-  const gap = p => Math.abs(margin(p));
-  if (Math.min(...[scored[first - 1] || { home: 0, away: 0 }, ...scored.slice(first).filter(late)].map(gap)) > 3) return [];
-  // Each basket's score before it, and which side is home (the side a basket moved the margin toward).
-  const before = new Map(scored.map((p, i) => [p, i ? margin(scored[i - 1]) : 0]));
-  const homeId = (() => {
-    const p = scored.find(q => margin(q) !== before.get(q));
-    return p ? (margin(p) > before.get(p) ? p.team : null) : null;
-  })();
-  const from = feed.indexOf(scored[first]);
-  let out = [];
-  feed.slice(from).forEach((p, k, rest) => {
-    if (!late(p) || !p.team || p.home == null || p.away == null) return;
-    if (p.scoring) return out.push(p);
-    // (A free-throw trip that scored nothing, its last shot missed: foldPlays folded it.)
-    const empty = (MISS.test(p.text) && !/free throw/i.test(p.text)) || LOST.test(`${p.type} ${p.text}`) || Boolean(p.ft && !p.ft.made && p.ft.tries === p.ft.of);
-    if (!empty) return;
-    // (Who got the ball back: the next play's rebound, on the same clock.)
-    const reb = MISS.test(p.text) ? rest.slice(k + 1, k + 3).find(q => /rebound/i.test(`${q.type} ${q.text}`) && q.clock === p.clock) : null;
-    out.push({ ...p, empty: true, ...(reb ? { reb } : {}) });
-  });
-  const won = Math.sign(margin(scored.at(-1)));
-  const level = over && won ? out.findLastIndex(p => p.scoring && p.periodNum === end && won * margin(p) <= 0) : -1;
-  if (level > 0) out = [...out.slice(0, level).filter(p => p.periodNum !== end), ...out.slice(level)];
-  // How much each play decided: 3 a tie or a lead taken, 2 into or out of one possession or the
-  // trailing side's chance gone, 1 a basket or the leader's empty trip inside one possession.
-  const weight = p => {
-    const now = margin(p);
-    if (p.scoring) {
-      const was = before.get(p) ?? now;
-      if (Math.sign(was) !== Math.sign(now)) return 3;
-      if (Math.abs(was) > 3 !== Math.abs(now) > 3) return 2;
-      return Math.abs(now) <= 3 ? 1 : 0;
+const secsOf = c => String(c || '').split(':').reduce((sum, x) => sum * 60 + (Number(x) || 0), 0);
+export function decidingPlays(feed, over = false) {
+  const plays = (feed || []).filter(p => p.team && p.home != null && p.away != null);
+  const end = Math.max(4, ...(feed || []).map(p => p.periodNum || 0));
+  const late = p => p.periodNum >= 4 && secsOf(p.clock) <= 120;
+  // Every score: its play, the home side's margin before it and after.
+  const scores = [];
+  let was = 0;
+  for (const p of plays) {
+    const now = Number(p.home) - Number(p.away);
+    if (p.scoring && now !== was) scores.push({ p, was, now, by: Math.sign(now - was) });
+    was = now;
+  }
+  const first = scores.findIndex(s => late(s.p));
+  const near = first < 0 ? (scores.length ? [Math.abs(was)] : []) : [Math.abs(scores[first].was), ...scores.slice(first).filter(s => late(s.p)).map(s => Math.abs(s.now))];
+  if (!plays.some(late) || !near.length || Math.min(...near) > POSSESSION) return [];
+  const homeId = scores.find(s => s.by > 0)?.p.team;
+  const sideOf = p => (p.team === homeId ? 1 : -1);
+  const out = new Map();
+  const add = (p, w, key, n = 0) => (out.get(p)?.w >= w ? null : out.set(p, { ...p, w, why: { key, n } }));
+  // The leads and ties traded in a period's last two minutes; the one that sent it to overtime.
+  const won = Math.sign(was);
+  const good = won ? scores.findLastIndex(s => Math.sign(s.now) === won && Math.sign(s.was) !== won) : -1;
+  const swaps = scores.filter((s, i) => i !== good && late(s.p) && Math.sign(s.now) !== Math.sign(s.was));
+  for (let n = 4; n < end; n++) {
+    const last = scores.findLast(s => s.p.periodNum === n);
+    if (last && !last.now && late(last.p)) add(last.p, 4, 'overtime');
+  }
+  for (const s of swaps) add(s.p, s === swaps.at(-1) ? 4 : 2, !s.now ? 'tie' : s.was ? 'back' : 'lead');
+  if (good >= 0) {
+    const g = scores[good];
+    if (g.p.periodNum === end) add(g.p, 6, !over ? (g.was ? 'back' : 'lead') : secsOf(g.p.clock) <= 30 ? 'winner' : g.was ? 'goodBack' : 'good');
+    const after = scores.slice(good + 1).filter(s => s.p.periodNum === end && late(s.p));
+    const at = p => plays.indexOf(p);
+    // The other side's real chances: a trip begun a possession or less behind that came up empty, or a basket that brought it that near with the time to go again.
+    const chances = plays.filter(p => {
+      if (p.periodNum !== end || !late(p) || at(p) < at(g.p) || sideOf(p) === won || p.scoring) return false;
+      if (Math.abs(Number(p.home) - Number(p.away)) > POSSESSION) return false;
+      if (p.ft ? !p.ft.made && p.ft.tries === p.ft.of : MISS.test(p.text) && !/free throw/i.test(p.text)) return true;
+      return LOST.test(`${p.type} ${p.text}`) && secsOf(p.clock) >= 3;
+    });
+    const back = after.filter(s => s.by !== won && Math.abs(s.now) <= POSSESSION && secsOf(s.p.clock) >= 3);
+    const threat = Math.max(at(g.p), chances.length ? at(chances.at(-1)) : -1, back.length ? at(back.at(-1).p) : -1);
+    // What ended it: under half a minute to go (six ahead with 1:50 left ends nothing).
+    const seal = over ? after.find(s => s.by === won && at(s.p) > threat && secsOf(s.p.clock) <= 30) : null;
+    if (seal) add(seal.p, 5, 'seal');
+    const gap = s => Math.abs(s.now);
+    const closest = back.length ? Math.min(...back.map(gap)) : 0;
+    const nearest = back.findLast(s => gap(s) === closest);
+    for (const s of back) if (s === nearest || Math.abs(s.was) > POSSESSION) add(s.p, s === nearest ? 3 : 2, 'near', gap(s));
+    for (const s of after) if (s !== seal && s.by === won && Math.abs(s.was) <= POSSESSION && secsOf(s.p.clock) <= 60 && (!seal || at(s.p) < at(seal.p))) add(s.p, 1, 'away', gap(s));
+    // The last chance that went begging, unless it scored after it.
+    const lost = chances.at(-1);
+    if (lost && !back.some(s => at(s.p) > at(lost)) && secsOf(lost.clock) <= 60) {
+      const behind = Math.abs(Number(lost.home) - Number(lost.away));
+      const worth = /three point|3-pt|heave/i.test(lost.text) ? 3 : 2;
+      add({ ...lost, empty: true }, seal ? 2 : 5, worth > behind ? 'missedLead' : worth === behind ? 'missedTie' : 'missed');
     }
-    if (Math.abs(now) > 3) return 0;
-    const side = homeId == null ? 0 : p.team === homeId ? now : -now;
-    return side <= 0 ? 2 : 1;
-  };
-  const ranked = out.map((p, i) => ({ p, i, w: weight(p) })).filter(x => x.w > 0);
-  const kept = new Set(
-    [...ranked]
-      .sort((a, b) => b.w - a.w || b.i - a.i)
-      .slice(0, CLUTCH_MAX)
-      .map(x => x.i)
-  );
-  return ranked.filter(x => kept.has(x.i)).map(x => x.p);
+  }
+  const order = p => plays.findIndex(q => (q.id || q.clock + q.text) === (p.id || p.clock + p.text));
+  return [...out.values()]
+    .map(p => ({ p, at: order(p) }))
+    .sort((a, b) => b.p.w - a.p.w || b.at - a.at)
+    .slice(0, DECIDING_MAX)
+    .sort((a, b) => a.at - b.at)
+    .map(({ p: { w, ...p } }) => p);
 }
+// Why a play decided it, in words.
+const WHY = {
+  lead: ['超前', 'takes the lead'],
+  back: ['反超', 'takes the lead'],
+  tie: ['追平', 'ties it'],
+  overtime: ['追平，進入延長賽', 'forces overtime'],
+  good: ['超前，此後未再落後', 'ahead for good'],
+  goodBack: ['反超，此後未再落後', 'ahead for good'],
+  winner: ['致勝分', 'the winner'],
+  seal: ['鎖定勝局', 'seals it'],
+  near: ['追到剩 N 分', 'within N'],
+  away: ['拉開到 N 分', 'up N'],
+  missedLead: ['超前機會落空', 'a chance to lead gone'],
+  missedTie: ['追平機會落空', 'a chance to tie gone'],
+  missed: ['追分機會落空', 'a last chance gone']
+};
+export const whyText = (why, en = false) => (why ? WHY[why.key][en ? 1 : 0].replace('N', why.n) : '');

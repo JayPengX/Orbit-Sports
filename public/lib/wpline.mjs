@@ -166,7 +166,9 @@ export function sideColors(home, away, bg = '#ffffff') {
     const d = Math.abs(h1 - h2) * 360;
     return s1 >= 0.35 && s2 >= 0.35 ? Math.min(d, 360 - d) : 0;
   };
-  const far = (x, y) => apart(rgb(x), rgb(y)) >= 90 || hueGap(x, y) >= 40;
+  // (Two of one hue only when one is clearly the lighter: the Jazz's purple shirt beside the Kings' purple, Jay's 12-28 game.)
+  const oneHue = (x, y) => [x, y].every(c => toHsl(rgb(c))[1] >= 0.35) && hueGap(x, y) < 40;
+  const far = (x, y) => hueGap(x, y) >= 40 || (apart(rgb(x), rgb(y)) >= 90 && !(oneHue(x, y) && contrast(rgb(x), rgb(y)) < 2));
   // The home side keeps its own colour; the other its own, else its second, else a spare
   // (Brighton's blue and Palace's: Palace a spare red, never Brighton a teal from ESPN's second colour).
   // (Beside another colour, the first a good way round the wheel from it: a red's a blue, a blue's a red.)

@@ -41,7 +41,7 @@ test('basketball: a run ending on a play with no score (a timeout) counts from t
   pts.push({ home: 0.78, n: 1, play: { text: 'Spurs Full timeout' } });
   const [m] = playMoments(pts, 'basketball', { home: { id: '1', name: '火箭' }, away: { id: '2', name: '馬刺' }, en: false });
   assert.match(m.text, /^火箭 \d+-\d+ /);
-  assert.equal(m.text, '火箭 12-0 攻勢 · 超前');
+  assert.equal(m.text, '火箭 12-0 攻勢 · 反超');
 });
 
 test("soccer on Polymarket's line: a goal always told, with the move around it", () => {
@@ -144,15 +144,15 @@ test('basketball: the stretch it drifted over and the possessions that decided i
   const list = playMoments(s.winProb, 'basketball', { home: { id: s.home.id, name: '馬刺' }, away: { id: s.away.id, name: '尼克' }, en: false });
   // The Knicks' run from behind, told as a run (never the slow slide's whole tally).
   const runs = list.filter(m => m.periods);
-  assert.ok(runs.some(m => /^尼克 \d+-\d+ 攻勢 · 超前$/.test(m.text)), runs.map(m => m.text).join(' / '));
+  assert.ok(runs.some(m => /^尼克 \d+-\d+ 攻勢 · 反超$/.test(m.text)), runs.map(m => m.text).join(' / '));
   for (const m of runs) {
     const [us, them] = m.text.match(/(\d+)-(\d+)/).slice(1).map(Number);
     assert.ok(us - them >= 8 && them * 3 <= us, `${m.text}: a run is three in four of the points or more`);
   }
   // The last possessions, who did what.
   const texts = list.map(m => m.text);
-  assert.ok(texts.includes('V. Wembanyama 跳投不進'));
-  assert.ok(texts.includes('J. Brunson 罰球命中 · 超前，此後未再落後'));
+  assert.ok(texts.includes('V. Wembanyama 跳投不進 · 超前機會落空'));
+  assert.ok(texts.includes('J. Brunson 兩罰一中 · 致勝分'));
   assert.ok(!texts.some(t => /掌握局勢|\\b2-0 攻勢/.test(t)));
   // The clock where it tells: the final seconds.
   const last = list.at(-1);
@@ -160,15 +160,13 @@ test('basketball: the stretch it drifted over and the possessions that decided i
   assert.equal(lateClock('basketball', s.winProb[10]), '');
 });
 
-test("the game's end: the stops that decided it, five at most, a lead taken or tied always among them (Finals game 2)", () => {
+test("the game's end: the plays that decided it, each with why (Finals game 2)", () => {
   const s = parseSummary(fixture('nba-finals-g2.json'), 'nba');
   const list = playMoments(s.winProb, 'basketball', { home: { id: s.home.id, name: '馬刺' }, away: { id: s.away.id, name: '尼克' }, en: false });
   const texts = list.map(m => m.text);
   // Brunson's fadeaway tying it at 104 with 39 seconds left, and his free throw ahead: never left out.
   assert.ok(texts.includes('J. Brunson 跳投命中 · 追平'));
-  assert.ok(texts.includes('J. Brunson 罰球命中 · 超前，此後未再落後'));
-  // Few enough to read: five from the closing stretch, ten in all.
-  assert.ok(list.filter(m => m.clutch).length <= 5);
+  assert.deepEqual(list.filter(m => m.decides).map(m => m.text), ['V. Wembanyama 上籃命中 · 反超', 'J. Brunson 跳投命中 · 追平', 'J. Brunson 兩罰一中 · 致勝分', 'V. Wembanyama 跳投不進 · 超前機會落空']);
   assert.ok(list.length <= 10, `${list.length} moments`);
   // A team's own play by the side's name, one play once.
   assert.ok(!texts.some(t => /Knicks|Spurs/.test(t)));
@@ -188,9 +186,8 @@ test("a play ESPN filed late sits where it happened, never as a spike (Suns at P
   const texts = list.map(m => m.text);
   // The turnover at 11:41 of the first quarter, filed at 3:41, isn't a swing at 0–0.
   assert.ok(!texts.some(t => /D\. Booker 失誤/.test(t)));
-  // The go-ahead the winner never gave back, said so (Jay 2026-10-31); the loser's small late flickers left out.
-  assert.ok(texts.includes('E. Okorie 上籃命中 · 超前，此後未再落後'));
-  assert.ok(list.every(m => m.side === 'home' || Math.abs(m.delta) >= 0.25));
+  // The go-ahead the winner never gave back, said so (Jay 2026-10-31).
+  assert.ok(texts.includes('E. Okorie 上籃命中 · 致勝分'));
   // A free throw made and one missed on the same clock count as one stop.
   assert.ok(!texts.some(t => /罰球不進/.test(t)) || !texts.some(t => /罰球命中$/.test(t)));
   assert.ok(list.length <= 10, `${list.length} moments`);
@@ -285,7 +282,7 @@ test("basketball: a run is told at its last basket, the one that went ahead kept
   for (let i = 0; i < 4; i++) add(0.85, 1, 1, `t${i}`);
   const run = playMoments(pts, 'basketball', { home: { id: 'h', name: '76人' }, away: { id: 'a', name: '騎士' }, en: false }).find(m => m.periods && m.side === 'home');
   assert.ok(run, 'the run');
-  assert.match(run.text, /^76人 1\d-0 攻勢 · 超前$/);
+  assert.match(run.text, /^76人 1\d-0 攻勢 · 反超$/);
   assert.equal(pts[run.i].play.id, 'peak', 'told at its last basket');
   assert.equal(pts[run.took].play.id, 'flip', 'the basket that went ahead');
 });
@@ -299,7 +296,7 @@ test('basketball: a game told by its runs, never a slide over quarters (Raptors 
   const f = fixture('nba-raptors-76ers-winprob.json');
   const list = playMoments(f.winProb, 'basketball', { home: { id: f.home.id, name: '76人' }, away: { id: f.away.id, name: '暴龍' }, en: false });
   const at = m => scoreAt(f.winProb, m.i).join('-');
-  assert.deepEqual(list.map(m => `${at(m)} ${m.text}`), ['33-16 暴龍 26-7 攻勢 · 超前', '34-35 76人 19-1 攻勢 · 超前', '71-76 76人 10-2 攻勢 · 超前', '85-95 76人 10-0 攻勢 · 超前，此後未再落後']);
+  assert.deepEqual(list.map(m => `${at(m)} ${m.text}`), ['33-16 暴龍 26-7 攻勢 · 反超', '34-35 76人 19-1 攻勢 · 反超', '71-76 76人 10-2 攻勢 · 反超', '85-95 76人 10-0 攻勢 · 超前，此後未再落後']);
   // Ahead for good from 85-87, the run's third basket: never behind after it.
   const good = list.at(-1);
   assert.equal(scoreAt(f.winProb, good.took).join('-'), '85-87');
@@ -373,7 +370,7 @@ test('basketball: a run says when it levelled the game or went ahead, and nothin
     return playMoments(pts, 'basketball', { home: { id: 'h', name: 'H' }, away: { id: 'a', name: 'A' }, en: false }).find(m => m.periods)?.text;
   };
   assert.match(run(22, 31, 12, 3), /^H \d+-\d+ 攻勢 · 追平$/);
-  assert.match(run(22, 31, 15, 2), /^H \d+-\d+ 攻勢 · 超前$/);
+  assert.match(run(22, 31, 15, 2), /^H \d+-\d+ 攻勢 · 反超$/);
   assert.match(run(10, 30, 12, 2), /^H \d+-\d+ 攻勢$/);
   assert.match(run(30, 20, 12, 2), /^H \d+-\d+ 攻勢$/);
 });
@@ -526,7 +523,7 @@ test('basketball: a run over two quarters that went ahead early is told at its e
   const run = playMoments(pts, 'basketball', { home: { id: 'h', name: '勇士' }, away: { id: 'a', name: '灰狼' }, en: false }).find(m => m.periods && m.side === 'home');
   assert.ok(run, 'the stretch');
   assert.equal(run.periods[1], 2);
-  assert.match(run.text, /攻勢 · 超前$/);
+  assert.match(run.text, /攻勢 · 反超$/);
   const [us, them] = run.text.match(/(\d+)-(\d+)/).slice(1).map(Number);
   const end = pts[run.i].play;
   assert.ok(us <= end.home && them <= end.away, `${run.text} told at ${end.away}-${end.home}`);
@@ -623,27 +620,6 @@ test('a late goal for the side behind, the final whistle inside its five minutes
   const [m] = eventMoments(pts, events, 'soccer', { home: { id: 'h', name: 'H' }, away: { id: 'a', name: 'A' }, en: false }, times);
   assert.equal(m.side, 'away');
   assert.ok(m.delta < 0, `the away side's lift (${m.delta})`);
-});
-
-// Lakers at Pistons, 2026-11-08: Reaves' three at 45.6 (112-104, the Pistons
-// 14% → 2%), Huerter's three straight back (112-107): the three was marked as
-// the end's key play, though it moved nothing that lasted (Jay 2026-11-09).
-test('basketball: a late basket the other side answered at once with as much is not a key moment', () => {
-  const side = { home: { id: 'det', name: 'DET' }, away: { id: 'lal', name: 'LAL' }, en: false };
-  const line = answer => {
-    const pts = [];
-    const add = (v, n, clock, home, away, extra = {}) => pts.push({ home: v, n, play: { home, away, clock, type: '', text: '', ...extra } });
-    for (let i = 0; i < 40; i++) add(0.3, i < 30 ? 1 : 4, i < 30 ? '5:00' : `${3 - i / 40}:00`.replace('.', ''), 50 + i, 52 + i);
-    add(0.14, 4, '1:06', 104, 109, { scoring: true, team: 'det', text: 'Paul Reed makes tip shot' });
-    add(0.02, 4, '45.6', 104, 112, { scoring: true, team: 'lal', text: 'Austin Reaves makes 27-foot three pointer', who: 'A. Reaves' });
-    add(0.016, 4, '36.6', 104, 112, { team: 'det', text: 'Cade Cunningham offensive rebound' });
-    if (answer) add(0.053, 4, '32.4', 107, 112, { scoring: true, team: 'det', text: 'Kevin Huerter makes 27-foot three point jumper' });
-    else add(0.004, 4, '32.4', 104, 112, { team: 'det', text: 'Kevin Huerter misses 27-foot three point jumper' });
-    add(0.0, 4, '0.0', answer ? 116 : 113, 121, { type: 'End Game', text: 'End of Game' });
-    return playMoments(pts, 'basketball', side);
-  };
-  assert.ok(!line(true).some(m => m.clutch && /Reaves/.test(m.text)), 'answered: not key');
-  assert.ok(line(false).some(m => m.clutch && /Reaves/.test(m.text)), 'not answered: key');
 });
 
 // A game over said by what it meant, not the winner at 100% (Jay 2026-11-09).

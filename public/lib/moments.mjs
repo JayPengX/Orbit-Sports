@@ -1,12 +1,13 @@
-import { foulEn, foulZh, subsEn, subsZh, tripEn, tripZh } from './plays.mjs';
+import { foulEn, foulZh, subsEn, subsZh, tripEn, tripZh, foldPlays, decidingPlays, whyText } from './plays.mjs';
 // A win probability line's key moments: where the game turned, and why.
 // Baseball: the plays and innings that moved the home side's chance most;
 // basketball: its scoring runs that moved it (runMoments: an NBA game turns
-// on runs, not one shot) and the stops of its last two minutes (clutchMoments).
+// on runs, not one shot) and the plays that decided its end (closing);
+// American football: the scores that took the lead and the plays that turned
+// it (footballMoments).
 // A line from Polymarket's market has no
 // plays of its own: the game's scores, red cards and missed penalties, each
-// with how far the price moved around it. No imports: plain data in, plain
-// data out.
+// with how far the price moved around it. Plain data in, plain data out.
 //
 //   playMoments(points, sport, side)            ESPN's line (each point's play)
 //   eventMoments(points, events, xs, side)      Polymarket's (events by the clock)
@@ -79,7 +80,7 @@ function basketballZh(play) {
   // (A league's own steal or assist said alone, on no turnover or basket: TPBL's, now and then.)
   if (/ steal$/i.test(String(play.text || ''))) return '抄截';
   if (/ assist$/i.test(String(play.text || ''))) return '助攻';
-  const shot = /three point|3-pt/i.test(t) ? '三分' : /dunk/i.test(t) ? '灌籃' : /layup|finger roll/i.test(t) ? '上籃' : /hook/i.test(t) ? '勾射' : /tip/i.test(t) ? '補籃' : '跳投';
+  const shot = /three point|3-pt/i.test(t) ? '三分' : /dunk/i.test(t) ? '灌籃' : /layup|finger roll/i.test(t) ? '上籃' : /heave/i.test(t) ? '遠投' : /hook/i.test(t) ? '勾射' : /tip/i.test(t) ? '補籃' : '跳投';
   return `${shot}${made ? '命中' : '不進'}`;
 }
 
@@ -112,7 +113,8 @@ export function basketEn(p) {
   const t = `${p.type || ''} ${p.text || ''}`;
   const ft = /free throw[^0-9]*(\d) of (\d)/i.exec(String(p.text || ''));
   const what = ft ? `free throw ${ft[1]}/${ft[2]}` : /three point/i.test(t) ? 'three' : /dunk/i.test(t) ? 'dunk' : /alley oop/i.test(t) ? 'alley-oop' : /layup/i.test(t) ? 'layup' : /hook/i.test(t) ? 'hook shot' : /tip/i.test(t) ? 'tip-in' : 'jumper';
-  return `${p.who} ${what}`;
+  if (/turnover|bad pass|traveling|lost ball/i.test(t)) return `${p.who} turnover`;
+  return `${p.who} ${/\bmisses\b|\bblocks\b/i.test(p.text || '') ? 'missed ' : ''}${what}`;
 }
 // An own goal (ESPN's own-goal in every soccer league: filed under the side
 // it counts for, the defender who put it in named on it, as the rules credit it).
@@ -126,7 +128,7 @@ export function playText(sport, play, en, team) {
     // (Runs in on an error aren't the batter's to drive in: runs, not RBIs.)
     if (what) return [who, what].filter(Boolean).join(' ') + (play.scoring && play.value ? (what === 'reaches on error' ? ` · ${play.value} run${play.value > 1 ? 's' : ''}` : ` · ${play.value} RBI`) : '');
   }
-  if (en && sport === 'basketball' && who && /\bmakes\b|\bmade\b/i.test(play.text || '')) return basketEn({ ...play, who });
+  if (en && sport === 'basketball' && who && /\bmakes\b|\bmade\b|\bmisses\b|turnover/i.test(`${play.type} ${play.text}`)) return basketEn({ ...play, who });
   if (en && sport === 'soccer' && ownGoal(play) && who) return `${who} own goal`;
   if (en) return sentence(play.text) || play.type;
   if (sport === 'baseball') {
@@ -176,7 +178,7 @@ const teamName = (id, side) => (String(id) === String(side.home.id) ? side.home.
 
 // Basketball, a high-scoring game where one three is just a possession (and
 // ESPN's line jumps on one, then jumps back): before the last two minutes
-// only the runs; a possession is a moment only at the end (clutchMoments),
+// only the runs; a possession is a moment only at the end (closing),
 // where one can decide it.
 //
 // A run is what a broadcast calls one: a stretch where one side scored three
@@ -245,7 +247,7 @@ function runMoments(points, side) {
     // The basket that put them ahead (for 此後未再落後).
     let took = null;
     for (let j = a; j <= b; j++) if (lead(scores[j].after) > 0 && lead(scores[j].before) <= 0) took = scores[j].k;
-    const said = turned === 'lead' ? (side.en ? ' · takes the lead' : ' · 超前') : turned === 'tie' ? (side.en ? ' · ties it' : ' · 追平') : '';
+    const said = turned === 'lead' ? (side.en ? ' · takes the lead' : lead(s0) < 0 ? ' · 反超' : ' · 超前') : turned === 'tie' ? (side.en ? ' · ties it' : ' · 追平') : '';
     const text = side.en ? `${side[who].name} ${us}-${them} run${said}` : `${side[who].name} ${us}-${them} 攻勢${said}`;
     const [i, from] = [scores[b].k, Math.max(0, scores[a].k - 1)];
     return { i, from, delta, side: who, icon: ICON.basketball, text, team: side[who].id, periods: [points[from].n, points[i].n], turned, ...(took != null ? { took } : {}) };
@@ -290,6 +292,7 @@ function rallyHits(points, hits, key, runs, en, team, said = []) {
 // run), and the pitching that held it: the few outs that moved it most,
 // the pitcher's (a strikeout with the bases loaded). PITCHES at most, each
 // a swing of PITCH or more, so the list stays short.
+const lead = p => (p && p.home != null && p.away != null ? Math.sign(Number(p.home) - Number(p.away)) : null);
 const PITCH = 0.1;
 const PITCHES = 3;
 function baseballMoments(points, side) {
@@ -359,16 +362,102 @@ function baseballMoments(points, side) {
 export function playMoments(points, sport, side) {
   if (!points.length || !points.every(p => p.n)) return [];
   if (sport === 'baseball') return baseballMoments(points, side);
-  const found = runMoments(points, side);
-  // The game's end, whole: every play there that moved it, tied it or put a side ahead.
-  for (const m of clutchMoments(points, sport, side)) {
-    // One play once (ESPN's score and the kickoff after it are the same play): its biggest swing, and whether it tied it or put a side ahead.
-    // (A stretch ending on it is not the same: it's told by the points over it, and the play stays its own.)
-    const same = found.find(f => !f.periods && (f.i === m.i || f.src === m.src));
-    if (!same) found.push(m);
-    else if (m.turned && !same.turned) Object.assign(same, { turned: m.turned, text: m.text, delta: Math.abs(m.delta) > Math.abs(same.delta) ? m.delta : same.delta, side: Math.abs(m.delta) > Math.abs(same.delta) ? m.side : same.side });
+  const over = points.slice(-3).some(p => /end (of )?game/i.test(`${p.play?.type} ${p.play?.text}`));
+  if (sport === 'football') return footballMoments(points, side, over);
+  const runs = runMoments(points, side);
+  // The plays that decided a close one (plays.mjs decidingPlays), each with why; the go-ahead
+  // before the last two minutes said by its run where one holds it.
+  const plays = closing(points, side, over).filter(m => m.late || !runs.some(f => m.i >= f.from && m.i <= f.i));
+  return decided(points, [...runs, ...plays], side).sort((x, y) => x.i - y.i);
+}
+// Basketball's deciding plays on the chart: each at its own point, its swing the stoppage's (the
+// foul and its free throws are one), on the side it helped.
+function closing(points, side, over) {
+  const vals = points.map(value);
+  const feed = foldPlays(points.flatMap((p, i) => (p.play ? [{ ...p.play, periodNum: p.n, at: i }] : [])));
+  return decidingPlays(feed, over).map(p => {
+    let from = p.at;
+    while (from > 1 && p.clock && points[from - 1].n === p.periodNum && points[from - 1].play?.clock === p.clock) from--;
+    let to = p.at;
+    while (p.clock && points[to + 1]?.n === p.periodNum && points[to + 1].play?.clock === p.clock) to++;
+    const by = homeAway(p.team, side);
+    const helped = p.empty ? (by === 'home' ? 'away' : 'home') : by;
+    const delta = [vals[to] - vals[from - 1], vals[p.at] - vals[Math.max(0, p.at - 1)]].map(d => toward(helped, d)).find(Boolean) || 0;
+    const text = p.ft && side.en ? basketEn(p) : p.ft ? `${p.who || teamName(p.team, side)} ${tripZh(p.ft)}` : playText('basketball', p, side.en, teamName(p.team, side));
+    // (An and-one or two free throws: the point whose score is the row's.)
+    let i = p.at;
+    while (i < to && (points[i].play?.home !== p.home || points[i].play?.away !== p.away)) i++;
+    return { i, delta, side: helped, icon: ICON.basketball, text: `${text} · ${whyText(p.why, side.en)}`, pic: p.pic, team: p.team, src: p, why: whyText(p.why, side.en), decides: true, late: Boolean(lateClock('basketball', points[p.at])) };
+  });
+}
+
+// American football's: the scores that changed the game and the plays that turned it (Jay 12-29,
+// key plays "make no sense": the NFL's were basketball's runs, 海豚 10-0 攻勢 for a game the other
+// side won on a kick 95 seconds from the end). Every score that took or tied the lead, the one
+// ahead for good said so; the biggest other scores, how near or how far they made it; a ball
+// lost, a kick missed or one long gain that swung it; and a one-score game's last chance gone.
+const TURN = 0.12;
+const ONE_SCORE = 8;
+const FOOT_MAX = 8;
+const LOST_BALL = /INTERCEPTED by|field goal is (No Good|BLOCKED)/i;
+const ballLost = p => LOST_BALL.test(footballFinal(p.text)) || /\(Opponent\)/i.test(p.type || '');
+function footballMoments(points, side, over) {
+  const vals = points.map(value);
+  const scores = scoreChanges(points);
+  const m1 = s => s.home - s.away;
+  const out = [];
+  const rest = [];
+  const add = (i, w, who, delta, why) => out.push({ i, w, delta, side: who, icon: '🏈', text: [footballKey(points[i].play, side.en), whyText(why, side.en)].filter(Boolean).join(' · '), pic: points[i].play.pic, team: side[who].id, src: points[i].play, why: whyText(why, side.en), decides: true });
+  const won = Math.sign(scores.length ? m1(scores.at(-1).after) : 0);
+  const good = won ? scores.findLastIndex(s => Math.sign(m1(s.after)) === won && Math.sign(m1(s.before)) !== won) : -1;
+  const secs = i => String(points[i].play?.clock || '').split(':').reduce((sum, x) => sum * 60 + (Number(x) || 0), 0);
+  scores.forEach((s, n) => {
+    const [was, now] = [m1(s.before), m1(s.after)];
+    const who = now > was ? 'home' : 'away';
+    // (ESPN puts a score's swing on it or on the kickoff after it.)
+    const delta = [0, 1].map(j => toward(who, (vals[s.k + j] ?? vals[s.k]) - vals[Math.max(0, s.k - 1)])).sort((x, y) => Math.abs(y) - Math.abs(x))[0];
+    const late = points[s.k].n >= 4;
+    const gap = Math.abs(now);
+    const mine = Math.sign(now) === (who === 'home' ? 1 : -1);
+    const later = scores.slice(n + 1);
+    const swap = Math.sign(now) !== Math.sign(was);
+    if (n === good) return add(s.k, 10, who, delta, { key: !over ? (was ? 'back' : 'lead') : !later.length && (points[s.k].n > 4 || secs(s.k) <= 120) ? 'winner' : was ? 'goodBack' : 'good' });
+    if (swap && (was || n)) return add(s.k, late ? 8 : 5, who, delta, { key: !now ? 'tie' : was ? 'back' : 'lead' });
+    // (Out of one score's reach late on, and never back in it.)
+    if (late && over && mine && n > good && Math.abs(was) <= ONE_SCORE && gap > ONE_SCORE && later.every(x => Math.abs(m1(x.after)) > ONE_SCORE)) return add(s.k, 7, who, delta, { key: 'seal' });
+    if (late && !mine && gap <= ONE_SCORE && n > good) return add(s.k, 6, who, delta, { key: 'near', n: gap });
+    const say = () => add(s.k, Math.abs(delta) * 10, who, delta, now ? { key: mine ? 'away' : 'near', n: gap } : null);
+    if (Math.abs(delta) >= TURN) say();
+    else rest.push({ delta, say });
+  });
+  const scored = new Set(scores.map(s => s.k));
+  points.forEach((p, i) => {
+    if (!i || !p.play || scored.has(i) || p.play.scoring || !/pass|end|tackle|guard|middle|field goal|sacked|FUMBLES/i.test(p.play.text)) return;
+    const delta = vals[i] - vals[i - 1];
+    const yards = Number(/for (\d+) yards?/i.exec(footballFinal(p.play.text))?.[1]) || 0;
+    const lost = ballLost(p.play);
+    const by = homeAway(p.play.team, side);
+    const who = delta >= 0 ? 'home' : 'away';
+    if (Math.abs(delta) < TURN || (lost ? who === by : who !== by || yards < 20)) return;
+    add(i, Math.abs(delta) * 10 + (lost ? 2 : 0), who, delta);
+  });
+  // The last chance: the side behind by one score, its last play with the ball after the last score.
+  if (over && won && Math.abs(m1(scores.at(-1).after)) <= ONE_SCORE) {
+    const behind = Math.abs(m1(scores.at(-1).after));
+    const loser = won > 0 ? 'away' : 'home';
+    const i = points.findLastIndex((p, k) => k > scores.at(-1).k && p.n >= 4 && p.play && homeAway(p.play.team, side) === loser && /pass|sacked|field goal|FUMBLES|INTERCEPTED/i.test(p.play.text) && !/PENALTY on.*No Play/i.test(p.play.text));
+    const p = points[i]?.play;
+    if (p && secs(i) <= 150 && (ballLost(p) || /incomplete|sacked/i.test(p.text))) {
+      const worth = /field goal/i.test(p.text) ? 3 : 7;
+      const at = out.findIndex(m => m.i === i);
+      if (at >= 0) out.splice(at, 1);
+      const who = won > 0 ? 'home' : 'away';
+      add(i, 9, who, toward(who, vals[i] - vals[i - 1]), { key: worth > behind ? 'missedLead' : worth === behind || (worth === 7 && behind === 8) ? 'missedTie' : 'missed' });
+    }
   }
-  return decided(points, found, side).sort((x, y) => x.i - y.i);
+  // (A game one side saw out: its few biggest scores, never one row alone.)
+  for (const x of rest.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))) if (out.length < 3) x.say();
+  return out.sort((x, y) => y.w - x.w).slice(0, FOOT_MAX).sort((x, y) => x.i - y.i);
 }
 
 // A game over (its line at the end, 3% from either edge): what the winner
@@ -385,107 +474,16 @@ function decided(points, found, side) {
   // (In the last two minutes, only the winner's: what the loser did there
   // didn't hold. A late run ending on a shot listed on its own is that
   // shot: "L. James 跳投命中" says who, "76人 9-1 攻勢" doesn't.)
-  const shots = new Set(found.filter(m => m.clutch).map(m => m.i));
-  const kept = found.filter(m => !(m.periods && (shots.has(m.i) || shots.has(m.took))) && (m.side === won || (Math.abs(m.delta) >= LOSER_KEEP && !lateClock('basketball', points[m.i]))));
+  const shots = new Set(found.filter(m => m.decides).map(m => m.i));
+  const kept = found.filter(m => m.decides || (!(shots.has(m.i) || shots.has(m.took)) && (m.side === won || (Math.abs(m.delta) >= LOSER_KEEP && !lateClock('basketball', points[m.i])))));
   // The go-ahead: the winner's last moment that took the lead (a run's basket that did, or the shot).
   const last = [...kept].reverse().find(m => m.side === won && m.turned === 'lead');
   const k = last ? (last.took ?? last.i) : null;
   // (Only if no one went ahead again after it: the score's sign stays the winner's.)
   const sign = won === 'home' ? 1 : -1;
   const held = k != null && points.slice(k).every(p => p.play?.home == null || sign * (Number(p.play.home) - Number(p.play.away)) > 0);
-  if (last && held) last.text = last.text.replace(/ · (超前|takes the lead)$/, '') + (side.en ? ' · ahead for good' : ' · 超前，此後未再落後');
+  if (last && held) last.text = side.en ? last.text.replace(/ · takes the lead$/, ' · ahead for good') : `${last.text}，此後未再落後`;
   return kept;
-}
-
-// One stop in play: the plays on the same clock (a foul and its free
-// throws, a miss and its rebound), told by the one that moved it most and
-// counted by what they did together (a free throw made and one missed can
-// cancel out). { from, to, key } as points' indexes. Baseball has no clock:
-// each play its own.
-function stops(points) {
-  const out = [];
-  for (let i = 1; i < points.length; i++) {
-    const p = points[i];
-    const clock = p.play?.clock;
-    const last = out.at(-1);
-    if (last && clock && points[last.to].n === p.n && points[last.to].play?.clock === clock) last.to = i;
-    else out.push({ from: i, to: i });
-  }
-  const vals = points.map(value);
-  for (const g of out) {
-    let key = g.from;
-    for (let i = g.from; i <= g.to; i++) if (points[i].play && !/end (period|of|game)|timeout/i.test(`${points[i].play.type} ${points[i].play.text}`) && (!points[key].play || Math.abs(vals[i] - vals[i - 1]) > Math.abs(vals[key] - vals[key - 1]))) key = i;
-    // A score that changed who's ahead tells it (the dunk, not the foul
-    // before it): the first that put it where the stop left it (the free
-    // throw that went ahead, not the one after it, nor the one that tied it on the way).
-    const was = lead(points[g.from - 1]?.play);
-    const plays = points.slice(g.from, g.to + 1);
-    const ended = lead(plays.findLast(q => lead(q.play) != null)?.play);
-    const turn = ended !== was ? plays.findIndex(q => q.play?.scoring && lead(q.play) === ended) : -1;
-    if (turn >= 0) key = g.from + turn;
-    else for (let i = g.from; i <= g.to; i++) if (points[i].play?.scoring && lead(points[i].play) !== was) key = i;
-    g.key = key;
-  }
-  return out;
-}
-
-// The closing stretch (the last two minutes of the last period or overtime; a
-// baseball game's 9th inning on): the stops that decided it, five at most: each
-// that tied the game or changed who's ahead first, then the biggest swings
-// (8 points or more), in the game's order. Every play there is still on the
-// line for a finger.
-const CLUTCH = 0.08;
-const CLOSE_MAX = 5;
-const lead = p => (p && p.home != null && p.away != null ? Math.sign(Number(p.home) - Number(p.away)) : null);
-// A basket the other side answered at once with as much (the margin back
-// where it was before it, nothing scored by the first side between) moved
-// nothing that lasted: not a key moment unless it tied the game or took the
-// lead (Jay 2026-11-09: Reaves' three at 45.6, Huerter's straight back, and
-// the three was marked as what decided it). The win-probability idea of
-// crediting a play with the line after the opponent's reply (WPA over the
-// exchange), said by the score.
-const margin = (play, by) => (play && play.home != null && play.away != null ? (by === 'home' ? 1 : -1) * (Number(play.home) - Number(play.away)) : null);
-export function answered(points, groups, k, by, side) {
-  const g = groups[k];
-  const was = margin(points.slice(0, g.from).reverse().find(q => margin(q.play, by) != null)?.play, by);
-  if (was == null) return false;
-  for (const h of groups.slice(k + 1)) {
-    const scores = points.slice(h.from, h.to + 1).filter(q => q.play?.scoring && margin(q.play, by) != null);
-    if (!scores.length) continue;
-    if (scores.some(q => homeAway(q.play.team, side) === by)) return false;
-    return margin(scores.at(-1).play, by) <= was;
-  }
-  return false;
-}
-function clutchMoments(points, sport, side) {
-  const vals = points.map(value);
-  const out = [];
-  let before = null;
-  const groups = stops(points);
-  for (const [k, g] of groups.entries()) {
-    const was = before;
-    for (let i = g.from; i <= g.to; i++) if (lead(points[i].play) != null) before = lead(points[i].play);
-    const p = points[g.key];
-    let play = p.play;
-    if (!play || /end (period|of|game)|timeout/i.test(`${play.type} ${play.text}`)) continue;
-    if (!(sport === 'baseball' ? p.n >= 9 : lateClock(sport, p))) continue;
-    // ESPN puts a score's swing on the kickoff after it: the score's.
-    if (/kickoff|kicks/i.test(`${play.type} ${play.text}`)) play = points.slice(Math.max(0, g.key - 3), g.key).reverse().find(q => q.play?.scoring)?.play || play;
-    // A score: the scoring side's (the stop's own move when the clock's other plays took it the other way).
-    const scorer = play.scoring ? homeAway(play.team, side) : null;
-    const moved = vals[g.to] - vals[g.from - 1];
-    const delta = !scorer || toward(scorer, moved) ? moved : toward(scorer, vals[g.key] - vals[g.key - 1]);
-    const turned = was != null && before != null && before !== was && points.slice(g.from, g.to + 1).some(q => q.play?.scoring);
-    if (Math.abs(delta) < CLUTCH && !turned) continue;
-    if (!turned && scorer && sport === 'basketball' && answered(points, groups, k, scorer, side)) continue;
-    const tied = turned && before === 0;
-    const text = playText(sport, play, side.en, teamName(play.team, side) || sideOf(delta, side).name) + (turned ? (side.en ? (tied ? ' · ties it' : ' · takes the lead') : tied ? ' · 追平' : ' · 超前') : '');
-    out.push({ i: g.key, delta, side: scorer || (delta >= 0 ? 'home' : 'away'), icon: ICON[sport] || '•', text, pic: play.pic, team: play.team || sideOf(delta, side).id, clutch: true, src: play, turned: turned ? (tied ? 'tie' : 'lead') : '' });
-  }
-  return [...out]
-    .sort((a, b) => Number(Boolean(b.turned)) - Number(Boolean(a.turned)) || Math.abs(b.delta) - Math.abs(a.delta))
-    .slice(0, CLOSE_MAX)
-    .sort((a, b) => a.i - b.i);
 }
 
 // A Polymarket line: each event the market moved on (its price a minute
@@ -987,6 +985,29 @@ export function playParts(text, team) {
   return { main, sub: [own ? '' : team, aside?.[2] || ''].filter(Boolean).join(' · ') };
 }
 
+// What the replay left of an NFL play: a play it changed is only what it was changed to.
+function footballFinal(text) {
+  const t = String(text || '');
+  const changed = /and the play was REVERSED\.\s*(\S.*)$/is.exec(t)?.[1] || '';
+  return /^(?:\d+-second|Penalty on|\*\*)/i.test(changed) ? t : changed || t;
+}
+// A key NFL play in a few words, the one who did it first: 「C.Dicker 30 碼射門得分」,
+// 「K.Allen 8 碼跑陣達陣」, 「J.Eboigbe 抄截」, 「C.Douglas 71 碼接球」.
+function footballKey(play, en) {
+  const t = footballFinal(play.text).replace(/\([^()]*\)\s*/g, '').replace(/^\s*(?:\S+ reported in as eligible\.\s*)+/i, '').replace(/^\s*Direct snap to [^.]*\.[^.]*\.\s*/i, '');
+  const say = (who, zh, eng) => `${who} ${en ? eng : zh}`;
+  const td = /TOUCHDOWN/.test(t);
+  let m;
+  if ((m = /([\w.'-]+) (\d+) yard field goal is (GOOD|No Good|BLOCKED)/i.exec(t))) return /^good/i.test(m[3]) ? say(m[1], `${m[2]} 碼射門得分`, `${m[2]}-yard field goal`) : say(m[1], `${m[2]} 碼射門失敗`, `misses from ${m[2]}`);
+  if ((m = /INTERCEPTED by ([\w.'-]+)/i.exec(t))) return td ? say(m[1], '抄截回攻達陣', 'pick-six') : say(m[1], '抄截', 'interception');
+  if ((m = /RECOVERED by \w+-([\w.'-]+)/i.exec(t)) && (td || ballLost(play))) return td ? say(m[1], '搶到掉球回攻達陣', 'fumble return TD') : say(m[1], '搶到掉球', 'recovers the fumble');
+  const n = /for (\d+) yards?/i.exec(t)?.[1] || '';
+  if (/ (?:punts|kicks) \d+ yards/i.test(t) && td && (m = /([\w.'-]+) for (\d+) yards?, TOUCHDOWN/i.exec(t))) return say(m[1], `${m[2]} 碼回攻達陣`, `${m[2]}-yard return TD`);
+  if ((m = /^\s*([\w.'-]+(?: (?:Jr|Sr|II|III))?) pass (incomplete )?(?:short|deep) \w+(?: to ([\w.'-]+))?/i.exec(t))) return m[2] ? say(m[1], '傳球沒接到', 'incomplete') : say(m[3] || m[1], `${n ? `${n} 碼` : ''}接球${td ? '達陣' : ''}`, `${n ? `${n}-yard ` : ''}${td ? 'TD catch' : 'catch'}`);
+  if ((m = /^\s*([\w.'-]+) sacked/i.exec(t))) return say(m[1], '被擒殺', 'sacked');
+  if ((m = /^\s*([\w.'-]+) (?:scrambles |left|right|up the)/i.exec(t))) return say(m[1], `${n ? `${n} 碼` : ''}跑陣${td ? '達陣' : ''}`, `${n ? `${n}-yard ` : ''}${td ? 'TD run' : 'run'}`);
+  return playText('football', play, en, '');
+}
 // An NFL play as ESPN writes it, in Chinese the way a broadcast says it (Jay 12-01: the machine's
 // 「（霰彈槍）B.Young 不完整的短右傳球給 C.Hubbard [R.Bain]」): the pass, the run, the sack, the kick,
 // the flag, each by its own words; who tackled and who pressured in brackets. null when a part isn't
@@ -1000,7 +1021,7 @@ const FLAG = {
   'defensive offside': '防守越位', offside: '越位', 'illegal formation': '違規陣型', 'face mask': '抓面罩', 'face mask (15 yards)': '抓面罩', 'illegal block in the back': '背後阻擋', 'illegal blindside block': '盲側違規阻擋',
   'unsportsmanlike conduct': '違反運動精神', 'intentional grounding': '故意墜地', 'illegal use of hands': '違規用手', 'too many men on field': '場上人數過多', 'illegal shift': '違規移位', 'illegal motion': '違規移動',
   taunting: '挑釁', 'ineligible downfield pass': '無資格球員越過開球線', 'ineligible downfield kick': '無資格球員提前衝刺', 'horse collar tackle': '拉領擒抱', 'illegal contact': '非法接觸', 'tripping': '絆人', 'chop block': '砍腿阻擋',
-  'low block': '低位阻擋', 'clipping': '背後低位阻擋', 'illegal forward pass': '違規前傳', 'player out of bounds on kick': '踢球時出界', 'running into the kicker': '衝撞踢球員', 'disqualification': '驅逐出場', 'illegal substitution': '違規換人', 'illegal block above the waist': '腰上違規阻擋', 'illegal touch pass': '違規觸傳', 'illegal touch kick': '違規觸踢', 'offensive offside': '進攻越位', 'defensive too many men on field': '場上人數過多', 'offensive too many men on field': '場上人數過多', 'defensive delay of game': '防守延誤比賽', 'leverage': '借力跳躍', 'illegal crackback': '違規回切阻擋', 'interference with opportunity to catch': '妨礙接球'
+  'low block': '低位阻擋', 'clipping': '背後低位阻擋', 'illegal forward pass': '違規前傳', 'player out of bounds on kick': '踢球時出界', 'running into the kicker': '衝撞踢球員', 'disqualification': '驅逐出場', 'illegal substitution': '違規換人', 'illegal block above the waist': '腰上違規阻擋', 'illegal touch pass': '違規觸傳', 'illegal touch kick': '違規觸踢', 'offensive offside': '進攻越位', 'defensive too many men on field': '場上人數過多', 'offensive too many men on field': '場上人數過多', 'defensive delay of game': '防守延誤比賽', 'leverage': '借力跳躍', 'illegal crackback': '違規回切阻擋', 'interference with opportunity to catch': '妨礙接球', 'invalid fair catch signal': '無效安全接球手勢', 'kickoff short of landing zone': '開球落點不足', 'kickoff out of bounds': '開球出界'
 };
 const gainZh = rest => {
   if (/for no gain/i.test(rest)) return '沒有推進';
@@ -1014,7 +1035,8 @@ const byZh = (rest, word) => {
 };
 function playPart(s) {
   let m;
-  if (/reported in as eligible/i.test(s) || /^(No Huddle|Shotgun)/i.test(s)) return '';
+  if (/reported in as eligible|was injured during the play|Injury Update|was assisted by replay|\d+-second runoff|^Touchback$|^Direct snap|^The ruling on the field|^\(?Timeout #\d+\.?\)?$|^Lateral/i.test(s) || /^(No Huddle|Shotgun)/i.test(s)) return '';
+  if ((m = /^The Replay Official reviewed .*(REVERSED|STANDS|Upheld|CONFIRMED)/i.exec(s))) return /reversed/i.test(m[1]) ? '重播改判' : '重播維持原判';
   if ((m = /^(.+?) pass (incomplete )?(short|deep) (left|middle|right)(?: (?:to|intended for) ([A-Z][\w.'-]+))?(.*)$/i.exec(s))) {
     const [, qb, inc, depth, side, to, rest] = m;
     const head = `${qb} ${SIDE[side.toLowerCase()]}${depth.toLowerCase() === 'deep' ? '長傳' : '短傳'}${to ? `給 ${to}` : ''}`;
@@ -1030,15 +1052,16 @@ function playPart(s) {
     const by = byZh(rest, '擒抱');
     return `${who} ${scr ? '自己持球' : ''}從${RUN[dir.toLowerCase()]}跑陣，${after.join('，')}${by.length ? `（${by.join('，')}）` : ''}`;
   }
-  if ((m = /^(.+?) sacked at \S+ \d+ for (-?\d+) yards? \(([^)]+)\)/i.exec(s))) return `${m[1]} 被 ${m[3].split(/;\s*|,\s*/).join('、')} 擒殺，損失 ${Math.abs(Number(m[2]))} 碼`;
+  if ((m = /^(.+?) sacked (?:ob )?at (?:\S+ )?\d+ for (-?\d+) yards?(?: \((?:sack split by )?([^)]+)\))?/i.exec(s))) return `${m[1]} ${m[3] ? `被 ${m[3].split(/;\s*|,\s*| and /).join('、')} ` : '被'}擒殺${Number(m[2]) ? `，損失 ${Math.abs(Number(m[2]))} 碼` : ''}`;
   if ((m = /^(.+?) punts (\d+) yards? to/i.exec(s))) return `${m[1]} 棄踢 ${m[2]} 碼${/touchback/i.test(s) ? '，持球觸地' : ''}${/fair catch by ([\w.'-]+)/i.test(s) ? `，${/fair catch by ([\w.'-]+)/i.exec(s)[1]} 安全接球` : ''}`;
   if ((m = /^(.+?) kicks (\d+) yards from/i.exec(s))) return `${m[1]} 開球 ${m[2]} 碼${/touchback/i.test(s) ? '，持球觸地' : ''}`;
   if ((m = /^(.+?) (\d+) yard field goal is (GOOD|No Good)(?:, (Wide Left|Wide Right|Hit Left Upright|Hit Right Upright|Hit Crossbar|Short|Blocked))?/i.exec(s))) return `${m[1]} ${m[2]} 碼射門${/good/i.test(m[3]) && !/no/i.test(m[3]) ? '成功' : '失敗'}${m[4] ? `（${MISS[m[4].toLowerCase()]}）` : ''}${/NULLIFIED/i.test(s) ? '（因犯規不算）' : ''}`;
   if ((m = /^(.+?) extra point is (GOOD|No Good)/i.exec(s))) return `${m[1]} 加踢${/no/i.test(m[2]) ? '失敗' : '成功'}`;
-  if ((m = /^PENALTY on (\w+)(?:-([\w.'-]+))?, ([^,]+), (\d+) yards?(?:, enforced at \S+ \d+)?(.*)$/i.exec(s))) {
+  if ((m = /^PENALTY on (\w+)(?:-([\w.'-]+))?, ([^,]+)(?:, (\d+) yards?)?(.*)$/i.exec(s))) {
     const flag = FLAG[m[3].trim().toLowerCase()];
     if (!flag) return null;
-    return `${m[1]}${m[2] ? ` ${m[2]}` : ''} ${flag}犯規，${/declined/i.test(m[5]) ? '拒絕罰則' : `罰 ${m[4]} 碼`}${/No Play/i.test(m[5]) ? '，該次進攻不算' : ''}`;
+    const cost = /declined/i.test(m[5]) ? '拒絕罰則' : /offsetting/i.test(m[5]) ? '雙方抵銷' : m[4] ? `罰 ${m[4]} 碼` : '';
+    return `${m[1]}${m[2] ? ` ${m[2]}` : ''} ${flag}犯規${cost ? `，${cost}` : ''}${/No Play/i.test(m[5]) ? '，該次進攻不算' : ''}`;
   }
   if ((m = /^Timeout #(\d) by (\w+)/i.exec(s))) return `${m[2]} 第 ${m[1]} 次暫停`;
   if (/^Official Timeout/i.test(s)) return '官方暫停';
@@ -1047,11 +1070,14 @@ function playPart(s) {
   if (/^Two-Minute Warning/i.test(s)) return '兩分鐘警告';
   if ((m = /^(.+?) kneels/i.exec(s))) return `${m[1]} 跪地`;
   if ((m = /^(.+?) spiked the ball/i.exec(s))) return `${m[1]} 擲地停錶`;
-  if ((m = /^FUMBLES \(([^)]+)\).*?recovered by (\w+)-([\w.'-]+)/i.exec(s))) return `掉球（${m[1]} 造成），${m[2]} ${m[3]} 撿到`;
-  if ((m = /^FUMBLES \(([^)]+)\), and recovers/i.exec(s))) return `掉球（${m[1]} 造成），自己撿回`;
+  if ((m = /^FUMBLES(?: \(([^)]+)\))?(.*)$/i.exec(s))) {
+    const by = /recovered by (\w+)-([\w.'-]+)/i.exec(m[2]);
+    return `掉球${m[1] ? `（${m[1]} 造成）` : ''}${by ? `，${by[1]} ${by[2]} 撿到` : /and recovers/i.test(m[2]) ? '，自己撿回' : /out of bounds/i.test(m[2]) ? '，出界' : ''}${/TOUCHDOWN/.test(m[2]) ? '，達陣' : ''}`;
+  }
   if ((m = /^([\w.'-]+) FUMBLES.*?RECOVERED by (\w+)-([\w.'-]+)/i.exec(s))) return `${m[1]} 掉球，${m[2]} ${m[3]} 撿到`;
+  if ((m = /^([\w.'-]+) MUFFS catch, and recovers/i.exec(s))) return `${m[1]} 接球失誤，自己撿回`;
   if ((m = /^([\w.'-]+) MUFFS catch, RECOVERED by (\w+)-([\w.'-]+)/i.exec(s))) return `${m[1]} 接球失誤，${m[2]} ${m[3]} 撿到`;
-  if ((m = /^([\w.'-]+) (?:pushed ob at|ran ob at|to) \S+ \d+ for (-?\d+) yards?/i.exec(s))) return `${m[1]} 回攻 ${m[2]} 碼`;
+  if ((m = /^([\w.'-]+) (?:(?:pushed ob at|ran ob at|to) (?:\S+ )?\d+ )?for (no gain|-?\d+ yards?)(.*)$/i.exec(s))) return /no gain/i.test(m[2]) ? '' : `${m[1]} ${parseInt(m[2], 10) < 0 ? '損失' : '回攻'} ${Math.abs(parseInt(m[2], 10))} 碼${/TOUCHDOWN/.test(m[3]) ? '，達陣' : ''}`;
   if ((m = /^(.+?) challenged .* and the play was (REVERSED|Upheld)/i.exec(s))) return `${m[1]} 提出挑戰，${/reversed/i.test(m[2]) ? '判決推翻' : '維持原判'}`;
   if ((m = /^(.+?) challenged .*?(?:ruling|call)(?:, and the (?:play|ruling) (?:STANDS|was CONFIRMED|was Upheld))/i.exec(s))) return `${m[1]} 提出挑戰，維持原判`;
   if (/^TWO-POINT CONVERSION ATTEMPT/i.test(s)) return '兩分轉換';
@@ -1064,15 +1090,18 @@ function playPart(s) {
 export function footballPlayZh(text) {
   const t = String(text || '')
     .replace(/^\(\d+:\d+\)\s*/, '')
-    .replace(/\((?:No Huddle, )?(?:Shotgun|No Huddle)\)\s*/gi, '')
+    .replace(/\((?:(?:No Huddle, )?(?:Shotgun|No Huddle)|\w+ formation)\)\s*/gi, '')
     .trim();
   if (!t) return null;
-  const parts = t.replace(/ (Jr|Sr|II|III|IV)\./g, ' $1').split(/(?<=[A-Za-z]{2}|[)\]0-9])\.\s*(?=[A-Z(]|$)/).map(x => x.trim()).filter(Boolean);
+  // (A play the replay changed: only what it was changed to. a short first name, 「Br.Robinson」, ends no sentence.)
+  const last = footballFinal(t) === t ? '' : footballFinal(t);
+  const parts = (last || t).replace(/\*\*/g, '').replace(/ (Jr|Sr|II|III|IV)\./g, ' $1').split(/(?<=[A-Za-z]{2}|[)\]0-9])(?:(?<!\b[A-Z][a-z]{1,2})\.\s*|\.\s+)(?=[A-Z(]|\d+-second|$)|,?\n+\s*(?=[A-Z(])/).map(x => x.trim()).filter(Boolean);
   const out = [];
   for (const p of parts) {
     const zh = playPart(p.replace(/\.$/, ''));
     if (zh == null) return null;
     if (zh) out.push(zh);
   }
+  if (last && out.length) out.push('重播改判');
   return out.length ? `${out.join('。')}。` : null;
 }
