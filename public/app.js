@@ -32,6 +32,7 @@ import { standingsRace, SEASON_GAMES, COUNTS } from './lib/title.mjs';
 import { FUTURES, RELEGATED } from './lib/futures.mjs';
 import { homeGames } from './lib/home-shown.mjs';
 import { headline, headlineWords, HEADLINE_LEAGUES } from './lib/headline.mjs';
+import { join as recordJoin, same as recordSame, written as recordWritten, without as recordWithout, idsOf as recordIds, chosenOf as recordChosen, tvOf as recordTv } from './lib/pickrecord.mjs';
 import { dayPlan, worth, tableIndex, SHORTEST, scoreMatch, bigGame, tableStarted, watchedLeagues, leagueChoices, HABIT, liveOrder } from './lib/picks.mjs';
 import { liveTiming, settleScoring, askFinishes, weekendCircuit, racesToRun, tableBehind } from './lib/f1.mjs';
 import { tpblBracket, playoffModel, openRound, FORMATS, seedPicture, PICTURE_COLOR, unlGroupColumn, optionsFor, oddsGame, tieOdds } from './lib/playoffs.mjs';
@@ -1348,12 +1349,16 @@ const pickContext = (slot, now = Date.now()) => ({ leagues: state.prefs.leagues,
 // changes you start recommending different game"; "save every single league so when user
 // follow or not follow anything it won't just lack that past data"): for each league its
 // games on TV here by id, a chosen one (as a followed league's, leagueChoices) marked '*'.
-// Written while the day is today (the phone has every league's day then), never after;
-// a league's days kept until its season starts again. Synced on the Pass (the payload's
-// `picks`, Jay: "sync should pass"), merged both ways: a record only grows, so two copies
-// are one with every id of either. A day gone by shows these alone: the chosen games of
-// the leagues followed now, and the followed teams' games that were on TV.
+// Written while the day is today (the phone has every league's day then), never after: each
+// writing is the league's day as it stands now, whole (lib/pickrecord.mjs: stamped, the newer
+// stands over the older), so a choice that moved, or a game that left the TV list, isn't kept
+// beside the one that stood (Jay 12-29: 12/28 kept 緯來's three games beside ELTA's one).
+// A league's days kept until its season starts again. Synced on the Pass (the payload's
+// `picks`, Jay: "sync should pass"), merged both ways. A day gone by shows these alone: the
+// chosen games of the leagues followed now, and the followed teams' games that were on TV.
 const PICK_DAYS_KEY = 'fx.pickdays.v3';
+// The services the record was last written with (noteDay: a change re-reads the games begun).
+const PICK_SVC_KEY = 'fx.pickdays.svc';
 const pickRecord = (() => {
   let map = null;
   let timer = 0;
@@ -1373,44 +1378,47 @@ const pickRecord = (() => {
     clearTimeout(timer);
     timer = setTimeout(() => writeJson(PICK_DAYS_KEY, map), 500);
   };
-  // One league's day, two lists made one: every id, chosen when either has it chosen.
-  const join = (a = [], b = []) => {
-    const ids = new Map();
-    for (const x of [...a, ...b]) {
-      const id = x.replace(/^\*/, '');
-      ids.set(id, ids.get(id) || x.startsWith('*'));
-    }
-    return [...ids].map(([id, c]) => (c ? `*${id}` : id));
-  };
-  const put = (d, k, ids) => {
+  const set = (d, k, next) => {
     const day = (load()[d] ||= {});
-    const next = join(day[k], ids);
-    if (day[k] && next.length === day[k].length && next.every((x, i) => x === day[k][i])) return false;
+    if (day[k] && recordSame(next, day[k])) return false;
     day[k] = next;
     return true;
   };
   return {
     get: (d, league) => {
       const ids = load()[d]?.[league];
-      return ids ? { c: ids.filter(x => x.startsWith('*')).map(x => x.slice(1)), t: ids.map(x => x.replace(/^\*/, '')) } : null;
+      return ids ? { c: recordChosen(ids), t: recordTv(ids) } : null;
     },
     all: () => clean(load()),
-    // Today's, from this phone: true when anything moved.
+    // Today's, from this phone, each league's day whole as it stands: true when anything moved.
     add: (d, rec) => {
       if (d !== today()) return false;
       let moved = false;
-      for (const [k, ids] of Object.entries(rec)) moved = put(d, k, ids) || moved;
+      const at = Date.now();
+      for (const [k, ids] of Object.entries(rec)) {
+        const had = load()[d]?.[k];
+        if (had && recordSame(recordIds(had), ids)) continue;
+        moved = set(d, k, recordWritten(ids, at)) || moved;
+      }
       if (moved) save();
       return moved;
     },
-    // The Pass's copy laid in: true when this phone has something the Pass's lacks (sent up).
+    // Games of a day gone by that weren't on TV here, out of its record: true when anything moved.
+    drop: (d, k, ids) => {
+      const had = load()[d]?.[k];
+      if (!had || !recordTv(had).some(id => ids.has(id))) return false;
+      set(d, k, recordWithout(had, ids));
+      save();
+      return true;
+    },
+    // The Pass's copy laid in: true when this phone's differs from it (sent up).
     merge: other => {
       const got = clean(other);
       let moved = false;
-      for (const [d, day] of Object.entries(got)) for (const [k, ids] of Object.entries(day)) moved = put(d, k, ids) || moved;
+      for (const [d, day] of Object.entries(got)) for (const [k, ids] of Object.entries(day)) moved = set(d, k, recordJoin(load()[d]?.[k], ids)) || moved;
       if (moved) save();
       const mine = load();
-      return Object.entries(mine).some(([d, day]) => Object.entries(day).some(([k, ids]) => (got[d]?.[k]?.length || 0) < ids.length));
+      return Object.entries(mine).some(([d, day]) => Object.entries(day).some(([k, ids]) => !recordSame(got[d]?.[k], ids)));
     }
   };
 })();
@@ -1434,20 +1442,63 @@ function noteDay(date) {
   const kept = { get: keptChoices.get, set: (k, chosen) => keptChoices.set(k, chosen, Date.parse(byKey.get(k)?.start) || Date.now()) };
   const ctx = { leagues: state.prefs.leagues, follows: state.prefs.follows, tables: state.home.tables, featured: featuredIn(all), ...theirs(Date.now()) };
   const chosen = leagueChoices(all, { watched: leagues, onTv, tvKnown, awake: e => !asleep(officialMs(e)), ctx, kept });
-  const rec = {};
+  // (Every league of the day's whose TV is known, even one with none on TV now: its day as it
+  // stands. ELTA's list unread, or a league's TV not known yet: what was put down stays. A choice
+  // only when on TV here: one made while TV isn't known is never put down as a pick. A game
+  // begun or over stays as it was put down, its program may have left ELTA's list since, unless
+  // the services picked have changed: then only what's on theirs now.)
+  if (tvUnread()) return;
+  const svc = state.prefs.services.join();
+  const svcChanged = readJson(PICK_SVC_KEY, null) != null && readJson(PICK_SVC_KEY, null) !== svc;
+  writeJson(PICK_SVC_KEY, svc);
+  const known = leagues.filter(k => all.every(e => e.league !== k || tvKnown(e)));
+  const rec = Object.fromEntries(known.map(k => [k, []]));
   for (const e of all) {
-    const c = chosen.has(`${e.league}:${e.id}`);
-    if (!c && !onTv(e)) continue;
-    (rec[e.league] ||= []).push(`${c ? '*' : ''}${e.id}`);
+    if (!rec[e.league]) continue;
+    const id = String(e.id);
+    if (onTv(e)) rec[e.league].push(`${chosen.has(`${e.league}:${e.id}`) ? '*' : ''}${id}`);
+    else if (!svcChanged && e.status?.state && e.status.state !== 'pre') {
+      const had = pickRecord.get(date, e.league);
+      if (had?.t.includes(id)) rec[e.league].push(`${had.c.includes(id) ? '*' : ''}${id}`);
+    }
   }
   if (pickRecord.add(date, rec)) picksMoved();
 }
 // A game of a day gone by: a pick when the record says so (above).
+// Days written before each league's day was put down whole (to 12-29) could keep a game
+// that wasn't on TV here (12/28's three 緯來 games, chosen for twenty minutes): one known
+// now not to have been on a service of theirs is taken out of the record (on the Pass too).
+// (A repair, for those days only and only until the end of January: a service given up later
+// never takes a day's picks away.)
+const RECORD_WHOLE_FROM = '2026-12-30';
+const RECORD_REPAIR_UNTIL = Date.parse('2027-02-01T00:00+08:00');
+const dropLater = new Map();
+let dropTimer = 0;
+function wasOff(e, d) {
+  if (d >= RECORD_WHOLE_FROM || Date.now() >= RECORD_REPAIR_UNTIL || !tvReady() || onTv(e) || !tvKnown(e)) return false;
+  const key = `${d}|${e.league}`;
+  if (!dropLater.has(key)) dropLater.set(key, new Set());
+  dropLater.get(key).add(String(e.id));
+  clearTimeout(dropTimer);
+  dropTimer = setTimeout(() => {
+    let moved = false;
+    for (const [k, ids] of dropLater) {
+      const [day, league] = k.split('|');
+      moved = pickRecord.drop(day, league, ids) || moved;
+    }
+    dropLater.clear();
+    if (moved) picksMoved();
+  }, 1000);
+  return true;
+}
 function pastPick(e) {
-  const r = pickRecord.get(localDate(e.start), e.league);
+  const d = localDate(e.start);
+  const r = pickRecord.get(d, e.league);
   if (!r) return false;
   const id = String(e.id);
-  return (watched().includes(e.league) && r.c.includes(id)) || (ownGame(e) && (isFollowedGame(e) || r.t.includes(id)));
+  if (isFollowedGame(e)) return true;
+  if (!r.t.includes(id) || wasOff(e, d)) return false;
+  return (watched().includes(e.league) && r.c.includes(id)) || ownGame(e);
 }
 function notePicked(events) {
   const keys = pickedToday();
