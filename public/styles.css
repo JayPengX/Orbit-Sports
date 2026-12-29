@@ -1105,6 +1105,9 @@ table.game-log .result-pill { font-size: 12px; padding: 1px 8px; }
 .award-groups > .mini-h:first-child { margin-top: 0; }
 .award-groups > .award-solo-h { margin-top: 16px; }
 .award-groups .q-more { margin-top: 8px; }
+.award-list.compact { gap: 8px; }
+.award-list.compact li { align-items: baseline; }
+.award-list.compact .one-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .award-count { font-weight: 600; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, #d4a017 24%, transparent); }
 .roster-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .roster-name .logo.round { width: 26px; height: 26px; }
