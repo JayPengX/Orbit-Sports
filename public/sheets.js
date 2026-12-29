@@ -6961,10 +6961,6 @@ function seasonRow(r, rows, sport, en) {
 // (至今 for the one he's with), and his seasons, games and goals there; a
 // footballer's loans said, his country's senior side last. A team of the
 // league's opens its page.
-const OLYMPIC = /olympic/i;
-// (Our word for it; a second tier's, 2. Bundesliga, never the top one's.)
-const trophyWord = name => TROPHY_ZH[name] || (/^\d|\b(II|B)\b/.test(name) ? '' : compWord(name, false)) || '';
-const TROPHY_ZH = { 'World Cup': '世界盃', 'Copa América': '美洲盃', EURO: '歐洲盃', 'Africa Cup of Nations': '非洲國家盃', 'Asian Cup': '亞洲盃', 'Bundesliga': '德甲', 'LaLiga': '西甲', 'Serie A': '義甲', 'Ligue 1': '法甲', 'DFB Pokal': '德國盃', 'Copa del Rey': '國王盃', 'Coppa Italia': '義大利盃', 'Coupe de France': '法國盃', 'EFL Cup': '英格蘭聯賽盃', 'Community Shield': '社區盾', 'Club World Cup': '世俱盃', 'Champions League': '歐洲冠軍聯賽', 'Europa League': '歐霸盃', 'Conference League': '歐協盃', 'UEFA Super Cup': '歐洲超級盃', 'FA Cup': '英足總盃', 'Premier League': '英超' };
 // A club's page by its name (ESPN's search: one of our leagues', the name the same), or null.
 const clubKey = n => fold(n || '').replace(/\b(fc|afc|cf|sc|ac|club|de|the|hotspur)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const clubPage = name =>
@@ -7757,24 +7753,21 @@ export async function openPlayer(league, id, fallback = {}) {
     const allHead = W('已結束', 'Results');
     let logCard = ov?.allLog?.games.length ? logBox(ov.allLog, { head: allHead, page: true }) : log?.games.length ? logBox(log) : ov?.now?.none ? noGamesCard() : null;
     // (ESPN's honours; a footballer's from his career, its competitions in our words.)
-    // (A footballer's: each competition won said in full, 歐霸盃冠軍, with the club he won it with; Jay 2026-10-31: "what is 歐霸".)
-    const trophyName = name => (en ? `${name} winner` : OLYMPIC.test(name) ? '奧運足球金牌' : trophyWord(name) ? `${trophyWord(name)}冠軍` : zhLater(name, 'en', x => `${x}冠軍`));
-    const awardsOf = (list, comps = false) => card(W('榮譽', 'Honours'), el('ul', { class: 'award-list' }, list.map(w => el('li', {}, [el('strong', {}, [comps ? trophyName(w.name) : zhLater(w.name)]), w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : null, w.seasons.length ? el('small', { class: 'muted', text: [...(w.teams || []).map(t => (en ? t : teamNameZh('', t, 'soccer')?.short || t.replace(/^(.+?)( U-?\d\d)?$/, (m, c, u = '') => countryName(c, L()) + u))), w.seasons.slice(0, 6).map(x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2').replace(/^(\d{4})\s+\D+$/, '$1')).join(' · ') + (w.seasons.length > 6 ? ' …' : '')].join(' · ') }) : null]))));
+    const awardsOf = list => card(W('榮譽', 'Honours'), el('ul', { class: 'award-list' }, list.map(w => el('li', {}, [el('strong', {}, [zhLater(w.name)]), w.count ? el('span', { class: 'award-count num', text: w.count.replace(/x$/i, '×') }) : null, w.seasons.length ? el('small', { class: 'muted', text: [...(w.teams || []).map(t => (en ? t : teamNameZh('', t, 'soccer')?.short || t.replace(/^(.+?)( U-?\d\d)?$/, (m, c, u = '') => countryName(c, L()) + u))), w.seasons.slice(0, 6).map(x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2').replace(/^(\d{4})\s+\D+$/, '$1')).join(' · ') + (w.seasons.length > 6 ? ' …' : '')].join(' · ') }) : null]))));
     // A footballer's, the NBA player's card exactly (Jay 12-29: "you see how terribly different
     // this is?"): one list, his sides' trophies and his own awards together by weight (career.mjs
     // parseWikiHonours: the Champions League and the league first, a big award under them, the
     // cups after), each row as the NBA's: its name, its count (1× too), every season under it.
     // As many as ESPN gives an NBA player (eight), the rest behind 再看.
     const HONOURS_SHOWN = 8;
-    const shortSeason = x => x.replace(/^(\d{4})\/\d\d(\d\d)$/, '$1/$2');
     const honourRow = w =>
       el('li', {}, [
-        el('strong', {}, [w.solo ? (en ? w.name : w.zh || zhLater(w.name)) : trophyName(w.name)]),
-        el('span', { class: 'award-count num', text: `${w.seasons.length}×` }),
-        el('small', { class: 'muted', text: w.seasons.map(shortSeason).join(' · ') })
+        el('strong', {}, [en ? w.en : w.name]),
+        el('span', { class: 'award-count num', text: `${w.count}×` }),
+        el('small', { class: 'muted', text: w.seasons.join(' · ') })
       ]);
-    const footballAwards = (team, solo) => {
-      const all = [...team, ...solo.map(w => ({ ...w, solo: true }))].sort((x, y) => y.rank - x.rank || y.seasons.length - x.seasons.length || (y.seasons[0] || '').localeCompare(x.seasons[0] || ''));
+    // (Named and ordered already, in our words from a fixed list: drawn as it comes, never translated after.)
+    const footballAwards = all => {
       const box = el('div');
       let open = false;
       const draw = () =>
@@ -7998,7 +7991,7 @@ export async function openPlayer(league, id, fallback = {}) {
         try {
           localStorage.setItem(careerKey, String(teamsCard?.querySelectorAll('.career-teams > li').length || 0));
         } catch {}
-        if (!awardsCard && (c.awards?.length || c.individual?.length)) awardsCard = c.individual ? footballAwards(c.awards || [], c.individual) : awardsOf(c.awards, true);
+        if (!awardsCard && c.honours?.length) awardsCard = footballAwards(c.honours);
         bio.splice(0, bio.length, ...bioOf());
         const table = seasonsCard(c, sport, en);
         if (table) numbers.push(table);

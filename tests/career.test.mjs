@@ -91,59 +91,58 @@ test('a franchise that moved is two teams, each by its own name, its own badge o
 });
 
 
-test("a footballer's honours from his Wikipedia article: his sides' trophies biggest first, his own awards by weight, never a runner-up, a youth side, a month's award or a club's own", async () => {
+test("a footballer's honours from his Wikipedia article: only a fixed list, in our words, by weight (a Yashin Trophy over an FA Cup), each kind of season one way, never trivia, a runner-up or a youth side", async () => {
   const { parseWikiHonours } = await import('../public/lib/career.mjs');
   const wiki = [
     '==Honours==',
     "'''Example Salzburg'''",
     '* [[Austrian Football Bundesliga|Austrian Bundesliga]]: [[2018–19 Austrian Football Bundesliga|2018–19]], [[2019–20 Austrian Football Bundesliga|2019–20]]<ref name="x" />',
-    '* [[Austrian Cup]]: [[2018–19 Austrian Cup|2018–19]]',
     "'''Example City'''",
-    '* [[Premier League]]: [[2022–23 Premier League|2022–23]]<ref>{{cite web |url=https://example.com |title=a: b}}</ref>',
     // (A self-closing ref before the second season: it once swallowed it.)
     '* [[FA Cup]]: [[2022–23 FA Cup|2022–23]],<ref name="final" /> [[2025–26 FA Cup|2025–26]];<ref>{{cite news |url=https://example.com}}</ref> runner-up: [[2023–24 FA Cup|2023–24]]',
     '* [[FA Community Shield]]: [[2024 FA Community Shield|2024]]',
-    '* [[UEFA Champions League]]: [[2022–23 UEFA Champions League|2022–23]]',
-    '* [[EFL Cup]] runner-up: 2024–25',
-    "'''Example Town'''",
-    '* [[Premier League]]: 2015–16',
+    '* [[UEFA Champions League]]: [[2024–25 UEFA Champions League|2024–25]]',
+    '* [[Trophée des Champions]]: [[2022 Trophée des Champions|2022]], 2023',
+    "'''Exampleland'''",
+    '* [[UEFA European Championship]]: [[UEFA Euro 2020|2020]]',
+    '* [[UEFA Nations League]] third place: [[2020–21 UEFA Nations League|2020–21]]',
     "'''Exampleland U21'''",
     '* [[UEFA European Under-21 Championship]]: 2019',
     "'''Individual'''",
+    '* [[Yashin Trophy]]: 2021, 2025',
+    '* [[UEFA European Championship Player of the Tournament]]: [[UEFA Euro 2020#Awards|2020]]',
+    // (Given by its last year: the season it ends, as the others.)
+    '* [[Serie A Goalkeeper of the Year]]: 2020, 2021',
+    '* [[National Union of Professional Footballers|UNFP]] Ligue 1 [[Trophées UNFP du football#Goalkeeper of the Year|Goalkeeper of the Year]]: 2021–22, 2023–24',
+    '* [[FIFPRO World 11#FIFPRO Men\'s World 11|FIFPRO World 11]]: 2021',
+    "* [[The Best FIFA Football Awards#FIFA Men's World 11|FIFA Men's World 11]]: 2025",
+    '* [[UEFA Champions League]] Team of the Season: [[2024–25 UEFA Champions League#Team of the Season|2024–25]]',
+    '* [[UEFA Nations League]] top scorer: 2020–21',
     "* [[Ballon d'Or]] runner-up: 2023",
-    '* [[FIFA U-20 World Cup#Golden Boot|FIFA U-20 World Cup Golden Boot]]: 2019',
-    '* [[Premier League Golden Boot]]: [[2022–23 Premier League|2022–23]] [[2023–24 Premier League|2023–24]]',
-    '* [[European Golden Shoe]]: 2022–23',
+    '* [[Goal (website)|Goal.com]] NxGn: 2017',
+    '* [[Tuttosport#Golden Boy Award|Italian Golden Boy Award]]: 2019',
+    '* [[Gazzetta Sports Awards]] Revelation of the Year: 2016',
     '* Bundesliga Player of the Month: January 2020',
-    '* Bundesliga Team of the Season: 2020–21',
-    '* [[Example City F.C.#Player of the Year|Example City Player of the Season]]: 2022–23',
-    '* [[Exampleland Footballer of the Year]]: 2019',
     '* [[FIFA Club World Cup awards|FIFA Club World Cup Silver Ball]]: 2022'
   ].join('\n');
-  const h = parseWikiHonours(wiki);
   assert.deepEqual(
-    h.team.map(w => [w.name, w.count, w.seasons, w.teams]),
+    parseWikiHonours(wiki).map(w => [w.name, w.count, w.seasons]),
     [
-      ['Champions League', '', ['2022/2023'], ['Example City']],
-      ['Premier League', '2x', ['2022/2023', '2015/2016'], ['Example City', 'Example Town']],
-      ['FA Cup', '2x', ['2025/2026', '2022/2023'], ['Example City']],
-      ['Austrian Bundesliga', '2x', ['2019/2020', '2018/2019'], ['Example Salzburg']],
-      ['Austrian Cup', '', ['2018/2019'], ['Example Salzburg']],
-      ['Community Shield', '', ['2024'], ['Example City']]
+      ['歐冠冠軍', 1, ['2024/25']],
+      ['雅辛獎（年度最佳門將）', 2, ['2025', '2021']],
+      ['歐洲盃冠軍', 1, ['2020']],
+      ['歐洲盃最佳球員', 1, ['2020']],
+      ['法甲賽季最佳門將', 2, ['2023/24', '2021/22']],
+      ['義甲賽季最佳門將', 2, ['2020/21', '2019/20']],
+      ['年度世界最佳陣容', 2, ['2025', '2021']],
+      ['英足總盃冠軍', 2, ['2025/26', '2022/23']],
+      ['奧甲冠軍', 2, ['2019/20', '2018/19']],
+      ['法國超級盃冠軍', 2, ['2023', '2022']],
+      ['英格蘭社區盾', 1, ['2024']]
     ]
   );
-  assert.deepEqual(
-    h.individual.map(w => [w.name, w.zh, w.count]),
-    [
-      ['European Golden Shoe', '歐洲金靴', ''],
-      ['Premier League Golden Boot', '英超金靴', '2x'],
-      ['Exampleland Footballer of the Year', '', '']
-    ]
-  );
-  // (A league named without its country: the article's name, Uruguay's, never Spain's in Chinese.)
-  assert.equal(parseWikiHonours("'''Example FC'''\n*[[Uruguayan Primera División|Primera División]]: 2015–16").team[0].name, 'Uruguayan Primera División');
   // (Nothing of his to show: none.)
-  assert.deepEqual(parseWikiHonours("==Honours==\n'''Individual'''\n* Player of the Month: May 2024"), { team: [], individual: [] });
+  assert.deepEqual(parseWikiHonours("==Honours==\n'''Individual'''\n* Player of the Month: May 2024"), []);
 });
 
 test("an NBA career's teams in NBA.com's primary marks, never ESPN's old ones (the Celtics' shamrock); a name since left keeps its own", async () => {
