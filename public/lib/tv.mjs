@@ -3,7 +3,8 @@
 // (kept six hours), matched to the game (lib/broadcast.mjs). The page is told
 // to draw again when a schedule comes in (`onTvChange`).
 import { proxyJson, packJson, taipeiDay } from '#kit/orbit.mjs';
-import { streamingFor, broadcastsOf, ELTA_LIST, parseElta, eltaDays, eltaListed, nbaEltaGames, broadcastsFor, eltaStart, inReplay, replayState, eltaVodsOf, useEltaPages, eltaVodUrl, eltaVodApp, eltaEpisode, eltaSessionEpisode, episodeLabel, episodeEnglish, hasAudio, camPlayer, withEltaNames, roundOff } from './broadcast.mjs';
+import { SERVICE_HOME, streamingFor, broadcastsOf, ELTA_LIST, parseElta, eltaDays, eltaListed, nbaEltaGames, broadcastsFor, eltaStart, inReplay, replayState, eltaVodsOf, useEltaPages, eltaVodUrl, eltaVodApp, eltaEpisode, eltaSessionEpisode, episodeLabel, episodeEnglish, hasAudio, camPlayer, withEltaNames, roundOff } from './broadcast.mjs';
+import * as kitTv from '#kit/sports-broadcast.mjs';
 import { teamNameZh } from '#kit/names.mjs';
 import { localSide } from '#kit/sports-espn.mjs';
 import { watchOf as packOf, loadWatchMonth } from './highlights.mjs';
@@ -95,6 +96,17 @@ const nbaSchedule = schedule(
   6 * 3_600_000,
   'fx.tv.nba'
 );
+// Every NBA game's own page on NBA.com, where League Pass plays it (scripts/nba-elta.mjs): read only for who has it.
+const nbaPages = schedule(
+  () => fetch('./nba-games.json').then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+  data => (data.games || []).map(([id, start, home, away]) => ({ id: String(id).padStart(10, '0'), start: start * 60_000, home: 1610612700 + home, away: 1610612700 + away })),
+  6 * 3_600_000
+);
+const nbaAll = () => (services().includes('leaguepass') ? nbaPages() : null);
+// When a service's games in a league it shows only some of are, for its guide's days: the list that
+// names them ([ms]), or null (it shows them all, or no list says).
+export const namedGames = (svc, league) =>
+  league === 'nfl' && svc === 'netflix' ? kitTv.NETFLIX_NFL || [] : league === 'nba' && (svc === 'hami' || svc === 'videoland') ? (nbaSchedule()?.[svc] || []).map(g => g.start) : null;
 // NBA.com's ELTA games after ELTA's own list ends, for its guide: the game
 // known, its channel not yet ({ league, start, end, teams, title, day, channels: [] }).
 const NBA_NAME = Object.fromEntries(Object.entries(NBA_ID).map(([name, id]) => [1610612700 + id, name]));
@@ -147,7 +159,7 @@ export const tvOf = e => {
   if (!e) return [];
   // (Asked again only if what it's worked from changed in between.)
   const memo = now().tv;
-  const from = [eltaSchedule(), nbaSchedule(), prefer(), packOf(e)?.apple];
+  const from = [eltaSchedule(), nbaSchedule(), prefer(), packOf(e)?.apple, e.league === 'nba' ? nbaAll() : null];
   const had = memo.get(e);
   if (had && had.from.every((x, i) => x === from[i])) return had.found;
   const found = tvOfNow(e);
@@ -155,7 +167,7 @@ export const tvOf = e => {
   return found;
 };
 const tvOfNow = e => {
-  const nba = e.league === 'nba' ? { ...nbaSchedule(), ids: { home: nbaId(e.home), away: nbaId(e.away) } } : null;
+  const nba = e.league === 'nba' ? { ...nbaSchedule(), all: nbaAll(), ids: { home: nbaId(e.home), away: nbaId(e.away) } } : null;
   const list = broadcastsFor(e, eltaSchedule(), { sides: zhSides(e), others: knownNow(), prefer: prefer(), nba, sidesOf: zhSides });
   // Apple TV's page of this very game (Shared-Data's pack, watch.mjs): the
   // TV app opens at the game, live and after (the channel's page left the
@@ -203,7 +215,9 @@ export const watchOf = e => channelsOf(e).find(b => b.url) || null;
 // the channel, which plays another program till then (Jay 11-17: "upcoming
 // game's ELTA link should go to timetable instead of the channel"); the
 // channel once the game is on, or its program there has begun.
+// Hami's copy of an ELTA channel the same: its sports page till then.
 export function watchLinkOf(e, b) {
+  if (b?.svc === 'hami' && b.via && e?.status?.state === 'pre' && !(b.at && b.at <= Date.now())) return { ...b, url: SERVICE_HOME.hami.url };
   if (b?.svc !== 'elta' || !b.ch || !b.url || e?.status?.state !== 'pre' || (b.at && b.at <= Date.now())) return b;
   const timetable = broadcastsOf(e.league).find(x => x.svc === 'elta' && x.url && !x.ch);
   return timetable ? { ...b, url: timetable.url, app: timetable.app } : b;
@@ -288,12 +302,16 @@ function keepReplay(e) {
     localStorage.setItem(REPLAYS, JSON.stringify([...replaySet].slice(-500)));
   } catch {}
 }
+// The person's services that keep a finished game whole, at its link: Apple TV every MLS game,
+// League Pass every NBA game, NFL Game Pass every NFL game, YouTube a TPBL game's own live.
+const WHOLE = { appletv: () => true, leaguepass: () => true, gamepass: () => true, youtube: b => b.game };
+export const wholeOf = e => channelsOf(e).filter(b => b.url && WHOLE[b.svc]?.(b));
 // A finished game that can be watched again on ELTA (replayState), as far
 // as is known without reading anything.
 export function replayHint(e, now = Date.now()) {
   if (e?.status?.state !== 'post' || e.status.void) return null;
-  // Apple TV keeps every MLS game whole.
-  if (channelsOf(e).some(b => b.svc === 'appletv')) return { video: true, apple: true };
+  const whole = wholeOf(e)[0];
+  if (whole) return { video: true, whole };
   replaySet ??= new Set(keptReplays());
   // Its video found: on this device, or in Shared-Data's pack of recent games.
   return replayState(e, channelsOf(e), replaySet.has(replayKey(e)) || Boolean(packOf(e)?.elta), now);

@@ -1,6 +1,7 @@
 node_modules/
 # Written by the deploy (scripts/nba-elta.mjs).
 public/nba-elta.json
+public/nba-games.json
 .kit
 .shared
 public/img/broadcasters/

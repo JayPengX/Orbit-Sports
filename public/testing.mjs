@@ -9,7 +9,6 @@
 //   gameOff: one of today's games postponed, or delayed
 //   emptyDay: every day read has no games
 //   f1Flag: an F1 session on now under a red flag, safety car or VSC (lib/f1.mjs flagNow)
-//   aiCap: 問比賽 answers as if today's AI is used up (ask.js)
 const T = (zh, en) => (/^en/i.test(globalThis.document?.documentElement?.lang || 'zh') ? en : zh);
 const APP = 'match';
 (globalThis.ORBIT_TEST_TOOLS ||= []).push(
@@ -45,8 +44,7 @@ const APP = 'match';
       { id: 'sc', label: T('安全車', 'Safety car') },
       { id: 'vsc', label: T('VSC', 'VSC') }
     ]
-  },
-  { app: APP, title: T('AI 次數用完', 'AI used up'), sub: T('問比賽回答「今天的次數用完了」', '問比賽 says today’s AI is used up'), flag: 'aiCap' }
+  }
 );
 
 const flags = () => globalThis.ORBIT_TEST?.flags || {};

@@ -373,7 +373,15 @@ export function dayLabel(date, { long = false } = {}) {
 // Elsewhere, the web page.
 const APP_MISS = 'fx.watchAppMiss';
 const phone = () => (/Android/i.test(navigator.userAgent) ? 'android' : /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : '');
-const appOf = b => b.app || (/^https:\/\/tv\.apple\.com\//.test(b.url || '') ? b.url.replace(/^https:\/\//, 'com.apple.tv://') : null);
+// Netflix's app answers its site's address as nflx://, YouTube's as youtube:// (kit youtubeApp). DAZN, Hami, Videoland
+// and the NBA publish no address of their own that could be checked: their web page, never a guess.
+const appOf = b => {
+  const url = b.url || '';
+  if (b.app) return b.app;
+  if (/^https:\/\/tv\.apple\.com\//.test(url)) return url.replace(/^https:\/\//, 'com.apple.tv://');
+  if (/^https:\/\/www\.netflix\.com\//.test(url)) return url.replace(/^https:\/\//, 'nflx://');
+  return kitQ.youtubeApp(url) || null;
+};
 const appMissed = b => {
   try {
     return Date.now() - Number(JSON.parse(localStorage.getItem(APP_MISS) || '{}')[b.svc || 'app'] || 0) < 86_400_000;
@@ -416,7 +424,7 @@ export function openWatch(ev, b) {
   for (const d of docs) d.addEventListener('visibilitychange', away);
   window.addEventListener('pagehide', away, { once: true });
   outer().location.href = app;
-  const name = b.svc === 'appletv' ? 'Apple TV' : 'ELTA.tv';
+  const name = b.svc === 'elta' ? 'ELTA.tv' : b.short.en;
   setTimeout(() => {
     const done = () => docs.forEach(d => d.removeEventListener('visibilitychange', away));
     if (left || !b.url) return done();
@@ -1055,7 +1063,7 @@ export function tvLine(e) {
     // [愛爾達 重播], [MAX1台 回看] (Jay, 2026-10-27: not a line of white text).
     const en = ctx.locale === 'en';
     const pill = (label, word) => el('small', { class: 'tv-line' }, [el('span', { class: 'tv-ch' }, [document.createTextNode(label), el('span', { class: 'au-tag mine', text: word })])]);
-    if (r.apple) return pill('Apple TV', en ? 'Replay' : '重播');
+    if (r.whole) return pill(name(r.whole), en ? 'Replay' : '重播');
     const ch = r.replay && (r.channels.find(b => !ALT_VIEW.has(b.audio)) || r.channels[0]);
     return ch ? pill(name(ch), en ? 'Replay' : '回看') : pill(en ? 'ELTA' : '愛爾達', en ? 'Replay' : '重播');
   }

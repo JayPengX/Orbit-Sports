@@ -48,3 +48,12 @@ export function endedFollows(games, { fresh, told = new Set(), seen = new Map(),
 // 2026-11-05: the EPL is there because he follows it, MLS because fill is
 // on), null when it isn't marked at all.
 export const pickKind = (picked, followed) => (!picked ? null : followed ? 'pick' : 'fill');
+
+// The next of theirs (追蹤's hero, Jay 12-29: a team just followed put its own sport's next game
+// there, days off, over the one tonight): one on now first, then the soonest to start, whichever
+// sport it is; of those at the same moment, one with a team, player or match they follow before a
+// league's pick.
+export function theirNext(games, own = () => false) {
+  const live = e => e.status?.state === 'in';
+  return [...games].sort((a, b) => live(b) - live(a) || (live(a) ? own(b) - own(a) : 0) || Date.parse(a.start) - Date.parse(b.start) || own(b) - own(a))[0] || null;
+}

@@ -13,7 +13,7 @@ test("an MLS game opens at its own Apple TV page once Shared-Data has it, and ov
   const b = tvOf(game('in')).find(x => x.svc === 'appletv');
   assert.equal(b.url, 'https://tv.apple.com/tw/sporting-event/x/umc.cse.7abk');
   assert.equal(b.game, true);
-  assert.deepEqual(replayHint(game('post')), { video: true, apple: true });
+  assert.equal(replayHint(game('post')).whole.svc, 'appletv');
   assert.equal(replayHint(game('in')), null);
 });
 

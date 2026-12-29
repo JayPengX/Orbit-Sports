@@ -17,8 +17,8 @@ import * as kitUI from '#kit/ui.mjs';
 // (A namespace: a phone on an older kit has no finalWords, its notice then the old words.)
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
-import { gameKey, matchOnly, endedFollows } from './lib/follows.mjs';
-import { winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
+import { gameKey, matchOnly, endedFollows, theirNext } from './lib/follows.mjs';
+import { team as readTeam, winNow, leagueFutures, STANDINGS, freshGame, sessionStatus, settleSeries, notNeeded, noteSeriesGames, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, seasonInfo, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, cpblPack, cpblSeeds, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders } from './lib/leaders.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
 import { eltaChannel, hasAudio, channelRank } from './lib/broadcast.mjs';
@@ -40,7 +40,9 @@ import { nbaCupRound, nbaCupGroups, isGroupPlay, cupQuarters, cupGroupColumn, cu
 import { stageOf, shortGroup } from './lib/stage.mjs';
 import { nearestDay, dayReads, dayUnknown, tableSays } from './lib/days.mjs';
 import { retrier } from './lib/retry.mjs';
-import { DEFAULT_SERVICES, SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
+import { SERVICE_HOME } from './lib/broadcast.mjs';
+import { GUIDE_LEAGUES, hamiShows, gameShows } from './lib/tv-guide.mjs';
+import { namedGames, DEFAULT_SERVICES, SERVICES, servicesOf, servicePref, onTvChange, tvOf, knownEvents, eltaSchedule, audioPref, onTv, tvReady, tvUntil, tvKnown, tvUnread, channelsOf, nbaAfterList, replayHint, eltaTime } from './lib/tv.mjs';
 import { serviceIcon, shortLeague, cols, homeBoard, balanced, ctx, sidesOf, el, morph, shownStart, timeText, bestOf, put, spinner, skeleton, empty, $, localDate, today, addDays, clock, dayLabel, whenOf, eventRow, sheet, section, moreButton, goBar, moreToggle, logo, leagueMark, segmented, sideLogo, fillF1Brief, f1Live, watchLink, withWatch, scoreText, statusText, breakTick, raceFlag, audioName, guessTag, personPic, refreshBadges } from './ui.js';
 import { gameRecap } from './recap.js';
 import { f1Driver, f1Constructor, teamLogo } from '#kit/logos.mjs';
@@ -564,10 +566,19 @@ function quietHour(end) {
 function changed() {
   savePrefs();
   state.home.sportDays.clear();
+  // (追蹤's hero is the next of theirs across today and tomorrow: those two stay on screen while
+  // they're read again. Cleared and never read there, a team followed left its own league's next
+  // game as the only one known, days off, over the one tonight: Jay 12-29.)
+  const near = state.tab === 'following' ? nearDays().map(d => [d, state.days.get(d)]).filter(([, x]) => x?.at) : [];
   state.days.clear();
+  for (const [d, x] of near) state.days.set(d, { ...x, loading: false, fullAt: 0, othersAt: 0, restAt: 0 });
   if (state.tab === 'home' || state.tab === 'live') loadDay(state.tab === 'live' ? today() : state.home.date);
-  if (state.tab === 'following') renderFollowing();
+  if (state.tab === 'following') {
+    for (const d of nearDays()) loadDay(d);
+    renderFollowing();
+  }
 }
+const nearDays = () => [today(), addDays(today(), 1)];
 const OPENED_KEY = 'fx.openedToday';
 function firstOpenToday(e) {
   const day = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
@@ -631,9 +642,7 @@ function firstBroadcasters() {
     tint: '#5856d6',
     chevron: true,
     onClick: () => {
-      const s = sheet(L({ zh: '轉播平台', en: 'Broadcasters' }));
-      s.body.append(broadcasterSection(true));
-      s.dialog.addEventListener('close', () => renderHome(), { once: true });
+      openServices();
     }
   });
   return el('div', { class: 'sp-broadcasters' }, [kitUI.list([row])]);
@@ -970,6 +979,7 @@ function repaintDay(date) {
   if (sheetOver()) return void heldDays.add(date);
   if (state.tab === 'home' && state.home.date === date) renderHome();
   if (state.tab === 'live' && date === liveDay()) renderLive();
+  if (state.tab === 'following' && nearDays().includes(date)) renderFollowing();
   if (allShown(date)) renderScores();
 }
 // `live`: only the pages of the games on now or due to start (livePages),
@@ -1154,10 +1164,14 @@ const teamsAt = new Map();
 // with no games; read again by retryLater's rule, not at every repaint.
 const teamsUnread = new Set();
 const TEAM_MS = 10 * 60_000;
+// (Every team followed, 12 at a time: past the twelfth none was read, said as 暫無賽程, and its
+// game was never the next one; 12-29.)
+const TEAMS_AT_ONCE = 12;
 async function loadFollowedTeams() {
-  for (const f of followedTeams().slice(0, 12)) {
+  for (const f of followedTeams()) {
     const key = `${f.league}:${f.id}`;
     if (LEAGUES[f.league]?.kind !== 'match') continue;
+    if ([...teamsAt.values()].filter(x => x === 'loading').length >= TEAMS_AT_ONCE) return;
     const had = state.home.teams.get(key);
     if (retries.waiting(`team:${key}`)) continue;
     if (state.home.teams.has(key) && (had === null || teamsAt.get(key) === 'loading' || Date.now() - (teamsAt.get(key) || 0) < TEAM_MS)) continue;
@@ -1184,7 +1198,8 @@ async function loadFollowedTeams() {
         teamsUnread.add(key);
         retryLater(`team:${key}`, true, loadFollowedTeams);
         if (state.tab === 'following') renderFollowing();
-      });
+      })
+      .finally(() => loadFollowedTeams());
   }
 }
 // Followed teams' coming games, for notices while the app is closed: the
@@ -2812,7 +2827,7 @@ function renderLive() {
   const hero = top ? look.paintHero(heroGame(top, { ...ownMark(top), eyebrow: top.status.state === 'pre' ? dayLabel(d, { long: true }) : '', onOpen: openEvent }), top) : null;
   const rest = list.filter(e => e !== top);
   const gap = dayUnknown([slot], tvUnread());
-  const guide = !past && guideItems().some(p => p.end > now && localDate(p.start) === d) ? guideLink(list, d) : null;
+  const guide = past ? null : guideLink(list, d);
   const lead = el('div', { class: 'tv-lead' }, [hero, !hero ? el('div', { class: 'home-note' }, [el('strong', { text: gap ? t('liveUnread') : d === today() ? L({ zh: '今天沒有轉播', en: 'Nothing on TV today' }) : L({ zh: '這天沒有轉播', en: 'Nothing on TV that day' }) }), d > (tvUntil() || d) ? el('p', { text: noTvText(d) }) : null]) : null, guide]);
   // (A game on now: 觀看 beside it, straight into ELTA.tv's or Apple TV's app.
   // Their own game marked ★ 追蹤中 on a lit row, the one thing in the list
@@ -2877,20 +2892,24 @@ function tvColumns(day) {
   const R = hs.length;
   const ok = i => i === 0 || i === R || !p.items[i - 1].classList.contains('day-head');
   let cut = [R, R];
-  let best = Infinity;
+  let best = [Infinity, Infinity];
   for (let i = 0; i <= R; i++) {
     for (let j = n === 3 ? i : R; j <= R; j++) {
       if (!ok(i) || !ok(j)) continue;
-      const tall = Math.max(leadH + sum(0, i), sum(i, j), n === 3 ? sum(j, R) : 0);
-      if (tall < best - 0.5) (best = tall), (cut = [i, j]);
+      // (As tall either way, a lead taller than the list: the rows shared out, never a column left empty.)
+      const cols = [leadH + sum(0, i), sum(i, j), n === 3 ? sum(j, R) : 0];
+      const tall = Math.max(...cols);
+      const uneven = cols.reduce((x, y) => x + y * y, 0);
+      if (tall < best[0] - 0.5 || (tall < best[0] + 0.5 && uneven < best[1])) (best = [tall, uneven]), (cut = [i, j]);
     }
   }
   const parts = [p.items.slice(0, cut[0]), p.items.slice(cut[0], cut[1]), p.items.slice(cut[1])].slice(0, n);
   day.replaceChildren(p.head, el('div', { class: 'tv-cols' }, parts.map((r, i) => el('div', { class: 'tv-col' }, [i === 0 ? p.lead : null, ...tvRuns(r)]))));
   day.__key = key();
 }
-// ---- 愛爾達's guide -------------------------------------------------------------------------
+// ---- 節目表 --------------------------------------------------------------------------------
 //
+// Each of the person's services, its own guide (lib/tv-guide.mjs; Jay 12-29).
 // Every showing on ELTA.tv's channels (its own list, about two weeks), the
 // same game on several channels as one, and after the list NBA.com's ELTA
 // games (channel to come). A showing reads short: the time, the league, the
@@ -2946,76 +2965,156 @@ const guideTitle = (p, e = null) => {
 };
 const guideDetail = p => (w => (w && locale === 'en' ? stageEn(w) : w))(STAGE_WORD.exec(p.title)?.[1] || '');
 function guideRow(p, events, now) {
-  const on = p.start <= now && p.end > now;
-  const e = events.find(x => x.league === p.league && tvOf(x).some(b => p.channels.some(c => c.ch === b.ch) && b.at === p.start));
-  const detail = guideDetail(p);
+  const on = p.e ? onAir(p.e, now) : p.start <= now && p.end > now;
+  const e = p.e || events.find(x => x.league === p.league && tvOf(x).some(b => p.channels.some(c => c.ch === b.ch) && b.at === p.start));
+  const detail = p.e ? '' : guideDetail(p);
+  const title = p.e ? sidesOf(e).map(s => s?.short || s?.name || '').join(' vs ') : guideTitle(p, e);
+  const watch = p.e ? p.b : p.channels[0] && (p.channels[0].link || eltaChannel(p.channels[0].ch));
   return el('div', { class: `tvg-row${on ? ' on' : ''}` }, [
-    el('b', { class: 'tvg-time num', text: on ? L({ zh: '播出中', en: 'Live' }) : clock(new Date(p.start).toISOString()) }),
+    el('b', { class: 'tvg-time num', text: on ? L({ zh: '播出中', en: 'Live' }) : p.e?.timeTbd ? L({ zh: '待定', en: 'TBD' }) : clock(new Date(p.start).toISOString()) }),
     el('button', { class: 'tvg-body', type: 'button', disabled: e && !e.status?.void ? null : true, onclick: () => e && openEvent(e) }, [
-      el('span', { class: 'tvg-head' }, [leagueMark(p.league, 'lg-mark xs'), (t => el('strong', { class: 'tvg-title q-fit', text: t, ...(locale === 'en' && HAN.test(t) ? { lang: 'zh-Hant' } : {}) }))(guideTitle(p, e))]),
-      el('span', { class: 'tvg-chs' }, [
+      el('span', { class: 'tvg-head' }, [leagueMark(p.league, 'lg-mark xs'), el('strong', { class: 'tvg-title q-fit', text: title, ...(locale === 'en' && HAN.test(title) ? { lang: 'zh-Hant' } : {}) })]),
+      p.e ? null : el('span', { class: 'tvg-chs' }, [
         detail ? el('small', { class: 'tvg-detail', text: detail }) : null,
         ...(p.channels.length
           ? p.channels.map(c => el('span', { class: `tvg-ch${hasAudio(c, state.prefs.audio || 'en') ? ' mine' : ''}` }, [L(eltaChannel(c.ch).short).replace(/^愛爾達/, '體育'), el('i', { text: L(AUDIO_SHORT[c.audio] || AUDIO_SHORT.zh) })]))
-          : [el('span', { class: 'tvg-ch tbd', text: L({ zh: '頻道待公布', en: 'Channel TBA' }) })])
+          : [el('span', { class: 'tvg-ch tbd', text: p.tba ? L({ zh: '對戰待公布', en: 'Teams TBA' }) : L({ zh: '頻道待公布', en: 'Channel TBA' }) })])
       ])
     ]),
-    on && p.channels[0] ? watchLink(eltaChannel(p.channels[0].ch), { class: 'tvg-watch', text: L({ zh: '觀看', en: 'Watch' }) }) : null
+    on && watch ? watchLink(watch, { class: 'tvg-watch', text: L({ zh: '觀看', en: 'Watch' }) }) : null
   ]);
 }
-// 轉播's way into the guide: a tile of its own under the hero (the owner,
-// 2026-10-23: a small 節目表 link at a section's edge went unseen), its line
-// what's on (Jay 12-22: a tile says where it stands): channels on now, else
-// what's left of the day.
+// A service's own programs (ELTA's list, and Hami's part of it), and the games it has on a
+// day read already (`day` unread: its league's games are asked for, `then` once they're in).
+const ownShows = svc => (svc === 'elta' ? guideItems() : svc === 'hami' ? hamiShows(guideItems()) : []);
+const guideRead = new Map();
+const guideKey = (svc, d) => `${GUIDE_LEAGUES[svc].join()}|${d}`;
+function readGuideDay(svc, d, then) {
+  const key = guideKey(svc, d);
+  if (!GUIDE_LEAGUES[svc] || (guideRead.has(key) && Date.now() - guideRead.get(key) < 10 * 60_000)) return;
+  // (Kept as read while it's read again: the rows stand; the first time, held.)
+  const first = !guideRead.has(key);
+  guideRead.set(key, first ? NaN : Date.now());
+  readDay(GUIDE_LEAGUES[svc], d, { night: true })
+    .then(() => guideRead.set(key, Date.now()), () => guideRead.set(key, Date.now() - 9.5 * 60_000))
+    .finally(then);
+}
+const dayGames = d => {
+  const seen = new Set();
+  return [...(rawDays.get(d)?.values() || []), ...dayAll(state.days.get(d))].map(freshGame).filter(e => inDay(Date.parse(e.start), d) && !seen.has(dayKey(e)) && seen.add(dayKey(e)));
+};
+const guideDay = (svc, d) => {
+  const own = ownShows(svc).filter(p => localDate(p.start) === d);
+  const games = gameShows(svc, dayGames(d), tvOf, own);
+  // (Netflix's NFL games are announced by their hour before their sides are.)
+  const tba = svc !== 'netflix' || games.length ? [] : namedGames(svc, 'nfl').filter(at => localDate(at) === d && at > Date.now()).map(at => ({ league: 'nfl', start: at, end: at + 210 * 60_000, teams: [], title: 'NFL', channels: [], tba: true }));
+  return [...own, ...games, ...tba].sort((a, b) => a.start - b.start);
+};
+// The days a service has something, from today to two weeks on: its programs', and its leagues'
+// game days (`reading`: one of them not known yet, `then` once it is).
+function guideDays(svc, then) {
+  const last = addDays(today(), liveRange.to);
+  const sets = (GUIDE_LEAGUES[svc] || []).map(k => namedGames(svc, k)?.map(at => localDate(at)) || leagueDays(k, then));
+  const out = new Set([...ownShows(svc).map(p => localDate(p.start)), ...sets.flatMap(x => [...(x || [])].filter(d => d <= last))].filter(d => d >= today()));
+  return Object.assign([...out].sort(), { reading: sets.some(x => !x) });
+}
+const serviceName = svc => (([, zh, en]) => L({ zh, en }))(SERVICES.find(([id]) => id === svc));
+const SHORT_SERVICE = { elta: { zh: '愛爾達', en: 'ELTA.tv' }, hami: { zh: 'Hami Video', en: 'Hami Video' }, cpbltv: { zh: 'CPBLTV', en: 'CPBLTV' }, videoland: { zh: '緯來', en: 'Videoland' }, leaguepass: { zh: 'League Pass', en: 'League Pass' }, gamepass: { zh: 'Game Pass', en: 'Game Pass' } };
+const shortService = svc => (SHORT_SERVICE[svc] ? L(SHORT_SERVICE[svc]) : serviceName(svc));
+// 轉播's way into them, under the hero: each of the person's services by its own mark, its line
+// what's on there (Jay 12-22: it says where it stands), those with something that day first;
+// then the way to add one.
 function guideLink(events, day = null) {
-  const open = () => openGuide(events, day);
   const now = Date.now();
   const d = day || today();
-  const shows = guideItems().filter(p => localDate(p.start) === d);
-  const on = new Set(shows.filter(p => p.start <= now && p.end > now).flatMap(p => p.channels.map(c => c.ch))).size;
-  const left = shows.filter(p => p.end > now).length;
-  const line = d !== today() ? L({ zh: `${shows.length} 個節目`, en: `${shows.length} ${shows.length === 1 ? 'showing' : 'showings'}` }) : on ? L({ zh: `${on} 台播出中`, en: `${on} on now` }) : L({ zh: `今天還有 ${left} 個節目`, en: `${left} more today` });
-  const name = L({ zh: '愛爾達節目表', en: 'ELTA TV guide' });
-  const tiles = kitUI.tileGrid?.([{ icon: 'tv', color: '#ff9500', name, line, onTap: open }], { cls: 'guide-tiles' });
-  if (tiles) return el('div', { class: 'guide-link' }, [tiles]);
-  return el('div', { class: 'q-rowcard guide-link' }, [
-    el('button', { class: 'q-ritem chevron', type: 'button', onclick: open }, [kitUI.tile(icon('tv'), '#ff9500'), el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: name }), el('small', { text: line })])])
+  // Nothing left that day: the next it has something.
+  const later = svc => {
+    const next = guideDays(svc, () => state.tab === 'live' && renderLive()).find(x => x > d);
+    const when = next && dayLabel(next).split(' ')[0];
+    return next ? L({ zh: `${when}${/\d/.test(when) ? ' ' : ''}有節目`, en: /\d/.test(when) ? `Next ${when}` : when }) : L({ zh: '兩週內沒有', en: 'None soon' });
+  };
+  const items = state.prefs.services.map(svc => {
+    const shows = guideDay(svc, d);
+    const live = shows.filter(p => (p.e ? onAir(p.e, now) : p.start <= now && p.end > now));
+    const on = svc === 'elta' || svc === 'hami' ? new Set(live.flatMap(p => (p.channels.length ? p.channels.map(c => c.ch) : [p.b?.zh]))).size : live.length;
+    const left = shows.filter(p => p.end > now).length;
+    const line = on ? (svc === 'elta' ? L({ zh: `${on} 台播出中`, en: `${on} on now` }) : L({ zh: '播出中', en: 'On now' })) : left ? L({ zh: `${d === today() ? '還有' : ''} ${left} 場`.trim(), en: `${left} ${d === today() ? 'more' : left === 1 ? 'game' : 'games'}` }) : later(svc);
+    return { svc, on, left, line };
+  }).sort((a, b) => Boolean(b.left) - Boolean(a.left));
+  const item = (pic, name, line, cls, onclick) => el('button', { class: `ml-item${cls}`, type: 'button', onclick }, [el('span', { class: 'ml-pic svc' }, [pic]), el('strong', { text: name }), el('small', { class: line.on ? 'on' : null, text: line.text })]);
+  return el('div', { class: 'guide-link' }, [
+    section(L({ zh: '節目表', en: 'TV guides' }), el('div', { class: 'ml-strip', 'data-noswipe': '' }, [
+      ...items.map(x => item(serviceIcon(x.svc), shortService(x.svc), { text: x.line, on: x.on }, x.left ? '' : ' off', () => openGuide(events, d, x.svc))),
+      item(el('span', { class: 'ml-add', html: kitUI.icons.plus }), L({ zh: '平台', en: 'Services' }), { text: L({ zh: '新增或移除', en: 'Add or remove' }) }, '', openServices)
+    ]))
   ]);
 }
-// The whole guide, a day at a time: the kit's day strip (every app's), the
-// day's showings in one card.
-function openGuide(events, from = null) {
+// The person's services, picked in a sheet of their own.
+function openServices() {
+  const s = sheet(L({ zh: '轉播平台', en: 'Broadcasters' }));
+  s.body.append(broadcasterSection(true));
+  s.dialog.addEventListener('close', () => (renderHome(), state.tab === 'live' && renderLive()), { once: true });
+}
+// A service's whole guide, a day at a time: the person's services as chips, the kit's day strip
+// (every app's), the day's showings in one card, the way into the service at the foot.
+function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta') {
   // Full height from the start: a day of two showings and a day of twenty
   // the same sheet, never growing or shrinking as the days go by (Jay 2026-11-05).
-  const s = sheet(L({ zh: '愛爾達節目表', en: 'ELTA TV guide' }), { full: true });
+  const s = sheet(L({ zh: '節目表', en: 'TV guide' }), { full: true });
   // (Its body fills the sheet: a swipe on the empty space under a short day goes a day too, Jay 2026-11-18.)
   s.dialog.classList.add('tv-guide-sheet');
-  const items = guideItems();
-  const days = [...new Set(items.map(p => localDate(p.start)))].filter(d => d >= today());
+  const mine = [...new Set([svc, ...state.prefs.services])];
+  const order = SERVICES.map(([id]) => id).filter(id => mine.includes(id));
+  let day = from || today();
+  let days = [];
+  let strip = {};
+  let picked = false;
+  const again = () => s.dialog.isConnected && paint();
+  const unread = d => GUIDE_LEAGUES[svc] && !(guideRead.get(guideKey(svc, d)) >= 0);
   // (Opened with nothing left today, the afternoon after the morning's games: on the next day
   // with showings, not on 這天沒有節目。 under a guide full of them, 11-12.)
-  const showing = (d, now = Date.now()) => items.filter(p => localDate(p.start) === d && (d !== today() || p.end > now));
-  let day = days.includes(from) && showing(from).length ? from : days.find(d => d >= (from || today()) && showing(d).length) || days[0];
-  const strip = {};
+  const showing = (d, now = Date.now()) => guideDay(svc, d).filter(p => d !== today() || p.end > now);
   // A day of one or two showings (often a single NBA game) goes on into the
   // next days, each under its name, till the sheet holds about a screen's
   // worth (Jay 2026-11-18: "a lot of blank space"); a swipe still goes a day.
   const FILL = 8;
+  const card = (rows, now) => el('div', { class: 'q-card list tv-guide' }, rows.map(p => guideRow(p, events, now)));
+  const pick = id => {
+    if (id === svc) return;
+    svc = id;
+    picked = false;
+    strip = {};
+    paint();
+  };
   const paint = () => {
     const now = Date.now();
+    days = guideDays(svc, again);
+    if (days.length && !days.includes(day)) day = days.find(d => d >= day) || days.at(-1);
+    if (days.length && GUIDE_LEAGUES[svc]) readGuideDay(svc, day, again);
+    if (!picked && days.length && !unread(day) && !showing(day, now).length) {
+      const next = days.find(d => d > day);
+      if (next) return (day = next), paint();
+    }
     const list = showing(day, now);
+    const wait = (days.reading && !days.length) || (days.length && unread(day) && !list.length);
     const more = [];
-    for (let i = days.indexOf(day) + 1, n = list.length; n < FILL && i < days.length && more.length < 3; i++) {
+    for (let i = days.indexOf(day) + 1, n = list.length; !wait && n < FILL && i < days.length && more.length < 3; i++) {
+      if (GUIDE_LEAGUES[svc]) readGuideDay(svc, days[i], again);
+      if (unread(days[i])) break;
       const rows = showing(days[i], now);
       if (rows.length) more.push([days[i], rows]), (n += rows.length);
     }
+    const home = SERVICE_HOME[svc];
     put(
       s.body,
-      kitUI.dayBar(strip, { flat: true, days, current: day, today: today(), bounds: { from: days[0], to: days.at(-1) }, clamp: v => days.find(d => d >= v) ?? days.at(-1), onPick: d => ((day = d), paint()) }),
-      list.length ? el('div', { class: 'q-card list tv-guide' }, list.map(p => guideRow(p, events, now))) : empty(L({ zh: '這天沒有節目。', en: 'Nothing that day.' })),
-      ...more.flatMap(([d, rows]) => [el('h3', { class: 'q-list-head tv-guide-day', text: `${kitUI.dayTop(d, { today: today() })} ${kitUI.dayNum(d, { today: today() })}` }), el('div', { class: 'q-card list tv-guide' }, rows.map(p => guideRow(p, events, now)))]),
-      el('p', { class: 'section-sub', text: L({ zh: '需訂閱 ELTA.tv', en: 'Needs ELTA.tv' }) })
+      order.length > 1 ? el('div', { class: 'q-chips svc-rail', 'data-noswipe': '' }, order.map(id => el('button', { class: 'q-chip', type: 'button', 'aria-pressed': String(id === svc), onclick: () => pick(id) }, [serviceIcon(id), shortService(id)]))) : null,
+      days.length ? kitUI.dayBar(strip, { flat: true, days, current: day, today: today(), bounds: { from: days[0], to: days.at(-1) }, clamp: v => days.find(d => d >= v) ?? days.at(-1), onPick: d => ((day = d), (picked = true), paint()) }) : null,
+      wait ? el('div', { class: 'q-card list tv-guide', 'aria-hidden': 'true' }, [el('div', { class: 'tvg-wait' }, [skeleton([60, 80, 70, 60])])]) : list.length ? card(list, now) : empty(days.length ? L({ zh: '這天沒有節目。', en: 'Nothing that day.' }) : L({ zh: '這兩週沒有節目。', en: 'Nothing in the next two weeks.' })),
+      ...more.flatMap(([d, rows]) => [el('h3', { class: 'q-list-head tv-guide-day', text: `${kitUI.dayTop(d, { today: today() })} ${kitUI.dayNum(d, { today: today() })}` }), card(rows, now)]),
+      el('div', { class: 'q-list svc-open' }, [watchLink(home, { class: 'q-cell chevron' }, [el('span', { class: 'q-cell-icon' }, [serviceIcon(svc)]), el('span', { class: 'q-cell-text' }, [el('span', { text: L({ zh: `打開 ${shortService(svc)}`, en: `Open ${shortService(svc)}` }) }), el('small', { text: home.free ? L({ zh: '免費', en: 'Free' }) : L({ zh: '需要訂閱', en: 'Needs a subscription' }) })])])])
     );
+    const chip = s.body.querySelector('.svc-rail [aria-pressed="true"]');
+    if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
   };
   paint();
   // A swipe across the guide: the day before or after, as on 轉播 under it
@@ -3023,7 +3122,7 @@ function openGuide(events, from = null) {
   // under a sheet, and this one had none of its own).
   kitUI.daySwipe(s.body, dir => {
     const d = days[days.indexOf(day) + dir];
-    return Boolean(d && ((day = d), paint(), true));
+    return Boolean(d && ((day = d), (picked = true), paint(), true));
   });
 }
 
@@ -4675,16 +4774,6 @@ function myGames({ tv = true } = {}) {
     .filter(e => (!tv || onTv(e) || own.includes(e)) && !seen.has(key(e)) && seen.add(key(e)))
     .sort((a, b) => (b.status.state === 'in') - (a.status.state === 'in') || a.start.localeCompare(b.start));
 }
-// A finished game's result with where it can be watched again under it, as
-// a game to come has its time and channel (愛爾達1台・回看, 愛爾達・重播).
-function withAgain(pill, e) {
-  const r = replayHint(e);
-  if (!r) return pill;
-  const en = locale === 'en';
-  // (Apple TV's own replay, MLS's: never said as ELTA's, Jay 11-29. One word with ui.js tvLine's.)
-  const text = r.apple ? (en ? 'Apple TV · replay' : 'Apple TV・重播') : r.video ? (en ? 'ELTA · replay' : '愛爾達・重播') : `${r.channels[0].short[en ? 'en' : 'zh']}${en ? ' · replay' : '・回看'}`;
-  return el('span', { class: 'tf-when' }, [pill, el('span', { class: 'tf-tv', text })]);
-}
 // An opponent on a followed card: in English by the name fans use (Brewers, not Milwaukee Brewers).
 const oppName = (league, side) => (locale === 'en' ? side.short || side.name : localSide(league, side).name);
 // A game's when on a followed card: its weekday within the week ahead (週四 03:00), else as every list says it.
@@ -4701,110 +4790,35 @@ function whereTv(e) {
   return el('span', { class: 'tf-tv none', text: tvKnown(e) ? L({ zh: '沒有轉播', en: 'Not on TV' }) : L({ zh: '轉播待公布', en: 'TV to come' }) });
 }
 
-// 我的聯賽: a tile a league (its logo, its name, how many games today has), its
-// 賽事 a tap away (Jay 12-22: tiles, each saying where it stands; the 11-04 list
-// before). At the top of 追蹤 (Jay 2026-11-10: off 首頁); two across on a phone,
-// three or four when wide, every row full (the kit's tileGrid).
+// 我的聯賽: a strip under the hero, a league its logo, its name and how many games today has, its
+// 賽事 a tap away (Jay 12-29: the teams are what the page is for, and tiles of the leagues filled
+// the first screen over them; 12-22's tiles before).
 function myLeaguesCard() {
   const slot = state.days.get(today());
   const dayCount = k => (slot ? dayAll(slot).filter(e => e.league === k && !practice(e)).length : 0);
   const keys = inSeasonFirst(byStakesMine(state.prefs.leagues, leagueBounds, today()));
   const lineOf = k => (!slot ? ' ' : dayCount(k) ? L({ zh: `今天 ${dayCount(k)} 場`, en: `${dayCount(k)} today` }) : seasonOf(k) === 'on' ? L({ zh: '今天休息', en: 'Off today' }) : restWord());
-  const tiles = kitUI.tileGrid?.(keys.map(k => ({ logo: leagueMark(k, 'lg-mark ml-mark'), name: shortLeague(k), line: lineOf(k), onTap: () => openScores(k), data: { ml: k } })), { cls: 'ml-tiles' });
-  if (tiles) return tiles;
-  return el('div', { class: 'q-card list my-leagues-list' }, keys.map(k => el('button', { class: 'ml-row', type: 'button', onclick: () => openScores(k) }, [leagueMark(k), el('span', { class: 'ml-name', text: shortLeague(k) }), el('span', { class: 'ml-sub', text: lineOf(k) }), el('span', { class: 'ml-chev', html: icon('chevron') })])));
+  return el('div', { class: 'ml-strip' }, keys.map(k => el('button', { class: `ml-item${dayCount(k) ? '' : ' off'}`, type: 'button', 'data-ml': k, onclick: () => openScores(k) }, [el('span', { class: 'ml-pic' }, [leagueMark(k, 'lg-mark ml-mark')]), el('strong', { text: shortLeague(k) }), el('small', { text: lineOf(k) })])));
 }
-// 問比賽 (the family's AI plan): what the phone has read of the teams and
-// leagues followed, handed to ask.js; each row opens its team or game.
-function askSource() {
-  const en = locale === 'en';
-  const nameOf = (league, side) => (!side ? '' : en ? side.short || side.name || '' : localSide(league, { name: side.name }).name || side.short || side.name || '');
-  const mine = () => {
-    const seen = new Set();
-    // (A team followed for itself before one there for a player: its own follow says it.)
-    const list = followedTeams().filter(f => !f.athlete);
-    return [...list.filter(f => !f.via), ...list.filter(f => f.via)].filter(f => !seen.has(`${f.league}:${f.id}`) && seen.add(`${f.league}:${f.id}`));
-  };
-  const todays = () => {
-    const leagues = new Set(followedLeagues());
-    return dayAll(state.days.get(today())).filter(e => leagues.has(e.league)).map(freshGame);
-  };
-  return {
-    en,
-    nameOf,
-    teams: () =>
-      mine().slice(0, 8).map(f => {
-        const r = state.home.tables[f.league]?.[f.id];
-        return { league: f.league, id: String(f.id), name: shownName(f), logo: f.logo || fallbackLogo(f.league, { id: f.id, name: f.name }), pos: r?.pos || null, n: r?.n || null, group: r?.group && !/\d{4}/.test(r.group) && r.group !== leagueName(f.league, locale) ? r.group : '', leagueName: shortLeague(f.league), games: teamGames(f) || [], ...(f.via ? { via: f.via } : {}) };
-      }),
-    // Each followed league's table (a league of groups: the groups my teams are in, else its first).
-    standings: async () => {
-      const ids = new Set(mine().map(f => `${f.league}:${f.id}`));
-      const out = {};
-      const leagues = followedLeagues().filter(k => hasStandings(k) && LEAGUES[k]?.sport !== 'racing').slice(0, 4);
-      const got = await Promise.all(leagues.map(k => standings(k).then(g => [k, g]).catch(() => [k, null])));
-      for (const [k, groups] of got) {
-        const list = (groups || []).filter(g => g.rows?.length && tableStarted(g));
-        const pick = list.filter(g => g.rows.some(r => ids.has(`${k}:${r.id}`)));
-        (pick.length ? pick : list.slice(0, 1)).slice(0, 2).forEach((g, i) => {
-          const soccer = LEAGUES[k]?.sport === 'soccer';
-          const name = shortLeague(k);
-          out[i ? `${k}${i}` : k] = {
-            league: k,
-            name,
-            title: list.length > 1 && g.name ? `${name} ${g.name}` : name,
-            rows: g.rows.map(r => ({ id: String(r.id), name: r.name, short: r.short, logo: r.logo, record: soccer ? (r.stats?.PTS != null ? (en ? `${r.stats.PTS} pts` : `${r.stats.PTS} 分`) : '') : r.stats?.W != null ? `${r.stats.W}-${r.stats.L}` : '' }))
-          };
-        });
-      }
-      return out;
-    },
-    today: todays,
-    // 「追蹤湖人」 (kit act.mjs, read by code): the team the name means, as 搜尋 finds it (a Chinese name by its English one).
-    findTeam: async name => {
-      const zh = /[\u3400-\u9fff]/.test(name);
-      const q = zh ? teamsByZh(name, 3)[0]?.name || (await translate(name, 'en', 'zh-TW').catch(() => name)) : name.replace(/^the\s+/i, '');
-      const x = (await searchEspn(q).catch(() => null))?.teams?.find(t => t.league && LEAGUES[t.league]);
-      return x ? { league: x.league, id: String(x.id), name: localSide(x.league, { name: x.name }).name, en: x.name, logo: x.logo || null, leagueName: shortLeague(x.league) } : null;
-    },
-    isFollowed: (league, id) => isFollowed(league, id),
-    // (追蹤 and its 復原: the team page's own toggle.)
-    toggleFollow: side => toggleFollow(side.league, { id: side.id, name: side.en, en: side.en, logo: side.logo }),
-    openTeam: (league, id) => {
-      const f = mine().find(x => x.league === league && String(x.id) === String(id));
-      openTeam(league, id, f || { id });
-    },
-    openGame: (league, id) => {
-      const e = todays().find(x => x.league === league && String(x.id) === String(id));
-      if (e) openEvent(e);
-    }
-  };
-}
-// 問比賽's way in: a field with the Orbit AI mark and a question to start from,
-// as every app's ask (Money's 問我的帳, Jay 12-22).
-// (ask.js and the kit's AI read on the tap, not with the first screen.)
-const askRow = () =>
-  el('div', { class: 'ask-card', 'data-ai-only': '' }, [
-    el('button', { class: 'q-ai-tap block field ask-row', type: 'button', 'data-ai-tap': '', onclick: () => import('./ask.js').then(m => m.openAsk(askSource())).catch(() => {}) }, [
-      el('span', { class: 'q-ai-mark', 'aria-hidden': 'true', html: kitUI.icons?.ai || icon('spark') }),
-      el('span', { text: L({ zh: '問比賽：我的球隊排第幾？', en: 'Ask about your teams…' }) })
-    ])
-  ]);
 // 追蹤's top on a wide screen: the hero and 我的聯賽 side by side (DESIGN §10: a board, never one
 // card stretched across a tablet); one above the other on a phone.
 const board = (hero, leagues) => (hero && leagues ? el('div', { class: 'fl-board' }, [hero, leagues]) : hero || leagues);
 // 追蹤's hero: the next of theirs, on now first (a team's, a match followed, F1's, a followed
 // league's pick), on TV here or not (Jay 12-22: "my next game is the hero"). While their teams'
-// games are still read, its place is held, so nothing under it moves when it comes.
+// games (and today's and tomorrow's) are still read, its place is held, so nothing under it moves
+// when it comes. Always the soonest (follows.mjs theirNext), whichever sport it is.
 function nextHero() {
-  const reading = followedTeams().slice(0, 12).some(f => LEAGUES[f.league]?.kind === 'match' && state.home.teams.get(`${f.league}:${f.id}`) === null);
+  for (const d of nearDays()) if (!state.days.has(d)) loadDay(d);
+  const unread = f => LEAGUES[f.league]?.kind === 'match' && !state.home.teams.get(`${f.league}:${f.id}`) && !teamsUnread.has(`${f.league}:${f.id}`);
+  const reading = followedTeams().some(unread) || nearDays().some(d => !state.days.get(d)?.at);
   if (reading) return el('div', { class: 'q-skel sp-hero-wait', 'aria-hidden': 'true' });
-  const next = myGames({ tv: false })[0];
+  const next = theirNext(myGames({ tv: false }), e => isFollowedEvent(e, { chosen: false }));
   if (!next) return null;
   const e = dressed(next);
   const soon = e.status.state === 'in' || onAir(e);
   return look.paintHero(heroGame(e, { eyebrow: soon ? '' : `${L({ zh: '下一場', en: 'Next' })} · ${dayLabel(localDate(Date.parse(e.start)))}`, onOpen: openEvent }), e);
 }
+let suggesting = false;
 function renderFollowing() {
   if (!S) return void sheets().then(() => state.tab === 'following' && renderFollowing(), () => {});
   const box = $('panel-following');
@@ -4842,47 +4856,55 @@ function renderFollowing() {
   // The title's line: what they follow, counted (DESIGN §1).
   const n = (k, zh, en1, en) => (k ? L({ zh: `${k} ${zh}`, en: `${k} ${k === 1 ? en1 : en}` }) : '');
   const line = [n(p.leagues.length, '個聯賽', 'league', 'leagues'), n(teams.length, '支球隊', 'team', 'teams'), n(people.length, '位選手', 'player', 'players')].filter(Boolean).join(' · ');
-  if (!teams.length && !people.length) {
-    put(box, pageHead(t('tab_following'), null, line), board(nextHero(), leagues), gamesBlock, section(L({ zh: '熱門球隊', en: 'Popular teams' }), el('div', { class: 'q-rowcard' }, SUGGEST.map(suggestCard)), { cls: 'suggest-teams' }), settings);
-    return;
-  }
+  // (Nothing followed when the page was first seen: the popular ones stay while they're picked
+  // from, those followed gone up to 球隊; they all left with the first tap before, 12-29.)
+  suggesting ||= !teams.length && !people.length;
+  const popular = suggesting ? inSeasonFirst([...new Set(SUGGEST.map(s => s.league))]).flatMap(k => SUGGEST.filter(s => s.league === k && !isFollowed(s.league, s.id))) : [];
   put(
     box,
     pageHead(t('tab_following'), null, line),
-    askRow(),
     board(nextHero(), leagues),
     gamesBlock,
     teams.length ? section(L({ zh: '球隊', en: 'Teams' }), teamList(teams)) : null,
     people.length ? section(L({ zh: '選手', en: 'Players' }), el('div', { class: 'team-cards' }, people.map(personRow))) : null,
+    popular.length ? section(L({ zh: '熱門球隊', en: 'Popular teams' }), el('div', { class: 'q-tiles q-rows-full q-rows-even tft-grid' }, popular.map(suggestCard)), { cls: 'suggest-teams' }) : null,
     settings
   );
 }
-// A popular team, followed with a tap.
+// A popular team: a tile that opens its page, + follows it (Jay 11-26).
 function suggestCard(s) {
-  const on = isFollowed(s.league, s.id);
   const logoUrl = fallbackLogo(s.league, { id: s.id, name: s.name });
-  // A row of the kit's list: the team's logo at 40px as the tile (white in every theme: the Dodgers' and Yankees' marks are white), name and league, + / ✓ trailing.
-  // (A tap on the row opens the team; only + follows it, Jay 11-26.)
   const side = { id: s.id, name: s.name, en: s.name, logo: logoUrl };
-  const row = el('div', { class: `q-ritem suggest${on ? ' on' : ''}`, role: 'button', tabindex: '0', onclick: () => openTeam(s.league, s.id, side) }, [
-    el('span', { class: 'suggest-tile' }, [logo(logoUrl, s.name, 'sm')]),
-    el('span', { class: 'q-ritem-text' }, [el('span', { class: 'q-ritem-title', text: locale === 'en' && s.short ? s.short : localSide(s.league, { name: s.name }).name }), el('small', { text: leagueName(s.league, locale) })]),
-    el('button', { class: 'suggest-add', type: 'button', 'aria-pressed': String(on), 'aria-label': L(on ? { zh: '已追蹤', en: 'Following' } : { zh: '追蹤', en: 'Follow' }), text: on ? '✓' : '+', onclick: ev => (ev.stopPropagation(), toggleFollow(s.league, side)) })
-  ]);
-  row.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === row && (ev.preventDefault(), openTeam(s.league, s.id, side)));
-  return row;
+  const name = locale === 'en' && s.short ? s.short : localSide(s.league, { name: s.name }).name;
+  const tile = teamTile({ pic: logo(logoUrl, s.name), name, sub: [el('small', { text: shortLeague(s.league) })], next: null, color: null, onOpen: () => openTeam(s.league, s.id, side) });
+  tile.classList.add('suggest');
+  tile.append(el('button', { class: 'suggest-add', type: 'button', 'aria-label': L({ zh: `追蹤${name}`, en: `Follow ${name}` }), html: kitUI.icons.plus, onclick: ev => (ev.stopPropagation(), toggleFollow(s.league, side)) }));
+  return tile;
 }
-// 球隊 for many follows (Jay 11-30: "I followed quite a lot of teams, redesign so it's easier to see
-// all of them"): one card a league, a row a team: its logo, name, place and last result, and on the
-// right its next game (when, against whom) or the score while it's on. The team's page on a tap of
-// the row, the game's on a tap of its side.
+// 球隊: a tile a team on its club's own colour, two across on a phone, more when wide (Jay 12-29:
+// "team too small"; the 11-30 rows before): its logo, name, place and last result, and at its foot
+// its next game (when, against whom) or the score while it's on. The team's page on a tap of the
+// tile, the game's on a tap of its foot. In the person's own order, a league's together.
 function teamList(teams) {
   const order = [...new Set([...state.prefs.leagues, ...teams.map(f => f.league)])];
-  const groups = order.map(k => [k, teams.filter(f => f.league === k)]).filter(([, list]) => list.length);
-  return el('div', { class: 'tfc-groups' }, groups.map(([k, list]) => el('div', { class: 'q-card list tfc-list' }, [
-    el('div', { class: 'tfc-head' }, [leagueMark(k), el('span', { text: shortLeague(k) })]),
-    ...list.map(f => (f.f1team === true ? crewLine(f) : teamLine(f)))
-  ])));
+  const list = order.flatMap(k => teams.filter(f => f.league === k));
+  return el('div', { class: 'q-tiles q-rows-full q-rows-even tft-grid' }, list.map(f => (f.f1team === true ? crewLine(f) : teamLine(f))));
+}
+// A tile: its picture, name, the quiet line(s) under it, and the next game at its foot.
+function teamTile({ pic, name, sub, next, color, onOpen }) {
+  const tile = el('div', { class: `tft${color ? ' tinted' : ''}`, style: color ? `--tc:${color}` : null, role: 'button', tabindex: '0', onclick: onOpen }, [el('span', { class: 'tft-pic' }, [pic]), el('strong', { class: 'tft-name', text: name }), el('span', { class: 'tft-sub' }, sub.filter(Boolean)), next]);
+  tile.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === tile && (ev.preventDefault(), onOpen()));
+  return tile;
+}
+// A team with no game about (its season over): its colours from its own page, read once a visit.
+const clubColors = new Map();
+function clubColor(f) {
+  const key = `${f.league}:${f.id}`;
+  if (!clubColors.has(key)) {
+    clubColors.set(key, null);
+    if (LEAGUES[f.league]?.espn) readTeam(f.league, f.id).then(x => x?.color && (clubColors.set(key, x), state.tab === 'following' && renderFollowing())).catch(() => {});
+  }
+  return clubColors.get(key);
 }
 function teamLine(f) {
   const games = teamGames(f);
@@ -4901,29 +4923,29 @@ function teamLine(f) {
   const lastPill = last ? el('span', { class: `num result-pill sm ${result(last).toLowerCase()}`, text: `${word(result(last)) || ''} ${scoreText(us(last)?.score)}–${scoreText(them(last)?.score)}`.trim() }) : null;
   const opp = next && them(next) && !/^TBD$/i.test(them(next).name || '') ? them(next) : null;
   const vs = next ? `${next.home && String(next.home.id) === id ? 'vs' : '@'} ${opp ? oppName(next.league, opp) : L({ zh: '待定', en: 'TBD' })}` : '';
-  const side = games === null
-    ? el('small', { class: 'muted', text: '…' })
+  const foot = !games && !teamsUnread.has(`${f.league}:${f.id}`)
+    ? el('small', { class: 'tft-none', text: '…' })
     : !next
-      ? el('small', { class: 'muted', text: !games && teamsUnread.has(`${f.league}:${f.id}`) ? t('failed') : L({ zh: '暫無賽程', en: 'No games set' }) })
-      : el('button', { class: 'tfc-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(next)) }, [
+      ? el('small', { class: 'tft-none', text: !games && teamsUnread.has(`${f.league}:${f.id}`) ? t('failed') : L({ zh: '暫無賽程', en: 'No games set' }) })
+      : el('button', { class: 'tft-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(next)) }, [
           next.status.state === 'in'
             ? el('strong', { class: 'num live', text: next.status?.noScore ? t('live') : `${scoreText(us(next)?.score)}–${scoreText(opp?.score)}` })
             : el('strong', { class: 'num', text: soonOf(next) }),
           el('small', { text: vs })
         ]);
-  // Its row's head is its club's colour (its games' sides say it) as a gradient fading into the
-  // card, as a team's page is (DESIGN §11, Jay 12-20 "漸層"; 12-22 "teams become head cards").
-  const me = (games || []).map(us).find(x => x?.color) || colorSide(f.league, f.id);
-  const tc = me ? heroColor(me.color, me.alt) : null;
-  const row = el('div', { class: `tfc-row${tc ? ' tinted' : ''}`, style: tc ? `--tc:${tc}` : null, role: 'button', tabindex: '0', onclick: () => openTeam(f.league, f.id, f) }, [
-    logo(f.logo || fallbackLogo(f.league, { id: f.id, name: f.name }), f.name, 'tfc-logo'),
-    el('span', { class: 'tfc-main' }, [el('strong', { text: shownName(f) }), el('span', { class: 'tfc-sub' }, [where ? el('small', { text: where }) : null, lastPill && withAgain(lastPill, last)].filter(Boolean))]),
-    side
-  ]);
-  row.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === row && (ev.preventDefault(), openTeam(f.league, f.id, f)));
-  return row;
+  // Its tile is its club's colour (its games' sides say it), as its page's head is (Jay 12-20, 12-22).
+  const me = (games || []).map(us).find(x => x?.color) || colorSide(f.league, f.id) || clubColor(f);
+  return teamTile({
+    pic: logo(f.logo || fallbackLogo(f.league, { id: f.id, name: f.name }), f.name),
+    // (English: the club's short name, Dodgers, as its games say it.)
+    name: locale === 'en' && us((games || []).find(us) || {})?.short || shownName(f),
+    sub: [where ? el('small', { text: where }) : null, lastPill],
+    next: foot,
+    color: me ? heroColor(me.color, me.alt) : null,
+    onOpen: () => openTeam(f.league, f.id, f)
+  });
 }
-// A followed F1 team on one row: its cars' last finishes, the next session's time.
+// A followed F1 team's tile: its cars' last finishes, the next session's time.
 function crewLine(f) {
   const races = f1Races();
   const raceOf = e => (e.sessions || []).find(x => x.abbr === 'Race' && x.status.state === 'post');
@@ -4932,11 +4954,14 @@ function crewLine(f) {
   const mine = d => d?.name && f1Driver(d.name).team === f1Constructor(f.name).name;
   const fin = last ? raceOf(last).field.map((d, i) => (mine(d) ? `P${i + 1}` : '')).filter(Boolean).join(' · ') : '';
   const session = next && splitWeekend(next, Date.now(), locale).find(x => x.status.state !== 'post');
-  return el('div', { class: 'tfc-row', role: 'button', tabindex: '0', onclick: () => openConstructor({ id: f.id, name: f.name, en: f.name }) }, [
-    S.constructorBadge(f.name, 'tfc-logo'),
-    el('span', { class: 'tfc-main' }, [el('strong', { text: shownName(f) }), el('span', { class: 'tfc-sub' }, [fin ? el('small', { text: L({ zh: `上一站 ${fin}`, en: `Last ${fin}` }) }) : null].filter(Boolean))]),
-    f1Season === undefined ? el('small', { class: 'muted', text: '…' }) : session ? el('button', { class: 'tfc-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(session)) }, [el('strong', { class: 'num', text: soonOf(session) }), el('small', { text: next.name })]) : null
-  ]);
+  return teamTile({
+    pic: S.constructorBadge(f.name),
+    name: shownName(f),
+    sub: [fin ? el('small', { text: L({ zh: `上一站 ${fin}`, en: `Last ${fin}` }) }) : null],
+    next: f1Season === undefined ? el('small', { class: 'tft-none', text: '…' }) : session ? el('button', { class: 'tft-next', type: 'button', onclick: ev => (ev.stopPropagation(), openEvent(session)) }, [el('strong', { class: 'num', text: soonOf(session) }), el('small', { text: next.name })]) : null,
+    color: heroColor(f1Constructor(f.name).color),
+    onOpen: () => openConstructor({ id: f.id, name: f.name, en: f.name })
+  });
 }
 // A game's four numbers worth showing, by what the line has: a hitter's hits,
 // home runs, runs batted in and walks; a pitcher's innings, hits, earned runs

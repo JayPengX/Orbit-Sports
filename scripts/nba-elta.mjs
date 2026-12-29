@@ -21,4 +21,7 @@ const videoland = pack(nbaVideolandGames(data));
 const hami = pack(nbaHamiGames(data));
 const names = [...new Set((data?.leagueSchedule?.gameDates || []).flatMap(d => d.games || []).flatMap(g => Object.values(g.broadcasters || {}).flat()).map(b => b?.broadcasterDisplay).filter(Boolean))];
 console.log(`${games.length} ELTA games, ${videoland.length} Videoland games, ${hami.length} Hami games; Taiwan broadcasters: ${names.join(', ')}`);
+// Every game's own page on NBA.com, for League Pass (lib/tv.mjs nbaPages): [id, start in minutes, home, away], small.
+const all = (data?.leagueSchedule?.gameDates || []).flatMap(d => d.games || []).map(g => [Number(g.gameId), Date.parse(g.gameDateTimeUTC) / 60_000, g.homeTeam?.teamId - 1610612700, g.awayTeam?.teamId - 1610612700]).filter(g => g.every(n => Number.isFinite(n) && n > 0));
+if (all.length) await writeFile(new URL('../public/nba-games.json', import.meta.url), JSON.stringify({ games: all }) + '\n');
 await writeFile(new URL('../public/nba-elta.json', import.meta.url), JSON.stringify({ games, videoland, hami }) + '\n');

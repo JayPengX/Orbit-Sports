@@ -34,7 +34,7 @@ import { lapRate, readCar, stepCar, spread, behindLeader, placeTags } from './li
 import { fold, surname, esc, scoreName } from './lib/text.mjs';
 import { hoopsSeason, fig } from './lib/hoops.mjs';
 import { driverAbout, startingGrid, f1Official, f1Label, f1Value, finishOf, eventOfRace, raceResult, qualifyingResult, espnQualifying, liveTiming, keptTiming, qualiCut, feedOver, feedBreak, nextStartAt, weekendDrops, projectGrid, dropLabel, sessionTiming, sessionLaps, circuitMap, lapMs, practicePace, MIN_RUN, PRACTICE_SPAN, lapTicks, pitLaps, pushLaps, gapsBetween, closingRate, recentPace, neutralLaps, pointsFor, openPlace, openPlaceNow, outLaps, lastRaceFight, asItStands, standingAfter, teamsAt, settleScoring, liveLapEnds, liveRaceEvents, flagNow, birthPlaceOf, circuitFacts, lastPodium, weekendCircuit, circuitWeather, weekendSeason, fieldIsOrder } from './lib/f1.mjs';
-import { tvOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
+import { tvOf, wholeOf, watchLinkOf, replayOf, camKnownOf, camPlayerOf } from './lib/tv.mjs';
 import { parseSearch, placeTeams } from './lib/search.mjs';
 import { hasLeaders, playerRanks, freshSeasonRow, statKind, leadRows } from './lib/leaders.mjs';
 import { broadcastsOf, twSource, ELTA_VOD_LEAGUES, guideWhen } from './lib/broadcast.mjs';
@@ -3323,8 +3323,18 @@ const replayLinkRow = (apple, en) =>
   el('div', { class: 'replay-group' }, [
     watchLink(apple, { class: 'replay-link' }, [serviceIcon('appletv'), el('span', { class: 'yt-text' }, [el('strong', { text: en ? 'Full game replay' : '全場重播' }), el('small', { class: 'one-line', text: apple.game ? (en ? 'Apple TV · MLS Season Pass' : 'Apple TV・MLS Season Pass') : en ? "On Apple TV's MLS channel" : '在 Apple TV 的 MLS 頻道' })]), el('span', { class: 'replay-go', text: en ? 'Watch' : '觀看' })])
   ]);
+// The person's other services that keep the game whole (tv.mjs wholeOf: League Pass, NFL Game Pass,
+// a TPBL game's own YouTube live), each a row at the game's page there, under ELTA's.
 function replayLink(e) {
   if (e?.status?.state !== 'post' || e.status.void) return null;
+  const en = L() === 'en';
+  const rest = wholeOf(e).filter(b => b.svc !== 'appletv').map(b =>
+    watchLink(b, { class: 'replay-link' }, [serviceIcon(b.svc), el('span', { class: 'yt-text' }, [el('strong', { text: en ? 'Full game replay' : '全場重播' }), el('small', { class: 'one-line', text: b[en ? 'en' : 'zh'] })]), el('span', { class: 'replay-go', text: en ? 'Watch' : '觀看' })])
+  );
+  const first = listedReplay(e);
+  return rest.length ? el('div', { class: 'stack tight' }, [first, el('div', { class: 'replay-group' }, rest)]) : first;
+}
+function listedReplay(e) {
   // Apple TV (MLS): every game whole, at its own page once Shared-Data has it, else the channel's.
   const apple = tvOf(e).find(b => b.svc === 'appletv');
   if (apple) {
@@ -3332,7 +3342,7 @@ function replayLink(e) {
     // An older game's page is in its month's file: read, then the row points at the game.
     if (!apple.game && watchMonthWanted(e)) {
       const wait = replayLinkRow(apple, en);
-      loadWatchMonth(e, packJson).then(() => wait.isConnected && tvOf(e).find(b => b.svc === 'appletv')?.game && wait.replaceWith(replayLink(e)));
+      loadWatchMonth(e, packJson).then(() => wait.isConnected && tvOf(e).find(b => b.svc === 'appletv')?.game && wait.replaceWith(listedReplay(e)));
       return wait;
     }
     return replayLinkRow(apple, en);
@@ -3382,9 +3392,11 @@ function twLines(b, e) {
   // Past ELTA's list: its guess, said so (its usual channel then, or only 愛爾達).
   if (b.guess) return [[en ? 'Estimate' : '預估', b.ch ? audioName(b) : ''].filter(Boolean).join(en ? ', ' : '・'), en ? 'Updated once ELTA lists it' : '節目表公布後更新'];
   if (b.ch) return [b.audio === 'cam' ? camLine(e, b) : [audioName(b), b.adFree ? (en ? 'no ads' : '無廣告') : ''].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
-  if (b.svc === 'leaguepass') return [en ? 'Every NBA game in Taiwan' : '台灣可看每場 NBA'];
+  if (b.svc === 'leaguepass') return [b.game ? (en ? "Opens at this game's page" : '直接開這場的頁面') : en ? 'Every NBA game in Taiwan' : '台灣可看每場 NBA'];
   if (b.svc === 'cpbltv') return [en ? 'All-games package' : '中職全賽事包'];
-  if (b.svc === 'hami') return [b.via ? b.via[en ? 'en' : 'zh'] : b.nba ? (en ? 'NBA schedule' : 'NBA 直播賽程') : (en ? 'Home team stream' : '主場線上直播')];
+  // (On ELTA's channel there: said as ELTA's own is, its commentary and when it's on air.)
+  if (b.svc === 'hami' && b.via) return [[b.via[en ? 'en' : 'zh'], audioName(b)].filter(Boolean).join(en ? ', ' : '・'), b.at ? air(b.at) : ''].filter(Boolean);
+  if (b.svc === 'hami') return [b.nba ? (en ? 'NBA schedule' : 'NBA 直播賽程') : (en ? 'Home team stream' : '主場線上直播')];
   if (b.svc === 'gamepass') return [en ? 'Separate NFL subscription' : '需另訂 NFL Game Pass'];
   if (b.svc === 'videoland') return [b.nba || e?.league === 'tpbl' ? (en ? 'TV schedule' : '電視節目表') : (en ? 'Home team stream' : '主場線上直播')];
   // (DAZN: CPBL's home clubs' streams; LaLiga's every game, its rights alone here.)
