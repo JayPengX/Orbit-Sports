@@ -2959,6 +2959,8 @@ export function parseAthlete(data) {
     // a New England player; Jay 2026-11-03): athlete() puts his club in.
     allStar: Boolean(a.team?.isAllStar),
     teamColor: a.team?.color ? `#${a.team.color}` : '',
+    // (Its second colour: the head's tint where the first has no hue, as a team's page has.)
+    teamAlt: a.team?.alternateColor ? `#${a.team.alternateColor}` : '',
     teamLogo: a.team?.logos?.[0]?.href || a.team?.logo || '',
     age: a.age || null,
     born: a.displayDOB || '',
@@ -2994,7 +2996,7 @@ export async function athlete(league, id) {
   const ov = await getJson(`${COMMON}/${LEAGUES[league].espn}/athletes/${encodeURIComponent(id)}/overview`, { ttl: 60 * 60_000 }).catch(() => null);
   const clubId = clubOfOverview(ov);
   const t = clubId ? (await getJson(`${SITE}/${clubPath(league)}/teams/${encodeURIComponent(clubId)}`, { ttl: 24 * 3_600_000 }).catch(() => null))?.team : null;
-  Object.assign(a, { allStar: false, team: t?.displayName || '', teamShort: t?.shortDisplayName || '', teamId: t ? String(clubId) : '', teamColor: t?.color ? `#${t.color}` : '', teamLogo: t?.logos?.[0]?.href || t?.logo || '' });
+  Object.assign(a, { allStar: false, team: t?.displayName || '', teamShort: t?.shortDisplayName || '', teamId: t ? String(clubId) : '', teamColor: t?.color ? `#${t.color}` : '', teamAlt: t?.alternateColor ? `#${t.alternateColor}` : '', teamLogo: t?.logos?.[0]?.href || t?.logo || '' });
   return current();
 }
 // The club a player's overview has him playing for: the side of his newest

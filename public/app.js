@@ -3105,6 +3105,9 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
   const pick = id => {
     if (id === svc) return;
     svc = id;
+    // (Another service starts at its own first day from today, never the day the last one was
+    // scrolled to: that threw it days ahead, Jay 12-29.)
+    day = today();
     picked = false;
     strip = {};
     paint();

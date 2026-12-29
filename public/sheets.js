@@ -7822,6 +7822,7 @@ export async function openPlayer(league, id, fallback = {}) {
     // (A stand-in: his number in that car, and what he is: one who drives a practice, not the races.)
     const sub = guest ? [lastCar?.number ? `#${lastCar.number}` : '', outings.some(o => ['Race', 'SR', 'Qual', 'SQ', 'SS'].includes(o.abbr)) ? W('代打車手', 'Stand-in') : W('試車手', 'Test driver')].filter(Boolean) : [a.jersey ? `#${a.jersey}` : '', zhLater(position), teamChip ? '' : teamShown || countryName(a.country, L())].filter(Boolean);
     const heroColor = driver?.team ? driver.color : guestTeam ? lastCar.colour || f1Constructor(guestTeam).color : a.teamColor;
+    const heroAlt = driver?.team || guestTeam ? '' : a.teamAlt || '';
     // Their headshot (ESPN's; none, every footballer: TheSportsDB's cut-out, personPic finds it).
     const pic = el('span', { class: 'pic-slot' }, [personPic({ id, name: a.name, headshot: a.headshot || guest?.about?.photo || null, logo: fallback.logo, flag: a.flag }, league, 'xxl round')]);
     // The key numbers in a strip under the hero (the season's first few).
@@ -8017,7 +8018,7 @@ export async function openPlayer(league, id, fallback = {}) {
     }
     put(
       content,
-      el('div', { class: `team-head player-hero${cardColor(heroColor) ? ' tinted' : ''}`, style: cardColor(heroColor) ? `--hero:${cardColor(heroColor)}` : null }, [
+      el('div', { class: `team-head player-hero${cardColor(heroColor, heroAlt) ? ' tinted' : ''}`, style: cardColor(heroColor, heroAlt) ? `--hero:${cardColor(heroColor, heroAlt)}` : null }, [
         pic,
         el('div', { class: 'team-head-text' }, [
           // The name a little smaller where long (fitNumbers on .team-head h3); a long
