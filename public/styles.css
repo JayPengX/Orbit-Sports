@@ -388,7 +388,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .team-cards { display: grid; gap: 12px; }
 /* 球隊: a tile a team on its club's colour (Jay 12-29), the kit's tile grid; 熱門球隊's the same, plain. */
 .tft { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 188px; padding: 14px; border-radius: var(--q-r-card, 22px); background: var(--o2-card, var(--q-surface)); box-shadow: var(--o2-depth, none); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tft.tinted { background: linear-gradient(165deg, var(--tc), color-mix(in srgb, var(--tc) 66%, #000)); color: #fff; }
+.tft.on-club { background: linear-gradient(165deg, var(--tc), var(--ta)); color: var(--ton); }
 .tft-pic { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 12px; border-radius: 18px; background: var(--q-logo-bg, #fff); overflow: hidden; }
 .tft-pic > :is(.logo, .driver-badge, .logo-fallback) { width: 48px; height: 48px; border-radius: 0; background: none; object-fit: contain; }
 .tft-name { max-width: 100%; font: 700 19px/1.2 var(--q-font); overflow-wrap: break-word; word-break: keep-all; }
@@ -399,9 +399,9 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tft-next strong.live { color: var(--live); }
 .tft-next small, .tft-none { color: var(--q-label-2); font: 500 13px/1.3 var(--q-font); }
 .tft-none { margin-top: auto; padding-top: 12px; }
-.tft.tinted :is(.tft-sub, .tft-next small, .tft-none) { color: rgba(255, 255, 255, 0.86); }
-.tft.tinted .tft-next strong.live { color: #fff; }
-.tft.tinted .result-pill { background: rgba(0, 0, 0, 0.32); color: #fff; }
+.tft.on-club :is(.tft-sub, .tft-next small, .tft-none) { color: color-mix(in srgb, var(--ton) 86%, transparent); }
+.tft.on-club .tft-next strong.live { color: inherit; }
+.tft.on-club .result-pill { background: rgba(0, 0, 0, 0.32); color: #fff; }
 .tft.suggest { min-height: 0; }
 .tft.suggest .tft-pic { width: 52px; height: 52px; border-radius: 15px; }
 .tft.suggest .tft-pic > .logo { width: 38px; height: 38px; }
@@ -3342,8 +3342,8 @@ html[data-app] .hero-game .hc-dot {
 html[data-app][data-app] .hero-game .hc-side {
   padding: 8px 12px 8px 8px;
   border-radius: 14px;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--tc, #3a3a3c) 92%, #000) 0%, color-mix(in srgb, var(--tc, #3a3a3c) 62%, #000) 100%);
-  color: #fff;
+  background: var(--tc, #3a3a3c);
+  color: var(--ton, #fff);
 }
 /* (Each club's logo on the tile every logo in the app sits on, never a see-through
    one over the club's colour: the Rockets' red mark vanished on their red row. In

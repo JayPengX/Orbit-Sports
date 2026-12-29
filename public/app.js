@@ -4903,7 +4903,8 @@ function teamList(teams) {
 }
 // A tile: its picture, name, the quiet line(s) under it, and the next game at its foot.
 function teamTile({ pic, name, sub, next, color, onOpen }) {
-  const tile = el('div', { class: `tft${color ? ' tinted' : ''}`, style: color ? `--tc:${color}` : null, role: 'button', tabindex: '0', onclick: onOpen }, [el('span', { class: 'tft-pic' }, [pic]), el('strong', { class: 'tft-name', text: name }), el('span', { class: 'tft-sub' }, sub.filter(Boolean)), next]);
+  const tile = el('div', { class: 'tft', role: 'button', tabindex: '0', onclick: onOpen }, [el('span', { class: 'tft-pic' }, [pic]), el('strong', { class: 'tft-name', text: name }), el('span', { class: 'tft-sub' }, sub.filter(Boolean)), next]);
+  look.onClub(tile, color);
   tile.addEventListener('keydown', ev => (ev.key === 'Enter' || ev.key === ' ') && ev.target === tile && (ev.preventDefault(), onOpen()));
   return tile;
 }

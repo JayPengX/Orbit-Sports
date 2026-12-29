@@ -3,17 +3,31 @@
 // nothing drawn after another app). The lead game: graphite, each club's row on its own
 // colour. 我的球隊: each team's place in its table and its next game.
 import { el, ctx, sidesOf, logo, timeText, today, localDate, dayLabel } from './ui.js';
-import { sideColors } from './lib/wpline.mjs';
+import { sideColors, heroColor } from './lib/wpline.mjs';
+import { heroColors, contrast, INK_ON } from '#kit/brand.mjs';
 
 const L = o => (ctx.locale === 'en' ? o.en : o.zh);
 const dayOf = e => localDate(Date.parse(e.official || e.start));
 
-// The lead game's two rows, each on its own club's colour (dark enough for white over it).
+// A card or row on a club's colour: deepened in its own hue for white words (the kit's heroColors), a
+// yellow or sky blue too light for them kept as it is with dark ones. Never mixed with black: gold went
+// brown (12-29).
+export function onClub(node, color) {
+  if (!node || !color) return node;
+  const light = contrast(color, '#ffffff') < 2.25;
+  const c = light ? { b: color, a: color, on: INK_ON } : heroColors(color);
+  if (!c) return node;
+  node.classList.add('on-club');
+  node.classList.toggle('light', light);
+  for (const [k, v] of [['--tc', c.b], ['--ta', c.a], ['--ton', c.on]]) node.style.setProperty(k, v);
+  return node;
+}
+// The lead game's two rows, each on its own club's colour.
 export function paintHero(card, e) {
   if (e.kind !== 'match') return card;
   const c = sideColors(e.home, e.away, '#ffffff');
   const rows = card.querySelectorAll('.hc-side');
-  sidesOf(e).forEach((s, i) => rows[i]?.style.setProperty('--tc', s === e.home ? c.home : c.away));
+  sidesOf(e).forEach((s, i) => onClub(rows[i], heroColor(s.color, s.alt) || (s === e.home ? c.home : c.away)));
   return card;
 }
 
