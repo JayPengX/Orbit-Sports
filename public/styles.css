@@ -370,6 +370,8 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tvg-row + .tvg-row { border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
 .tvg-time { font: 600 16px/1.2 var(--q-font-rounded); }
 .tvg-row.on .tvg-time { color: var(--live); font: 600 13px/1.2 var(--q-font); }
+.tvg-chev { color: var(--q-muted); font-size: 20px; line-height: 1; }
+.tvg-row:has(.tvg-body:not(:disabled):active) { background: var(--q-fill-2, rgba(128, 128, 128, 0.12)); }
 .tvg-body { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .tvg-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tvg-head .league-badge { --s: 20px; }

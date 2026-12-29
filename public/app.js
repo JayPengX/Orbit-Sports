@@ -2964,9 +2964,24 @@ const guideTitle = (p, e = null) => {
   return t.length ? `${t[0]} vs ${t[1]}` : zh;
 };
 const guideDetail = p => (w => (w && locale === 'en' ? stageEn(w) : w))(STAGE_WORD.exec(p.title)?.[1] || '');
+// The game a showing is (Jay 12-29: "make it clickable, it opens the match sheet if directly
+// connected"): only one ELTA's own listing ties to it, its channel and its hour (lib/tv.mjs
+// tvOf), among the games of its day; never a guess by its words. A replay, a magazine or a game
+// not read: none, and the row isn't a button.
+const guideGame = (p, events) => p.e || [...events, ...dayGames(localDate(p.start))].find(x => x.league === p.league && !x.status?.void && tvOf(x).some(b => b.at === p.start && p.channels.some(c => c.ch === b.ch))) || null;
+// The games of the showings' leagues read for a day of the guide (once, `then` once they're in),
+// so a showing on another day than today's finds its game too.
+const showDaysRead = new Set();
+function readShowDay(rows, d, then) {
+  const leagues = [...new Set(rows.filter(p => !p.e && LEAGUES[p.league]).map(p => p.league))].sort();
+  const key = `${leagues.join()}|${d}`;
+  if (!leagues.length || showDaysRead.has(key)) return;
+  showDaysRead.add(key);
+  readDay(leagues, d, { night: true }).catch(() => showDaysRead.delete(key)).finally(then);
+}
 function guideRow(p, events, now) {
   const on = p.e ? onAir(p.e, now) : p.start <= now && p.end > now;
-  const e = p.e || events.find(x => x.league === p.league && tvOf(x).some(b => p.channels.some(c => c.ch === b.ch) && b.at === p.start));
+  const e = guideGame(p, events);
   const detail = p.e ? '' : guideDetail(p);
   const title = p.e ? sidesOf(e).map(s => s?.short || s?.name || '').join(' vs ') : guideTitle(p, e);
   const watch = p.e ? p.b : p.channels[0] && (p.channels[0].link || eltaChannel(p.channels[0].ch));
@@ -2981,7 +2996,7 @@ function guideRow(p, events, now) {
           : [el('span', { class: 'tvg-ch tbd', text: p.tba ? [p.week && roundLabel('nfl', p.week, p.week, locale), L({ zh: '對戰待公布', en: 'Teams TBA' })].filter(Boolean).join(' · ') : L({ zh: '頻道待公布', en: 'Channel TBA' }) })])
       ])
     ]),
-    on && watch ? watchLink(watch, { class: 'tvg-watch', text: L({ zh: '觀看', en: 'Watch' }) }) : null
+    on && watch ? watchLink(watch, { class: 'tvg-watch', text: L({ zh: '觀看', en: 'Watch' }) }) : e && !e.status?.void ? el('span', { class: 'tvg-chev', 'aria-hidden': 'true', text: '›' }) : null
   ]);
 }
 // A service's own programs (ELTA's list, and Hami's part of it), and the games it has on a
@@ -3104,12 +3119,14 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
       if (next) return (day = next), paint();
     }
     const list = showing(day, now);
+    readShowDay(list, day, again);
     const wait = (days.reading && !days.length) || (days.length && unread(day) && !list.length);
     const more = [];
     for (let i = days.indexOf(day) + 1, n = list.length; !wait && n < FILL && i < days.length && more.length < 3; i++) {
       if (GUIDE_LEAGUES[svc]) readGuideDay(svc, days[i], again);
       if (unread(days[i])) break;
       const rows = showing(days[i], now);
+      readShowDay(rows, days[i], again);
       if (rows.length) more.push([days[i], rows]), (n += rows.length);
     }
     const home = SERVICE_HOME[svc];
