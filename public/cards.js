@@ -16,7 +16,7 @@ const en = () => ctx.locale === 'en';
 
 // The page's head: a title, its line of facts under it (DESIGN §1), an action at the right.
 export function pageHead(title, action = null, line = '') {
-  return el('header', { class: 'q-page-head sp-head' }, [el('div', { class: 'sp-head-text' }, [kitUI.navTitle(title, { line })]), action]);
+  return el('header', { class: 'q-page-head sp-head q-slim' }, [el('div', { class: 'sp-head-text' }, [kitUI.navTitle(title, { line })]), action]);
 }
 // A sport's colour: tiles and the hero's ground.
 

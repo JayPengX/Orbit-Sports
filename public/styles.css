@@ -305,6 +305,7 @@ img { max-width: 100%; }
 
 /* Every day bar (首頁, 轉播, 賽事) is the kit's (.q-day-bar, ui.mjs dayStrip, daySwipe); 首頁's sport filters under it. */
 .day-filters { margin: 0 0 14px; }
+:root.q-side .day-filters { margin: -4px 0 4px; }
 .set-open .q-ritem-text > small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Section-head counts (N 場) are facts: plain grey text, not capsules. */
 .q-section-head .q-tag, .q-section-head .q-tag.tint { min-height: 0; padding: 0; background: none; color: var(--q-label-2); font: 500 15px/1.3 var(--q-font); }
@@ -619,6 +620,7 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .linescore tr > :first-child { width: auto; padding-left: 14px; text-align: left; overflow: hidden; }
 .linescore tr > :last-child { width: 58px; padding-right: 12px; }
 .linescore tbody td { font-size: 15px; }
+:root.q-side .linescore:not(.innings) tr > :not(:first-child, :last-child) { width: 34px; }
 .linescore.innings th, .linescore.innings td { width: 24px; }
 .linescore.innings tr > :first-child { width: auto; }
 .linescore.innings tr > :last-child { width: 42px; }
@@ -2666,9 +2668,12 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 /* A tab's board (ui.js tabBoard, the kit's .q-board): the lead game's card level
    with the card under the title beside it; in the wide part lists two across. */
 .tab-board { --q-board-gap: 24px; margin-top: 8px; }
+:root.q-side .tab-board { --q-board-gap: 16px; margin-top: 0; }
 .tab-flow.q-flow-laid:has(> .q-flow-col > .q-section:first-child) > .q-flow-col > .q-hero-card:first-child { margin-top: var(--hb-head, 0px); }
 .tab-board :is(.q-board-cols, .q-board-laid):has(> .q-board-col > .q-section:first-child) > .q-board-col > .q-hero-card:first-child,
 .tab-board.q-board-laid:has(> .q-board-col > .q-section:first-child) > .q-board-col > .q-hero-card:first-child { margin-top: var(--hb-head, 0px); }
+/* (A phone on its side: the game on now right under the days.) */
+:root.q-side .tab-board.tab-board.tab-board .q-board-col > .q-hero-card:first-child { margin-top: 0; }
 .q-board-across > .q-section .mine-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 16px; align-items: start; }
 .q-board-across > .q-section { --grid-min: 300px; }
 .q-board-across > .q-section .q-rail { gap: 12px 16px; }
@@ -2903,9 +2908,15 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
   .q-sheet-wide .match-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; }
   .q-sheet-wide .match-head > .mh-row { flex: 1 0 100%; align-items: center; gap: 12px; }
   .q-sheet-wide .match-head > :not(.mh-row) { margin: 0; }
-  .q-sheet-wide .mh-row > .mh-side { display: flex; align-items: center; justify-content: flex-start; gap: 4px 10px; align-self: center; }
-  .q-sheet-wide .mh-row > .mh-side:first-child { flex-direction: row-reverse; }
-  .q-sheet-wide .mh-side > .mh-team { display: flex; align-items: center; gap: 8px; width: auto; flex: none; max-width: 60%; }
+  /* (The record over the timeouts, so each side fits its half on every iPhone.) */
+  .q-sheet-wide .mh-row > .mh-side { display: grid; grid-template-columns: auto minmax(0, auto) auto; grid-template-areas: 'team rec follow' 'team bug follow'; align-items: center; justify-content: start; justify-items: start; gap: 0 10px; align-self: center; }
+  .q-sheet-wide .mh-row > .mh-side:first-child { grid-template-columns: auto minmax(0, auto) auto; grid-template-areas: 'follow rec team' 'follow bug team'; justify-content: end; justify-items: end; }
+  .q-sheet-wide .mh-side > .mh-team { grid-area: team; }
+  .q-sheet-wide .mh-side > small { grid-area: rec; }
+  .q-sheet-wide .mh-side > .mh-bug { grid-area: bug; flex-wrap: wrap; justify-content: inherit; gap: 2px 8px; height: auto; }
+  .q-sheet-wide .mh-side > small:not(:has(~ .mh-bug)) { grid-row: 1 / 3; }
+  .q-sheet-wide .mh-side > :is(.q-chip, .follow-btn) { grid-area: follow; }
+  .q-sheet-wide .mh-side > .mh-team { display: flex; align-items: center; gap: 8px; width: auto; max-width: none; }
   .q-sheet-wide .mh-side:first-child > .mh-team { flex-direction: row-reverse; }
   .q-sheet-wide .mh-side strong { font-size: 16px; }
   .q-sheet-wide .mh-side small { flex: none; }
@@ -3409,6 +3420,8 @@ html[data-app][data-app] .q-hero-card.hero-game .q-hc-btn small {
 }
 /* (Its league, group and place: each whole on its line, the next under it where the row is narrow, at 320.) */
 .tm-row .q-ritem-text small.tm-sub { display: block; }
+/* (Half a phone's width: a long team or division takes a second line.) */
+html.q-side .tm-row :is(.q-ritem-title, .tm-sub .nowrap) { white-space: normal; }
 .tm-logo {
   display: grid;
   flex: none;

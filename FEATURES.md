@@ -100,6 +100,7 @@ To remove a feature on purpose, delete its line here in the same commit, and say
 - 勝率走勢 (F1): every moment at the lap a finger is on — `public/lib/wpline.mjs`: `momentsAt`
 - An F1 driver's birthplace from formula1.com — `public/lib/f1.mjs`: `birthPlaceOf`
 - Wide screens: 首頁's lead game, the day's list and my teams side by side, the lists across the page under them; the other tabs' sections dealt into columns — `public/app.js`, `public/ui.js`: `function homeLayout`, `tabBoard`, `flowColumns`
+- A phone on its side: 賽事's title and league chips in one row, the game on now beside the day's list, a game's teams in one short head — `public/styles.css`: `q-side`
 - An iPad on its side or a computer: a game, a team, a player or a race weekend opens beside the list — `public/ui.js`: `beside: Boolean(league)`
 - A day gone by shows its 推薦 as they stood that day, never worked out again: every league's of each day recorded while it's today (its games on TV, the chosen marked), kept till that league's season starts again, synced on the Pass (the payload's `picks`, merged both ways) — `public/app.js`: `pickRecord`, `noteDay`, `pastPick`, `picks: pickRecord.all()`, `pickRecord.merge(p?.picks)`
 - 我的設定 追蹤的通知不受安靜時段限制 (off by default): off, a followed team's start in the quiet hours isn't said and its final comes as they end — `public/app.js`: `state.prefs.loud`; `public/lib/notice.mjs`: `quieted`

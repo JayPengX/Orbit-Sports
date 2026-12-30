@@ -2490,7 +2490,7 @@ function renderHome() {
     h.picking ? sportPicker() : null,
     // (A wide screen: the day's answer on the left, what's next of theirs on
     // the right; a phone keeps its one column, cols.)
-    (kitUI.board && screenFit().wide && screenFit().float ? homeLayout : cols)([
+    (kitUI.board && screenFit().wide && (screenFit().float || screenFit().side) ? homeLayout : cols)([
       othersNote,
       h.picking ? null : hero,
       h.picking ? null : liveBlock,
@@ -3201,7 +3201,7 @@ function openGuide(events, from = null, svc = state.prefs.services[0] || 'elta')
       el('div', { class: 'q-list svc-open' }, [watchLink(home, { class: 'q-cell chevron' }, [el('span', { class: 'q-cell-icon' }, [serviceIcon(svc)]), el('span', { class: 'q-cell-text' }, [el('span', { text: L({ zh: `打開 ${shortService(svc)}`, en: `Open ${shortService(svc)}` }) }), el('small', { text: home.free ? L({ zh: '免費', en: 'Free' }) : L({ zh: '需要訂閱', en: 'Needs a subscription' }) })])])])
     );
     const chip = s.body.querySelector('.svc-rail [aria-pressed="true"]');
-    if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
+    if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
   };
   paint();
   // A swipe across the guide: the day before or after, as on 轉播 under it
@@ -4584,7 +4584,7 @@ function leagueRail(rail) {
     const chip = k => el('button', { class: 'q-chip', type: 'button', 'data-league': k, 'aria-pressed': 'false', onclick: () => pick(k) }, [leagueMark(k), locale === 'en' ? leagueName(k, locale) : shortLeague(k)]);
     railKept = {
       key,
-      node: el('div', { class: 'q-chips league-rail' }, [
+      node: el('div', { class: 'q-chips league-rail q-slim-rest' }, [
         el('button', { class: 'q-chip search-chip', type: 'button', 'aria-label': L({ zh: '搜尋', en: 'Search' }), html: icon('search'), onclick: openSearch }),
         el('button', { class: 'q-chip all-chip', type: 'button', 'data-league': ALL, 'aria-pressed': 'false', text: t('f_all'), onclick: () => state.scores.league !== ALL && openAll(state.scores.chosen || today()) }),
         ...rail.flatMap((k, i) => (i && i === mine ? [el('span', { class: 'rail-gap', 'aria-hidden': 'true' }), chip(k)] : [chip(k)]))
@@ -5485,7 +5485,7 @@ function tabAgain(tab) {
 // Turned on its side, or a window made wider or narrower: 賽事's 全部 dealt
 // again into as many columns as fit (ui.js balanced; the other tabs' columns
 // are the stylesheet's alone).
-const fitKey = f => `${f.wide}${f.w3}`;
+const fitKey = f => `${f.wide}${f.w3}${f.side}`;
 let screenWas = fitKey(screenFit());
 onScreen(fit => {
   if (fitKey(fit) === screenWas) return;
