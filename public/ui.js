@@ -299,6 +299,7 @@ const outer = () => {
   }
 };
 export function openWatch(ev, b) {
+  kitUI.usageCount?.('watch', b.svc || 'web');
   const device = phone();
   const app = appOf(b);
   if (!app || !device || appMissed(b)) return; // the link's own web page

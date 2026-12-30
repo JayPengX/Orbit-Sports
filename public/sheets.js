@@ -6182,6 +6182,7 @@ const raceLines = new Map();
 // chips under the hero switch it in the same sheet (`into`), on the same tab.
 export async function openTeam(league, id, fallback = {}, { into = null, scope = league, tab = '' } = {}) {
   if (!id || !hasTeamPage(league) || fallback.guest) return;
+  kitUI.usageCount?.('team-page', league);
   const s = into || sheet(leagueName(league, L()), { league });
   const content = el('div', { class: 'tabbed-page' }, [spinner()]);
   if (into) {
@@ -7492,6 +7493,7 @@ function aboutCard(about, en) {
 }
 export async function openPlayer(league, id, fallback = {}) {
   if (!id) return;
+  kitUI.usageCount?.('player-page', league);
   // Opened from a game's page: that game, if he's in its box score.
   const game = openGame?.dialog.isConnected && openGame.e.league === league && gameLine(openGame.data, id) ? openGame : null;
   const s = sheet(leagueName(league, L()), { league });

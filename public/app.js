@@ -524,6 +524,7 @@ function toggleFollow(league, side) {
   const hadLeague = p.leagues.includes(league);
   if (isFollowed(league, side.id)) p.follows = p.follows.filter(f => !(f.league === league && f.id === side.id));
   else {
+    kitUI.usageCount?.('follow', league);
     p.follows = [...p.follows, { league, id: side.id, name: side.en || side.name, logo: side.logo, ...(side.athlete ? { athlete: true } : {}), ...(side.team ? { team: side.team } : {}), ...(side.f1team === true ? { f1team: true } : {}) }];
     // Following a team follows its league too.
     if (!p.leagues.includes(league)) p.leagues = [...p.leagues, league];
@@ -790,6 +791,7 @@ export const withStage = (e, known = knownGame) => {
 };
 function openEvent(e) {
   if (e?.status?.void) return;
+  kitUI.usageCount?.('league', e.league);
   // Counted once a day: one game opened again and again is one game.
   if (firstOpenToday(e)) track(eventKeys(e), 1);
   // What the picks learn from (kit feedback.mjs): opened from 今日推薦, or anywhere else.
@@ -4598,6 +4600,7 @@ function leagueRail(rail) {
 // away (Jay 2026-10-30: every page leads to the others).
 function openLeague(k, view = null) {
   if (!LEAGUES[k]) return;
+  kitUI.usageCount?.('standings', k);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   if (state.scores.league !== k) pickLeague(k, view);
   else if (view) state.scores.view = view;
@@ -5919,6 +5922,10 @@ async function boot() {
   if (!early || prefsMoved) readJumpEarly();
   booted = true;
   setTimeout(syncFollows, 3000);
+  // (Which leagues are followed, how many teams, which broadcasters: counted once a week, never whose.)
+  kitUI.usageHas?.('league', state.prefs.leagues);
+  kitUI.usageHas?.('team', state.prefs.follows.map(f => f.league));
+  kitUI.usageHas?.('service', state.prefs.services);
   window.__bootStep?.(t('loadingGames'), 0.84);
   // Which leagues have games now (after the day's own reading, not before it).
   setTimeout(() => checkActive().catch(() => {}), 1500);
