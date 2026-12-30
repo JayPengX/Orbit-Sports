@@ -1,7 +1,6 @@
 // Jay 12-03: a player's injury card "look better" (右腹部 / 明天回歸 / 對鵜鶘 出賽存疑 / 昨天更新).
 // Its 回歸 line read the other way from the report's line for the same day (back tomorrow, and
-// questionable tomorrow); that day's report line says it, once. The card: the status on the
-// title's line, then a line each with its day in grey, no rule or column of days.
+// questionable tomorrow); that day's report line says it, once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { injuryFacts, backDay, backSaidBetter } from '../public/lib/injurynote.mjs';

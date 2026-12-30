@@ -58,3 +58,10 @@ test("back: ESPN's American day is the next day here (Curry's 11/13 was 明天 o
   assert.equal(backDay('2026-11-13T18:00Z'), '2026-11-14');
   assert.equal(backDay(''), '');
 });
+
+test("a game's fact in two parts, for the card's figure and the words under it", () => {
+  const note = "Curry (knee) has been ruled out for Wednesday's game against the Rockets.";
+  const one = lang => injuryFacts(note, { date: '2026-11-11T20:00Z', lang, team, today: '2026-11-12' })[0].game;
+  assert.deepEqual(one('zh'), { word: '不出賽', vs: '對火箭' });
+  assert.deepEqual(one('en'), { word: 'Out', vs: 'vs Rockets' });
+});

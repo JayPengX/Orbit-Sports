@@ -8,7 +8,7 @@
 // the rest (who reported it, his points, who plays more, contracts) is left
 // out in both languages.
 //
-// injuryFacts(note, { date, lang, team, today }) → [{ day, text }]
+// injuryFacts(note, { date, lang, team, today }) → [{ day, text, game }] (game: a day's { word: 不出賽, vs: 對火箭 })
 //   date   the report's time (ESPN's ISO): its weekdays are America's
 //   lang   'zh' | 'en'
 //   team   word => the team's Chinese short name ("the Rockets", "Houston" → 火箭), or null
@@ -148,7 +148,7 @@ function factsOf(s, { zh, report, team, today }) {
   const out = [];
   // ("a couple weeks" is a few; "approximately three weeks" three.)
   s = s.replace(/\ba couple(?: of)?\b/gi, 'few').replace(/\b(?:about|approximately|roughly|around)\s+(?=\w+(?:-to-\w+)?\s+(?:days?|weeks?|months?)\b)/gi, '');
-  const say = (zhText, enText, day = null, what = null) => out.push({ day, text: zh ? zhText : enText, rank: day ? 0 : rankOf(enText), ...(what ? { what } : {}) });
+  const say = (zhText, enText, day = null, what = null, game = null) => out.push({ day, text: zh ? zhText : enText, rank: day ? 0 : rankOf(enText), ...(what ? { what } : {}), ...(game ? { game } : {}) });
   const g = gameIn(s);
   const kind = g ? gameKind(s) : null;
   if (g && kind && report) {
@@ -167,7 +167,7 @@ function factsOf(s, { zh, report, team, today }) {
       const vs = g[2] || null;
       const vsZh = vs ? team?.(vs) : null;
       const word = W[k];
-      say(`${vsZh ? `對${vsZh} ` : ''}${word[0]}`, `${word[1]}${vs ? ` vs ${vs}` : ''}`, day);
+      say(`${vsZh ? `對${vsZh} ` : ''}${word[0]}`, `${word[1]}${vs ? ` vs ${vs}` : ''}`, day, null, { word: word[zh ? 0 : 1], vs: zh ? (vsZh ? `對${vsZh}` : '') : vs ? `vs ${vs}` : '' });
     }
   } else if (!g && /\bexited\b|\bleft\b[^.]*\b(?:early|game)\b/i.test(s) && /\b(?:did not|didn't|won't|will not) return\b/i.test(s)) say('比賽中因傷退場', 'Left a game hurt');
   // Out with no day said ("remains out indefinitely", "will miss an extended period").
@@ -262,5 +262,5 @@ export function injuryFacts(note, { date = '', lang = 'zh', team = null, today =
     .map((f, i) => [f, i])
     .sort(([a, i], [b, j]) => a.rank - b.rank || i - j)
     .slice(0, 4)
-    .map(([{ day, text, what }]) => ({ day, text, ...(what ? { what } : {}) }));
+    .map(([{ day, text, what, game }]) => ({ day, text, ...(what ? { what } : {}), ...(game ? { game } : {}) }));
 }

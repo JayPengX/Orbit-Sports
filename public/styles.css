@@ -1089,17 +1089,23 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .fact-flag { font-size: 16px; line-height: 1; }
 .q-btn.with-mark { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--q-label); }
 .injury-tag { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--loss); }
-/* A player's injury under his hero: what's wrong over when he's back, the status as a tag at the right;
-   the report's facts under a hairline, a game's day in its own column; the day the report changed last, quiet. */
-.player-injury { margin-bottom: 12px; }
-.player-inj-head { display: flex; align-items: baseline; gap: 12px; }
-.player-inj-head > strong { display: block; flex: 1; min-width: 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.player-inj-head > .q-tag { flex: none; font-size: 15px; }
-.player-inj-lines { display: grid; gap: 3px; margin-top: 6px; }
-.player-inj-lines > p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--q-label); }
-.player-inj-lines > p:first-child.num:not(.player-inj-when) { color: var(--q-label-2); }
-.player-inj-day { color: var(--q-label-2); }
-.player-inj-lines > .player-inj-when { margin-top: 3px; font-size: 13px; color: var(--q-muted); }
+/* A player's injury under his hero: a cross in the status's colour, what's wrong and the day the report changed,
+   the status at the right; when he's back and the games it names as figures in an inset; the report's other facts under it. */
+.player-injury { --inj: var(--q-orange); display: grid; gap: 12px; margin-bottom: 12px; }
+.player-injury.red { --inj: var(--q-red); }
+.player-injury.green { --inj: var(--q-green); }
+.player-inj-head { display: flex; align-items: center; gap: 12px; }
+.player-inj-head > .q-tile { --t: var(--inj); }
+.player-inj-head > .q-tile svg { stroke-width: 5; }
+.player-inj-what { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.player-inj-what > strong { display: block; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.player-inj-what > small { font-size: 13px; line-height: 1.3; color: var(--q-muted); }
+.player-inj-head > .q-tag { flex: none; font-size: 15px; font-weight: 600; }
+.player-inj-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+.player-inj-cells > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 14px; border-radius: 14px; background: var(--q-fill-3); }
+.player-inj-cells b { font-size: 20px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; }
+.player-inj-cells small { font-size: 13px; line-height: 1.3; color: var(--q-label-2); }
+.player-inj-rest { margin: 0; font-size: 15px; line-height: 1.4; color: var(--q-label); }
 table.game-log td, table.game-log th { white-space: nowrap; }
 /* A player's last games: a card each, big numbers, nothing to scroll sideways. */
 .glog { display: grid; gap: 10px; }

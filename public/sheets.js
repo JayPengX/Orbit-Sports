@@ -1338,19 +1338,29 @@ function injuryCard(inj, league) {
     facts = facts.filter(f => f !== found);
   } else if (found && (en || bare(what).includes(bare(found.what)))) facts = facts.filter(f => f !== found);
   const tone = TAG_TONE[injTone(inj.status)] || 'orange';
-  const tagEl = what ? kitUI.tag(status, tone) : null;
   const updated = inj.date && Number.isFinite(Date.parse(inj.date)) ? dayLabel(localDate(Date.parse(inj.date))) : '';
-  // (Jay 12-03, "look better": what's wrong and the status on one line, then a line each, its
-  // day leading in grey: when he's back (not where the report says what that day holds),
-  // what the report says, when it was last changed. No rule, no column of days.)
-  const backLine = back && !backSaidBetter(inj.back ? backDay(inj.back, localDate) : '', facts) ? (en ? back.replace(/^./, c => c.toUpperCase()) : back) : '';
-  return el('div', { class: 'q-card pad player-injury' }, [
-    el('div', { class: 'player-inj-head' }, [fitLine(el('strong', { class: 'one-line', text: what || status })), tagEl]),
-    el('div', { class: 'player-inj-lines' }, [
-      backLine ? el('p', { class: 'num', text: backLine }) : null,
-      ...facts.map(f => el('p', {}, [f.day ? el('span', { class: 'num player-inj-day', text: `${dayLabel(f.day)} ` }) : null, f.text])),
-      updated ? el('p', { class: 'num player-inj-when', text: en ? `Updated ${updated.replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : `${updated}更新` }) : null
-    ])
+  // (Jay 12-30, "improve the looks": what's wrong and the status as the card's head, then the answers as
+  // figures over what they are, as 上一場's: when he's back (not where the report says what that
+  // day holds) and the games it names. The rest of the report's facts on a line under them.)
+  const word = returnWord(inj.comment);
+  const day = !word && back ? backDay(inj.back, localDate) : '';
+  const said = backSaidBetter(day || (inj.back ? backDay(inj.back, localDate) : ''), facts);
+  const cells = [
+    back && word !== 'season' && !said ? [day ? dayLabel(day) : en ? 'TBD' : '待定', en ? 'Expected back' : '預計回歸'] : null,
+    ...facts.filter(f => f.day && f.game).map(f => [f.game.word, `${dayLabel(f.day)}${f.game.vs ? ` ${f.game.vs}` : ''}`])
+  ].filter(Boolean);
+  const rest = [word === 'season' ? (en ? 'Out for the season' : '本季報銷') : null, ...facts.filter(f => !(f.day && f.game)).map(f => f.text)].filter(Boolean);
+  return el('div', { class: `q-card pad player-injury ${tone}` }, [
+    el('div', { class: 'player-inj-head' }, [
+      kitUI.tile(kitUI.icons.plus),
+      el('div', { class: 'player-inj-what' }, [
+        fitLine(el('strong', { class: 'one-line', text: what || status })),
+        updated ? el('small', { class: 'num', text: en ? `Updated ${updated.replace(/^(Today|Yesterday)$/, w => w.toLowerCase())}` : `${updated}更新` }) : null
+      ]),
+      what ? kitUI.tag(status, tone) : null
+    ]),
+    cells.length ? el('div', { class: 'player-inj-cells' }, cells.map(([v, k]) => el('div', { class: 'num' }, [fitLine(el('b', { class: 'one-line', text: v })), el('small', { text: k })]))) : null,
+    rest.length ? el('p', { class: 'num player-inj-rest', text: rest.join(' · ') }) : null
   ]);
 }
 // A team's card: the most serious first, three of them until 全部 is tapped
