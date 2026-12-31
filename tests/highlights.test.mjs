@@ -244,3 +244,30 @@ test("the league's own and the longer official cut first; a side's cut is a stan
   assert.equal(pickHighlights([short, cut('bal3', 'Baltimore Ravens', 'UCbal', '3:40')], e, nflNow).id, 'nfl2');
   assert.equal(pickHighlights([short, cut('full', 'Baltimore Ravens', 'UCbal', '2:41:00')], e, nflNow).id, 'nfl2');
 });
+
+// Jay 2026-12-31: "the same game of man united vs sunderland man united video is so much better". Both
+// clubs' two-minute cuts went up within the hour, both official, and Sunderland's came first in the search.
+test("two clubs' cuts of one game: the one watched clearly faster, else the winner's; an extended one alone may yet be bettered", async () => {
+  const { standIn } = await import('../public/lib/highlights.mjs');
+  const start = '2026-12-30T19:30:00Z';
+  const now = Date.parse('2026-12-31T03:00:00Z');
+  const e = { kind: 'match', league: 'epl', id: '1', start, status: { state: 'post' }, home: { name: 'Manchester United', short: 'Man United', score: '2' }, away: { name: 'Sunderland', short: 'Sunderland', score: '0' } };
+  const cut = (id, club, title, length, age, views) => ({ id, title, channel: club, channelId: `UC${club}`, verified: true, age, length, ...(views ? { views } : {}) });
+  const away = (views, o = {}) => ({ ...cut('sun', 'Sunderland AFC', 'Defeat at Old Trafford | Manchester United 2-0 Sunderland AFC | Premier League Highlights', '2:19', '1h ago', views), ...o });
+  const home = (views, o = {}) => ({ ...cut('mun', 'Manchester United', 'Man Utd 2-0 Sunderland | Highlights', '2:20', '1h ago', views), ...o });
+  const pick = (...list) => pickHighlights(list, e, now);
+  assert.equal(pick(away(), home()).id, 'mun', "no views said: the winner's");
+  assert.equal(pick(away(9_000), home(140_000)).id, 'mun');
+  assert.equal(pick(home(9_000), away(140_000)).id, 'sun', 'watched far more: that one, whoever won');
+  assert.equal(pick(away(100_000), home(95_000)).id, 'mun', "as good as level: the winner's");
+  // (By the hour up: an older one's views don't count for more.)
+  assert.equal(pick(away(100_000, { age: '6h ago' }), home(60_000)).id, 'mun');
+  // An extended one before any short one; one club's alone is a stand-in, both up is the end of it.
+  const long = { title: 'Extended Premier League Highlights | Manchester United 2-0 Sunderland AFC', length: '10:58' };
+  const one = pick(home(140_000), away(9_000, long));
+  assert.equal(one.id, 'sun');
+  assert.equal(standIn(e, { ...one, x: 1 }), true);
+  const two = pick(away(20_000, long), home(300_000, { ...long, id: 'mun-ext', length: '9:58' }));
+  assert.equal(two.id, 'mun-ext');
+  assert.equal(standIn(e, two), false);
+});

@@ -48,3 +48,11 @@ test('先發陣容 is held only where a read for it is coming', async () => {
   assert.equal(await pregameLineups(game('nhl', 5), at), null);
 });
 
+
+// Jay 2026-12-31, "still jump the scroll after a few seconds in … find the root cause": the sheet's
+// offset was saved and put back around each redraw, over the kit's keeper, so a card come in above
+// sent what was read a screen down. One keeper: the kit's hold-place.mjs, and nothing here.
+test("a live sheet's redraw never touches the scroll: the kit's keeper alone holds the reader's place", () => {
+  const field = src.slice(src.indexOf('export function openFieldEvent('), src.indexOf('\n}\n', src.indexOf('export function openFieldEvent(')));
+  for (const part of [open, field]) assert.doesNotMatch(part, /preserveScrollPosition|scrollTop|scrollTo\(/);
+});

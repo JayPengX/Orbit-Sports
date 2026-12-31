@@ -328,12 +328,12 @@ export async function openMatch(e) {
       // (Only while it can be: a game over hours ago is in ESPN's count, CATCH_UP_MS.)
       if (st.state === 'post' && sm?.seasonType === 2 && LEAGUES[e.league]?.espn && !(raw.id in tallies) && justOver({ ...e, status: st })) {
         tallies[raw.id] = null;
-        regularTally(e.league, raw.id, e.id).then(t => t && ((tallies[raw.id] = t), headSm === sm && header.isConnected && paintHeader(sm)), () => {});
+        regularTally(e.league, raw.id, e.id).then(t => t && ((tallies[raw.id] = t), headSm === sm && header.isConnected && paintAll()), () => {});
       }
       return caughtUp(now, tallies[raw.id]);
     };
     // (The league's rounds still coming: the header drawn again once they're in, not left without its round.)
-    const roundOnly = !stageTag(e, L()) && !seriesText(e) && Boolean(weekOf(e, () => headSm === sm && header.isConnected && paintHeader(sm)));
+    const roundOnly = !stageTag(e, L()) && !seriesText(e) && Boolean(weekOf(e, () => headSm === sm && header.isConnected && paintAll()));
     // A basketball game on now: each side's timeouts left under its record (the last minutes
     // turn on them, Jay 2026-11-05); ESPN's summary has them, the day's list doesn't.
     const left = x => (Number.isFinite(x.timeouts) ? (L() === 'en' ? `Timeouts ${x.timeouts}` : `暫停剩 ${x.timeouts}`) : '');
@@ -468,16 +468,8 @@ export async function openMatch(e) {
       // seconds (a drag whose end the page never heard held it for good).
       if (document.querySelector('dialog.q-sheet.q-dragging, dialog.q-sheet.q-leaving') && Date.now() - (heldAt ||= Date.now()) < 6_000) return;
       heldAt = 0;
-      // Each part drawn on its own: one that fails (a play the page can't
-      // read) never stops the score and the clock (Jay 2026-11-09: a game's
-      // page stuck near the end); the failure goes to the 除錯紀錄.
-      for (const draw of [() => paintHeader(data), paint, loadLine]) {
-        try {
-          draw();
-        } catch (error) {
-          globalThis.reportError?.(error);
-        }
-      }
+      paintAll();
+      loadLine();
     } finally {
       busy = false;
     }
@@ -492,7 +484,8 @@ export async function openMatch(e) {
   };
   s.dialog.addEventListener('close', stop);
   // The sections and what's in them drawn once, with the game's own page in
-  // (or after 3 s without it): not a tab or two first (排名, its table read
+  // (or after 8 s without it; 3 s was sooner than a phone's own link brings it: half the page was drawn,
+  // scrolled, then its cards came in above what was read; Jay 12-31): not a tab or two first (排名, its table read
   // sooner), the others popping in and everything moving down.
   // (CPBL's box score, its own page, the same for a game on or over.)
   let ready = !LEAGUES[e.league].espn && !(e.league === 'cpbl' && e.status.state !== 'pre');
@@ -536,18 +529,39 @@ export async function openMatch(e) {
   const settle = () => {
     if (ready) return;
     ready = true;
-    paintHeader(data);
-    paint();
+    paintAll();
   };
-  setTimeout(settle, 3_000);
-  // Background reads can replace whole sections. Keep the sheet's own
-  // offset, including near its end. A user-selected tab draws immediately.
+  setTimeout(settle, 8_000);
+  // A read come in, or a live beat: drawn once the page is still, head and sections in one go.
+  // Where the reader is stays the kit's keeper's alone (hold-place.mjs): nothing here touches the scroll.
+  // (12-17 to 12-31 the offset was put back here, over the keeper: a card come in above sent what was
+  // read a screen down.) A tab picked draws at once.
+  let queued = false;
+  let headDue = false;
+  // (Each part drawn on its own: one that fails (a play the page can't
+  // read) never stops the score and the clock (Jay 2026-11-09: a game's
+  // page stuck near the end); the failure goes to the 除錯紀錄.)
+  const safely = draw => {
+    try {
+      draw();
+    } catch (error) {
+      globalThis.reportError?.(error);
+    }
+  };
   const paint = (now = false) => {
     if (now) return paintNow();
+    if (queued) return;
+    queued = true;
     stillThen(() => {
-      if (s.dialog.open) kitUI.preserveScrollPosition(s.dialog, paintNow);
+      queued = false;
+      if (!s.dialog.open) return;
+      const head = headDue;
+      headDue = false;
+      if (head) safely(() => paintHeader(data));
+      safely(paintNow);
     });
   };
+  const paintAll = () => ((headDue = true), paint());
   const paintNow = () => {
     if (data?.kits && Object.keys(data.kits).length) gameKits.set(`${e.league}|${e.id}`, data.kits);
     if (!ready) return;
@@ -656,7 +670,7 @@ export async function openMatch(e) {
         const g = LEAGUES[e.league].cup && (groups || []).length > 1 ? groups.find(x => x.rows.some(r => r.id === String(e.home.id)) && x.rows.some(r => r.id === String(e.away.id))) : null;
         if (g && !e.group) {
           e = { ...e, group: g.name };
-          paintHeader(data);
+          headDue = true;
         }
       })
     );
@@ -681,10 +695,10 @@ export async function openMatch(e) {
         .then(sm => {
           boxUnread = !sm && !data;
           if (sm) data = sm;
-          // in place: the first drawing waits for it (settle, up to 3 s), as for ESPN's own page.
+          // in place: the first drawing waits for it (settle, up to 8 s), as for ESPN's own page.
           if (!ready) return settle();
-          if (sm) paintHeader(data);
-          paint();
+          if (sm) paintAll();
+          else paint();
         });
     return;
   }
@@ -758,10 +772,8 @@ export async function openMatch(e) {
   } catch {}
   fillNumbers();
   wait.summary = true;
-  if (ready) {
-    paintHeader(data);
-    paint();
-  } else settle();
+  if (ready) paintAll();
+  else settle();
   loadLine();
 }
 
@@ -3899,10 +3911,8 @@ export function openFieldEvent(e) {
     }
     // (While the page is still: ui.js stillThen; Jay 12-03, F1's moved under the finger.)
     stillThen(() => {
-      const top = s.dialog.scrollTop;
       s.body.replaceChildren();
       fillField(s, e);
-      s.dialog.scrollTop = top;
     });
   });
   s.dialog.addEventListener('close', () => timer());
