@@ -16,7 +16,7 @@ import * as kitUI from '#kit/ui.mjs';
 // (A namespace: a phone on an older kit has no finalWords, its notice then the old words.)
 import * as kitEspn from '#kit/sports-espn.mjs';
 import { transition, pickFinals, gameHash, readGameHash, readPageHash, quieted, noticeAt, oneStart } from './lib/notice.mjs';
-import { gameKey, matchOnly, endedFollows, theirNext } from './lib/follows.mjs';
+import { gameKey, matchOnly, endedFollows, theirNext, followedSide, followedGame } from './lib/follows.mjs';
 import { team as readTeam, winNow, leagueFutures, freshGame, sessionStatus, settleSeries, notNeeded, fixTime, fixTimes, summary, finalBox, sessionName, weekOf, flexDays, nflWeekOf, localSide, fallbackLogo, scoreboard, standings, savedStandings, gamesOf, seasonCalendar, monthsBetween, yyyymmdd, settleField, seasonEvents, splitWeekend, feedStatus, dueToStart, usDayOf, onAir, asiaEvents, outcome, sideScore, sidesFor, athlete, athleteOverview, driverSeason, playerHome, clubHome, europeanClubs, clubOfPlayer, roundLabel, leagueLeaders, cupBadges, leagueTeamStats, finalPlayed, SESSION_NAMES } from './lib/espn.mjs';
 import { hasLeaders } from './lib/leaders.mjs';
 import { statName, injuryZh } from './lib/statnames.mjs';
@@ -325,7 +325,6 @@ const followedTeams = () => state.prefs.follows.flatMap(f => (f.f1team === true 
 // them (freshGame), and let go once over (dropEnded), at most two days after the start.
 const GAME_KEEP = 2 * 86_400_000;
 const keptGames = list => (list || []).filter(g => g && LEAGUES[g.league] && g.id && Date.parse(g.start) > Date.now() - GAME_KEEP);
-const slimSide = x => (x ? { id: String(x.id ?? ''), name: x.name, short: x.short, en: x.en, abbr: x.abbr, logo: x.logo, color: x.color, alt: x.alt } : x);
 function isFollowedGame(e) {
   return Boolean(e) && state.prefs.games.some(g => gameKey(g) === gameKey(e));
 }
@@ -333,14 +332,7 @@ function toggleFollowGame(e) {
   const p = state.prefs;
   if (isFollowedGame(e)) p.games = p.games.filter(g => gameKey(g) !== gameKey(e));
   else {
-    // A race weekend: kept until two days after its last session.
-    const last = e.kind === 'field' ? [...(e.sessions || [])].map(x => x.start).filter(Boolean).sort().at(-1) || e.end || e.start : e.start;
-    p.games = [
-      ...keptGames(p.games),
-      e.kind === 'field'
-        ? { league: e.league, id: e.weekend || e.id, kind: 'field', name: e.name, start: last, venue: e.venue, country: e.country, status: { state: 'pre' } }
-        : { league: e.league, id: e.id, kind: e.kind, name: e.name, start: e.start, status: { state: 'pre' }, away: slimSide(e.away), home: slimSide(e.home), ...(e.other ? { other: e.other } : {}) }
-    ];
+    p.games = [...keptGames(p.games), followedGame(e)];
     // Its sides count; its league only a little (one game followed isn't
     // the league).
     recordAffinity('match', [e.away, e.home].filter(Boolean).map(x => teamKey(e.league, x.en || x.name)), 2);
@@ -525,7 +517,7 @@ function toggleFollow(league, side) {
   if (isFollowed(league, side.id)) p.follows = p.follows.filter(f => !(f.league === league && f.id === side.id));
   else {
     kitUI.usageCount?.('follow', league);
-    p.follows = [...p.follows, { league, id: side.id, name: side.en || side.name, logo: side.logo, ...(side.athlete ? { athlete: true } : {}), ...(side.team ? { team: side.team } : {}), ...(side.f1team === true ? { f1team: true } : {}) }];
+    p.follows = [...p.follows, followedSide(league, side)];
     // Following a team follows its league too.
     if (!p.leagues.includes(league)) p.leagues = [...p.leagues, league];
     recordAffinity('match', [teamKey(league, side.en || side.name), `league:${leagueKey(league)}`], 4);

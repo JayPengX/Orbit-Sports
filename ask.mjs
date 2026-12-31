@@ -25,6 +25,7 @@ import { playoffData, bracketOf, hasBracket, CUP } from './public/lib/playoff-da
 import { playerCareer } from './public/lib/career.mjs';
 import { liveTiming, raceResult, qualifyingResult, circuitFacts, weekendDrops, racesToRun } from './public/lib/f1.mjs';
 import { gameHash } from './public/lib/notice.mjs';
+import { followedSide, followedGame } from './public/lib/follows.mjs';
 import { periodName } from './public/lib/wpline.mjs';
 
 const TPE = 8 * 3_600_000;
@@ -75,6 +76,7 @@ const service = id => tv.SERVICES.find(([k]) => k === id)?.[1] || id;
 const channel = (e, b) => {
   const link = tv.watchLinkOf(e, b);
   return tidy({
+    svc: b.svc,
     service: service(b.svc),
     channel: b.svc === 'elta' && !b.ch ? '頻道待公布' : b.zh,
     commentary: AUDIO[b.audio],
@@ -618,14 +620,13 @@ async function race({ id = '', race: which = '', parts = [] }) {
   const quali = e.sessions?.find(x => x.abbr === 'Qual');
   const live = e.sessions?.find(x => espn.onAir(x));
   const over = raceSession?.status?.state === 'post';
-  const [result, q, facts, feed, drops, chance, left] = await Promise.all([
+  const [result, q, facts, feed, drops, chance] = await Promise.all([
     over ? within(raceResult(raceSession.start), 9000) : null,
     quali?.status?.state === 'post' ? within(qualifyingResult(quali.start), 9000) : null,
     within(circuitFacts(raceSession?.start || e.start), 9000),
     live ? within(liveTiming(live.abbr, live.start), 9000) : null,
     !over ? within(weekendDrops(e.sessions || [], null), 9000) : null,
-    raceSession?.status?.state === 'pre' ? within(espn.raceWinLine(raceSession), 9000) : null,
-    null
+    raceSession?.status?.state === 'pre' ? within(espn.raceWinLine(raceSession), 9000) : null
   ]);
   const driver = d => [d?.givenName, d?.familyName].filter(Boolean).join(' ') || d?.name || '';
   const rows = r => (r || []).slice(0, 22).map(x => tidy({ pos: x.text || x.pos, driver: driver(x.driver), team: x.team, time: x.time, gap: x.gap, grid: x.grid, points: x.points, fastestLap: x.fastest || undefined, status: x.out ? x.why || x.status : '' }));
@@ -644,4 +645,26 @@ async function race({ id = '', race: which = '', parts = [] }) {
   });
 }
 
-export default { games, guide, game, team, player, leaders, table, bracket, odds, race, find };
+// A team, a player or a game as the app keeps a follow of it: what the door writes to the person's
+// own Orbit Sports. { team | player | game: id, league }
+async function follow({ team: t = '', player: p = '', game: g = '', league = '' }) {
+  const lg = league ? leagueOf(league) || '' : '';
+  if (g) {
+    if (!lg) throw say('追蹤一場比賽要給 league 和比賽的 id（sports_games 查得到）。');
+    const e = lg === 'f1' ? (await espn.seasonEvents('f1')).find(x => String(x.id) === String(g)) : await gameFor({ league: lg, id: g });
+    if (!e) throw say('找不到這場比賽。');
+    if (e.status?.state === 'post') throw say('這場已經結束了。');
+    return { kind: 'game', name: e.name || `${e.away?.name} vs ${e.home?.name}`, put: followedGame(e) };
+  }
+  if (p) {
+    const [hit] = await findPlayers(p, lg);
+    if (!hit) throw say(`找不到球員「${p}」。請用英文全名；台灣職籃用中文名。`);
+    const a = await espn.athlete(hit.league, hit.id);
+    return { kind: 'player', name: a.name, league: hit.league, leagueName: hit.leagueName, put: followedSide(hit.league, { id: String(hit.id), name: a.name, logo: a.headshot || '', athlete: true, ...(a.teamId ? { team: { id: String(a.teamId), name: a.team } } : {}) }) };
+  }
+  const x = await teamFor({ league: lg, team: t });
+  const info = LEAGUES[x.league].espn ? await espn.team(x.league, x.id).catch(() => null) : null;
+  return { kind: 'team', name: x.name, league: x.league, leagueName: leagueName(x.league), others: x.others, put: followedSide(x.league, { id: String(x.id), name: x.name, en: x.en || info?.en, logo: info?.logo || x.logo || '' }) };
+}
+
+export default { follow, games, guide, game, team, player, leaders, table, bracket, odds, race, find };

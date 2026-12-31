@@ -75,3 +75,13 @@ test('what can’t be answered is a sentence for the person', async () => {
   await assert.rejects(ask.guide({ service: 'nothing' }), e => e.say && /愛爾達/.test(e.message));
   await assert.rejects(ask.bracket({ league: 'f1' }), e => e.say === true);
 });
+
+test('a follow is kept as the app keeps it, a game slimmed to what 追蹤 needs', async () => {
+  const { followedSide, followedGame } = await import('../public/lib/follows.mjs');
+  assert.deepEqual(followedSide('epl', { id: '1', name: '示範隊', en: 'Example FC', logo: 'x.png', score: 3 }), { league: 'epl', id: '1', name: 'Example FC', logo: 'x.png' });
+  assert.equal(followedSide('nba', { id: '2', name: 'A Player', athlete: true, team: { id: '9', name: 'B' } }).athlete, true);
+  const g = followedGame({ league: 'epl', id: '7', kind: 'match', name: 'A at B', start: '2027-01-02T12:30Z', status: { state: 'in' }, away: { id: 3, name: 'A', score: 1 }, home: { id: 4, name: 'B', score: 0 } });
+  assert.deepEqual([g.status.state, g.away.id, 'score' in g.away], ['pre', '3', false]);
+  const f1 = followedGame({ kind: 'field', league: 'f1', id: '5', weekend: 'w5', name: 'GP', sessions: [{ start: '2027-03-07T05:00Z' }, { start: '2027-03-05T05:00Z' }] });
+  assert.deepEqual([f1.id, f1.start], ['w5', '2027-03-07T05:00Z']);
+});

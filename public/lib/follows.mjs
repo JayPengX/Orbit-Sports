@@ -4,6 +4,15 @@
 // A race weekend's sessions all share its key (the weekend's id).
 export const gameKey = e => `${e.league}:${e.weekend || e.id}`;
 
+// A team or player as a follow is kept, and a game followed on its own (a race weekend until two
+// days after its last session): the app's own, and what a follow by the person's AI app is (ask.mjs).
+export const followedSide = (league, side) => ({ league, id: side.id, name: side.en || side.name, logo: side.logo, ...(side.athlete ? { athlete: true } : {}), ...(side.team ? { team: side.team } : {}), ...(side.f1team === true ? { f1team: true } : {}) });
+const slimSide = x => (x ? { id: String(x.id ?? ''), name: x.name, short: x.short, en: x.en, abbr: x.abbr, logo: x.logo, color: x.color, alt: x.alt } : x);
+export const followedGame = e =>
+  e.kind === 'field'
+    ? { league: e.league, id: e.weekend || e.id, kind: 'field', name: e.name, start: [...(e.sessions || [])].map(x => x.start).filter(Boolean).sort().at(-1) || e.end || e.start, venue: e.venue, country: e.country, status: { state: 'pre' } }
+    : { league: e.league, id: e.id, kind: e.kind, name: e.name, start: e.start, status: { state: 'pre' }, away: slimSide(e.away), home: slimSide(e.home), ...(e.other ? { other: e.other } : {}) };
+
 // A game of a league read only for a followed match in it (none of its teams
 // or players followed, the league not followed): not the person's, and not
 // one of the others' either (those are the leagues not read for them). One
