@@ -387,7 +387,7 @@ export function logo(url, name, cls = '', { onWhite = false, club = name, guess 
     const badge = badgeOf(club);
     return badge && badge !== url ? logoPicture(badge, null, `logo ${cls}`, plain) : plain();
   };
-  return logoPicture(smallPhoto(freshHeadshot(url)), onWhite ? null : darkLogo(url), `logo ${cls}${PLATED.test(url || '') ? ' plate' : ''}`, fallback, { guess });
+  return logoPicture(smallPhoto(freshHeadshot(url)), onWhite ? null : darkLogo(url), `logo ${cls}${PLATED.test(url || '') ? ' plate' : ''}${ROOMY.test(url || '') ? ' roomy' : ''}`, fallback, { guess });
 }
 // A cup's badges come in (espn.mjs cupBadges): every shield drawn for a
 // club that has one now shows it, in place.
@@ -403,6 +403,9 @@ export function refreshBadges() {
 // Logos drawn dark with no version for a dark screen (the London Lions' black
 // lion): on a light round plate there, so they don't vanish into the card.
 const PLATED = /London_Lions_logo/;
+// NBA.com's logos leave a wide empty edge round the mark (a quarter of the picture beside the
+// other leagues'): given the whole of their tile, so 勇士 reads as big as 兵工廠 (Jay 12-31).
+const ROOMY = /^https:\/\/cdn\.nba\.com\/logos\//;
 // A team logo's version for a dark screen (ESPN's 500-dark, NBA.com's D): the
 // Padres' brown or the Yankees' navy mark doesn't vanish on a dark card.
 export const darkLogo = url =>

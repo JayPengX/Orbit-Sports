@@ -31,6 +31,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 
 **What's shown.**
 - 12-22 Every tab opens on its hero (Orbit-Core DESIGN §11): 首頁 the lead game; 賽事's 全部 the day's biggest game (12-28 below); 轉播 what's on now or next; 追蹤 the next of theirs, on TV here or not, its place held while their teams' games are read (`nextHero`). A title says its facts (全部賽事: the day, how many, how many on; 追蹤: what's followed, counted).
+- 12-31 A team's or a league's logo is big wherever it shows (Jay: "make them all bigger"): in a list 38 px on its tile (32 at 320), a table 24, a tile's logo fills it (62 of 72), a game's page up to 92. A logo sits in a `<picture>`: size it with a descendant rule (`.tile .logo`), never `.tile > .logo`, which reaches none (`tests/logo-size.test.mjs`).
 - 12-29 Every service the person has gets what ELTA has: its own 節目表 on 轉播 (`guideLink`, `openGuide`, `lib/tv-guide.mjs`: ELTA's and Hami's from ELTA's list, the rest their leagues' games they're known to show, never a guess), its way in at the guide's foot (`SERVICE_HOME`), a game at its own page where there is one (League Pass on NBA.com, `nba-games.json`), its replay (`wholeOf`). A phone's own app opens only by an address that service publishes (ELTA, Apple TV, Netflix, YouTube).
 - 12-29 A showing in a 節目表 that is a game opens its sheet (Jay: "make it clickable, it will open what match sheet if it is directly connected"): only one tied to a game by ELTA's own listing, its channel and hour (`guideGame`, lib/tv.mjs `tvOf`), the day's games of its leagues read for it (`readShowDay`), a › at its end; a replay, a magazine or a game not found is no button, never guessed by its words.
 - 12-29 The NFL's games say their week (第 18 週: `week`, ESPN's own, kit `nflWeek`) wherever a football league's say their round. A day the league hasn't set yet says which days it can be (`flexDays`: ESPN lists the whole last week on one). A service's day that couldn't be read says so with 再試一次, never 這天沒有節目.
@@ -120,6 +121,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 | File | What |
 | --- | --- |
 | `app.js` | The tabs, follows, days, picks, notices, live ticks |
+| `../ask.mjs` | What an AI app is told (the door's `mcp/sports.js` asks it by name): the screens' own readers, said in words; public answers only, deployed as `orbit-ask-sports` (Core's `deploy/cf-ask.mjs`). A new screen or fact gets its answer here in the same push |
 | `sheets.js` | Every sheet: match, race weekend, team, player, constructor, tables, series. Never imported by `app.js`'s code: read when first wanted (`app.js` `sheets()`, `S`) and once 首頁 is up, so a first opening doesn't wait for it (`tests/first-code.test.mjs`) |
 | `recap.js` | 首頁's finished-game card (`gameRecap`) and the name-fitting both it and the sheets use |
 | `ui.js`, `cards.js`, `styles.css` | DOM helpers, rows; the tabs' cards and tiles; the app's styles |
@@ -127,7 +129,7 @@ Jay's, dated (Taiwan day), newest wins; the family's are in Orbit-Core `docs/RUL
 | `testing.mjs` | Sports' own switches in the kit's 測試工具 (flags change what's shown, never the Pass; the notice list isn't sent while one is on): `liveGame`, `startSoon` (in10/due), `gameOff` (void/delayed), `emptyDay` (app.js `readDay` → `testDay`), `f1Flag` (red/sc/vsc, `lib/f1.mjs flagNow`), `aiCap` (`ask.js`) |
 | `lib/espn.mjs` | Every read and parser (the scoreboard parser is the kit's `sports-espn.mjs`); `sessionStatus` |
 | `lib/f1.mjs`, `racecontrol.mjs` | F1 data and the board's maths; race control in Chinese |
-| `lib/title.mjs`, `playoffs.mjs`, `bracket.mjs`, `tiebreak.mjs` | Live tables and title race (`liveTable`'s `live`: the games on now as they stand, marked, on 排名 and a game's 排名 only; the races on finals); playoffs; tiebreaks |
+| `lib/title.mjs`, `playoffs.mjs`, `playoff-data.mjs`, `bracket.mjs`, `zones.mjs`, `tiebreak.mjs` | Live tables and title race (`liveTable`'s `live`: the games on now as they stand, marked, on 排名 and a game's 排名 only; the races on finals); playoffs; tiebreaks |
 | `lib/leaders.mjs` | 數據領先: stats, ranks, team and player |
 | `lib/teamstats.mjs` | Teams' own numbers ranked in their league (數據 球隊) |
 | `lib/picks.mjs`, `foryou.mjs` | Today's picks; affinity |

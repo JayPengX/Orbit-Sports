@@ -68,6 +68,17 @@ export function readGameHash(hash) {
     return null;
   }
 }
+// A team's or a player's own page (#team=<league>/<id>, #player=<league>/<id>): the links ask.mjs
+// gives the person's AI app.
+export function readPageHash(hash) {
+  const m = /^#?(team|player)=([^/&]+)\/([^/&]+)$/.exec(String(hash || ''));
+  if (!m) return null;
+  try {
+    return { page: m[1], league: decodeURIComponent(m[2]), id: decodeURIComponent(m[3]) };
+  } catch {
+    return null;
+  }
+}
 
 // The notices in the person's quiet hours (我的設定 安靜時段, `hours` { from, to } by their clock), unless
 // they let a follow's through (`loud`): a start in them isn't said (a game begun while they sleep is

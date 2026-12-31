@@ -109,7 +109,7 @@ test("Nations League tables: rows in ESPN's rank (France first), each tier's own
 });
 
 test("a table's zones each read their own name (MLS's round one and wild card, a cup's seeded and unseeded playoffs)", async () => {
-  const { zoneName } = await import('../public/sheets.js');
+  const { zoneName } = await import('../public/lib/zones.mjs');
   const leagues = [
     ['Champions League', 'Champions League qualifying', 'Europa League', 'Conference League qualifying', 'Relegation playoff', 'Relegation'],
     ['Qualifies for MLS Cup Playoffs - Round One Best-of-3 series', 'Qualifies for MLS Cup Playoffs - Wild Card Matches'],
@@ -117,7 +117,7 @@ test("a table's zones each read their own name (MLS's round one and wild card, a
     ['Qualifies for QFs', 'Promotion', 'Promotion playoffs', 'Relegation playoffs', 'Relegation or playoffs']
   ];
   for (const notes of leagues) {
-    const names = notes.map(zoneName);
+    const names = notes.map(n => zoneName(n));
     assert.equal(new Set(names).size, names.length, names.join(' '));
     assert.ok(names.every(n => /[㐀-鿿]/.test(n)), names.join(' '));
   }

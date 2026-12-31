@@ -117,7 +117,7 @@ img { max-width: 100%; }
 .q-card.list { overflow: hidden; border-radius: 22px; }
 .list > :is(.event-row, .watch-row, .fg-row, .tie-game) { position: relative; }
 .list > :is(.event-row, .watch-row, .fg-row, .tie-game) + :is(.event-row, .watch-row, .fg-row, .tie-game)::before { content: ''; position: absolute; z-index: 1; top: 0; left: 16px; right: 0; border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
-.event-row { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; transition: background-color var(--q-dur-medium, 0.28s); -webkit-tap-highlight-color: transparent; }
+.event-row { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; transition: background-color var(--q-dur-medium, 0.28s); -webkit-tap-highlight-color: transparent; }
 .event-row:active:not(:disabled, .abroad) { background: var(--q-fill-4); transition-duration: 0s; }
 @media (hover: hover) and (pointer: fine) { .event-row:hover:not(:disabled, .abroad) { background: var(--q-fill-4); } }
 /* A game called off: not a button (openEvent), still read as the others. */
@@ -175,12 +175,12 @@ img { max-width: 100%; }
 .event-status.in.starting { white-space: nowrap; }
 .event-status.in.starting::before { display: none; }
 .event-status.post small { display: block; color: var(--q-label-3, var(--q-muted)); font-size: 11px; }
-.event-sides { display: grid; gap: 6px; min-width: 0; }
+.event-sides { display: grid; gap: 4px; min-width: 0; }
 .side { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--q-label); }
 .event-row:has(.side.win) .side:not(.win) { color: var(--q-label-2); }
 .side.win .side-name { font-weight: 600; }
-.side .logo:not(.round):not(.logo-fallback):not(.logo-flag) { width: 30px; height: 30px; padding: 3px; border-radius: 9px; background: var(--q-fill-4); object-fit: contain; }
-.side :is(.logo.round, .logo-fallback, .logo-flag, .driver-badge) { width: 30px; height: 30px; font-size: 13px; }
+.side .logo:not(.round):not(.logo-fallback):not(.logo-flag) { width: 38px; height: 38px; padding: 2px; border-radius: 11px; background: var(--q-fill-4); object-fit: contain; }
+.side :is(.logo.round, .logo-fallback, .logo-flag, .driver-badge) { width: 38px; height: 38px; font-size: 15px; }
 .home-mark { display: inline-block; width: 0.72em; height: 0.72em; margin-inline-start: 0.3em; vertical-align: 0.02em; opacity: 0.6; }
 .home-mark svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .side-name { flex: 1 1 auto; min-width: 0; display: -webkit-box; overflow: hidden; font: 500 16px/1.25 var(--q-font); overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -202,7 +202,7 @@ img { max-width: 100%; }
 .ev-tags > *, .tv-ch { flex: none; }
 .tv-line { display: contents; }
 .league-tag, .tv-ch { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 0; color: var(--q-label-2); font: 500 12px/1 var(--q-font); white-space: nowrap; }
-.league-tag .league-badge { --s: 16px; }
+.league-tag .league-badge { --s: 20px; }
 .au-tag { color: var(--q-label-2); font-size: 12px; font-weight: 500; }
 .au-tag.mine { color: var(--q-label-2); }
 /* 觀看: a live game's tap straight into ELTA.tv's (or Apple TV's) app, at the foot of its time column. */
@@ -236,9 +236,9 @@ img { max-width: 100%; }
 .hc-status { flex: none; max-width: 55%; overflow: hidden; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); font: 600 13px/1 var(--q-font); white-space: nowrap; text-overflow: ellipsis; }
 .hc-side { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hero-game:has(.hc-side.win) .hc-side:not(.win) { opacity: 0.68; }
-.hc-logo { flex: none; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 15px; background: #fff; box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.25); }
-.hc-logo .logo { width: 34px; height: 34px; border-radius: 0; background: none; object-fit: contain; }
-.hc-logo .logo.round { width: 48px; height: 48px; object-fit: cover; }
+.hc-logo { flex: none; display: grid; place-items: center; width: 58px; height: 58px; overflow: hidden; border-radius: 17px; background: #fff; box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.25); }
+.hc-logo .logo { width: 50px; height: 50px; border-radius: 0; background: none; object-fit: contain; }
+.hc-logo .logo.round { width: 58px; height: 58px; object-fit: cover; }
 .hc-logo .logo-fallback { background: none; color: #444; font-size: 18px; }
 .hc-name { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; font: 600 20px/25px var(--q-font); letter-spacing: -0.01em; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .hc-score { flex: none; font: 700 36px/40px var(--q-font-rounded); letter-spacing: -0.02em; }
@@ -269,11 +269,11 @@ img { max-width: 100%; }
 .score-rail { --q-rail-w: 212px; }
 .score-card { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px; border: 0; border-radius: var(--q-r-card, 22px); background: var(--q-surface); color: var(--q-label); font: inherit; text-align: left; }
 .sc-top { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--q-label-2); font: 600 12px/1 var(--q-font); white-space: nowrap; }
-.sc-top .league-badge { --s: 18px; }
+.sc-top .league-badge { --s: 22px; }
 .sc-top small { font: inherit; }
 .sc-side { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--q-label); }
 .score-card:has(.sc-side.win) .sc-side:not(.win) { color: var(--q-label-2); }
-.sc-side .logo:not(.round):not(.logo-fallback):not(.logo-flag) { width: 26px; height: 26px; padding: 2px; border-radius: 8px; background: var(--q-fill-4); object-fit: contain; }
+.sc-side .logo:not(.round):not(.logo-fallback):not(.logo-flag) { width: 32px; height: 32px; padding: 2px; border-radius: 9px; background: var(--q-fill-4); object-fit: contain; }
 .sc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 15px/1.25 var(--q-font); }
 .sc-side.win .sc-name { font-weight: 600; }
 /* On now: both sides at full strength and the score live red, as 轉播's rows have it (not dimmed like a final's loser). */
@@ -291,13 +291,13 @@ img { max-width: 100%; }
 .sp-text strong { font: 600 17px/22px var(--q-font); }
 .sp-text small { color: var(--q-label-2); font: 400 13px/18px var(--q-font); }
 .sc-marks { display: flex; width: 74px; }
-.sp-row .league-badge { --s: 34px; box-shadow: 0 0 0 2px var(--q-surface), inset 0 0 0 1px var(--q-sep); }
+.sp-row .league-badge { --s: 40px; box-shadow: 0 0 0 2px var(--q-surface), inset 0 0 0 1px var(--q-sep); }
 .sp-row .league-badge + .league-badge { margin-left: -14px; }
 .sc-badge { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--q-fill-3); color: var(--q-label-2); font: 600 16px/1 var(--q-font-rounded); }
 .sp-row.on .sc-badge { background: var(--q-label, #fff); color: var(--q-bg, #000); }
 .sp-leagues { gap: 8px; padding: 0 16px 14px 104px; }
 .sp-leagues .q-chip { gap: 6px; }
-.sp-leagues .league-badge { --s: 20px; }
+.sp-leagues .league-badge { --s: 26px; }
 .sp-count { color: var(--q-muted); font: 600 15px/1 var(--q-font); }
 .sp-done { margin-top: 16px; }
 /* Chips that wrap. */
@@ -314,7 +314,7 @@ img { max-width: 100%; }
 /* Every league on one rail (the search first), to the screen's edges. */
 .q-chips.league-rail { margin: 0 calc(-1 * var(--q-margin, 16px)) 4px; padding: 2px var(--q-margin, 16px) 6px; scroll-padding-inline: var(--q-margin, 16px); }
 .league-rail .q-chip { padding-left: 6px; }
-.league-rail .q-chip .league-badge { --s: 24px; }
+.league-rail .q-chip .league-badge { --s: 28px; }
 .league-rail .rail-gap { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 4px; background: var(--q-separator, rgba(128, 128, 128, 0.35)); }
 /* A league tile's logo with its dark-screen version (cards.js leagueTile): the picture adds no box. */
 .q-logo .q-logo-pic { display: contents; }
@@ -333,21 +333,21 @@ img { max-width: 100%; }
 /* The search sheet: the field, then leagues, teams and players as rows. */
 .fx-search { margin: 4px 0 8px; }
 .pic-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--q-fill-4); }
-.pic-tile .logo:not(.round) { width: 32px; height: 32px; border-radius: 0; background: none; }
-.pic-tile .logo.round { width: 40px; height: 40px; }
-.pic-tile .league-badge { --s: 30px; }
+.pic-tile .logo:not(.round) { width: 42px; height: 42px; border-radius: 0; background: none; }
+.pic-tile .logo.round { width: 46px; height: 46px; }
+.pic-tile .league-badge { --s: 38px; }
 
 /* ==== 轉播: when and where ==== */
 .guide-link { min-width: 0; margin-top: 16px; }
 /* Each service by its own mark; + the way to add one. */
 .ml-pic.svc { background: none; box-shadow: none; }
-.ml-pic.svc .service-mark { width: 56px; height: 56px; border-radius: 14px; }
+.ml-pic.svc .service-mark { width: 62px; height: 62px; border-radius: 16px; }
 .ml-item small.on { color: var(--live); font-weight: 600; }
 .ml-add { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--q-fill-3); color: var(--q-label-2); }
 .ml-add svg { width: 24px; height: 24px; }
 .svc-rail { margin-bottom: 8px; }
 .svc-rail .q-chip { gap: 6px; }
-.svc-rail .service-mark { width: 20px; height: 20px; border-radius: 6px; }
+.svc-rail .service-mark { width: 24px; height: 24px; border-radius: 7px; }
 .tv-guide-sheet .svc-open { margin-top: 20px; }
 .tvg-wait { padding: 16px; }
 /* A guide (its sheet): a day at a time, a showing a row. */
@@ -375,7 +375,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tvg-row:has(.tvg-body:not(:disabled):active) { background: var(--q-fill-2, rgba(128, 128, 128, 0.12)); }
 .tvg-body { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .tvg-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.tvg-head .league-badge { --s: 20px; }
+.tvg-head .league-badge { --s: 26px; }
 .tvg-title { overflow: hidden; font: 600 15px/1.3 var(--q-font); white-space: nowrap; text-overflow: ellipsis; }
 .tvg-chs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tvg-detail { color: var(--q-label-2); font-size: 12px; }
@@ -392,8 +392,8 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 /* 球隊: a tile a team on its club's colour (Jay 12-29), the kit's tile grid; 熱門球隊's the same, plain. */
 .tft { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 188px; padding: 14px; border-radius: var(--q-r-card, 22px); background: var(--o2-card, var(--q-surface)); box-shadow: var(--o2-depth, none); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tft.on-club { background: linear-gradient(165deg, var(--tc), var(--ta)); color: var(--ton); }
-.tft-pic { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 12px; border-radius: 18px; background: var(--q-logo-bg, #fff); overflow: hidden; }
-.tft-pic > :is(.logo, .driver-badge, .logo-fallback) { width: 48px; height: 48px; border-radius: 0; background: none; object-fit: contain; }
+.tft-pic { display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 12px; border-radius: 18px; background: var(--q-logo-bg, #fff); overflow: hidden; }
+.tft-pic :is(.logo, .driver-badge, .logo-fallback) { width: 62px; height: 62px; border-radius: 0; background: none; object-fit: contain; }
 .tft-name { max-width: 100%; font: 700 19px/1.2 var(--q-font); overflow-wrap: break-word; word-break: keep-all; }
 .tft-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; min-width: 0; color: var(--q-label-2); font: var(--q-t-footnote); }
 .tft-sub .result-pill.sm { padding: 1px 6px; font-size: 12px; white-space: nowrap; }
@@ -406,8 +406,6 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tft.on-club .tft-next strong.live { color: inherit; }
 .tft.on-club .result-pill { background: rgba(0, 0, 0, 0.32); color: #fff; }
 .tft.suggest { min-height: 0; }
-.tft.suggest .tft-pic { width: 52px; height: 52px; border-radius: 15px; }
-.tft.suggest .tft-pic > .logo { width: 38px; height: 38px; }
 .tft.suggest .tft-name { font-size: 17px; }
 /* A tile alone in its row lies on its side, as the kit's does. */
 .tft-grid > .tft:is(:only-child, .q-alone) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 14px; min-height: 0; }
@@ -415,7 +413,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tft-grid > .tft:is(:only-child, .q-alone) > :is(.tft-next, .tft-none) { padding-top: 6px; }
 .tf-row { display: grid; gap: 12px; padding: 16px; border-radius: var(--q-r-card, 22px); background: var(--q-surface); }
 .tf-team { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.logo.tf-logo { flex: none; width: 52px; height: 52px; padding: 7px; border-radius: 16px; background: var(--q-fill-4); object-fit: contain; }
+.logo.tf-logo { flex: none; width: 60px; height: 60px; padding: 5px; border-radius: 18px; background: var(--q-fill-4); object-fit: contain; }
 .logo.tf-logo.round, .tf-logo:is(.logo-fallback, .logo-flag, .driver-badge) { padding: 0; border-radius: 50%; }
 .tf-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .tf-name strong { font: 600 18px/1.25 var(--q-font); overflow-wrap: anywhere; }
@@ -426,7 +424,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .tf-games > * { border-top: var(--q-hairline, 0.5px) solid var(--q-sep); }
 .tf-wait { color: var(--q-label-2); }
 .tf-game { display: grid; grid-template-columns: 44px 22px minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: none; color: inherit; font: 500 15px/1.25 var(--q-font); text-align: left; cursor: pointer; }
-.tf-game .logo { width: 22px; height: 22px; }
+.tf-game .logo { width: 28px; height: 28px; }
 .tf-k { color: var(--q-label-2); font: 600 12px/1.2 var(--q-font); }
 .tf-opp { min-width: 0; overflow-wrap: break-word; word-break: keep-all; }
 .tf-score { font: 500 16px/1 var(--q-font-rounded); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -456,18 +454,18 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .fg-off { flex: none; width: 44px; padding: 0; border: 0; background: none; color: var(--q-text-2); font-size: 20px; }
 /* Nothing followed: popular teams, colour-washed tiles, a tap each. */
 .suggest-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--q-sep, rgba(0,0,0,.08)); }
-.suggest-tile .logo, .suggest-tile .logo.sm { width: 32px; height: 32px; border-radius: 0; background: none; object-fit: contain; }
+.suggest-tile .logo, .suggest-tile .logo.sm { width: 42px; height: 42px; border-radius: 0; background: none; object-fit: contain; }
 .suggest-add { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--q-fill-3); color: var(--q-accent); font: 600 20px/1 var(--q-font); cursor: pointer; }
 .suggest-add::after { content: ''; position: absolute; inset: -8px; }
 .suggest-add svg { width: 18px; height: 18px; }
 
 /* Narrow phones: the time column and a followed card's rows give way first. */
 @media (max-width: 359px) {
-  .event-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 12px 12px 12px 14px; }
-  .side .logo:not(.round):not(.logo-fallback):not(.logo-flag), .side :is(.logo.round, .logo-fallback, .logo-flag) { width: 26px; height: 26px; }
+  .event-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 10px 12px 10px 14px; }
+  .side .logo:not(.round):not(.logo-fallback):not(.logo-flag), .side :is(.logo.round, .logo-fallback, .logo-flag) { width: 32px; height: 32px; }
   .side-name { font-size: 15px; }
   .watch-row.in-meta > .watch-btn { left: 12px; }
-  .logo.tf-logo { width: 44px; height: 44px; }
+  .logo.tf-logo { width: 50px; height: 50px; }
   /* A followed card's game: its label on a line of its own, the opponent the whole width under it. */
   .tf-game, .pf-head { grid-template-columns: 22px minmax(0, 1fr) auto; font-size: 14px; }
   :is(.tf-game, .pf-head) > .tf-k { grid-column: 1 / -1; grid-row: 1; }
@@ -479,12 +477,12 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 
 /* ==== Sheets: a match, a race weekend, a team, a player, the tables ==== */
 /* ---- Logos and league marks ---- */
-.logo { width: 28px; height: 28px; flex: none; object-fit: contain; border-radius: 6px; }
-.logo.xs { width: 18px; height: 18px; vertical-align: -4px; }
-.logo.sm { width: 22px; height: 22px; }
-.logo.lg { width: 52px; height: 52px; }
-.logo.xl { width: 68px; height: 68px; }
-.logo.xxl { width: 88px; height: 88px; }
+.logo { width: 34px; height: 34px; flex: none; object-fit: contain; border-radius: 6px; }
+.logo.xs { width: 24px; height: 24px; vertical-align: -6px; }
+.logo.sm { width: 30px; height: 30px; }
+.logo.lg { width: 64px; height: 64px; }
+.logo.xl { width: 84px; height: 84px; }
+.logo.xxl { width: 96px; height: 96px; }
 .logo.round.xxl, .logo.round.xl { object-position: center 18%; }
 .logo.round { border-radius: 50%; object-fit: cover; background: var(--q-sunken); }
 .logo-fallback {
@@ -495,13 +493,17 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .logo-fallback.mark svg { width: 58%; height: 58%; }
 /* One of today's picks among the games on now: said on its row. */
 @keyframes pulse { 50% { opacity: 0.3; } }
+/* (A mark with an empty edge of its own, ui.js ROOMY: no padding on top of it.) */
+:is(.side, .sc-side) .logo.roomy:not(.round):not(.logo-fallback):not(.logo-flag), .logo.tf-logo.roomy { padding: 0; }
+.hc-logo .logo.roomy { width: 100%; height: 100%; }
+.tft-pic .logo.roomy { width: 72px; height: 72px; }
 .logo-wrap { display: inline-flex; flex: none; line-height: 0; }
-.league-badge { --s: 18px; display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; }
-.league-badge .logo-wrap { display: grid; place-items: center; width: 78%; height: 78%; }
+.league-badge { --s: 24px; display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); overflow: hidden; }
+.league-badge .logo-wrap { display: grid; place-items: center; width: 86%; height: 86%; }
 .league-badge .league-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .league-badge.wide .logo-wrap { width: 94%; height: 94%; }
 .league-badge .league-icon { display: grid; place-items: center; font-size: calc(var(--s) * 0.6); line-height: 1; }
-.q-chip .lg-mark { --s: 20px; margin-right: 6px; vertical-align: -5px; }
+.q-chip .lg-mark { --s: 26px; margin-right: 6px; vertical-align: -7px; }
 .logo-flag { display: inline-grid; place-items: center; font-size: 1.15em; line-height: 1; background: none; }
 .driver-badge { display: inline-grid; place-items: center; border-radius: 50%; background: var(--team, #8a8f98); color: #fff; font-weight: 600; font-size: 11px; letter-spacing: 0.02em; }
 .sheet-lg { display: inline-flex; align-items: center; gap: 8px; }
@@ -510,9 +512,9 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
 .q-sheet-head > h2.sheet-lg > span:last-child, .sheet-league > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The league's mark and name: a tap to the league (賽事), drawn as the title it is. */
 .sheet-league { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.sheet-lg .lg-mark { --s: 28px; }
+.sheet-lg .lg-mark { --s: 34px; }
 /* A race weekend's country: a round flag before its name. */
-.race-flag { flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
+.race-flag { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 .race-flag.big { width: 28px; height: 28px; }
 .race-flag.emoji { display: inline-grid; place-items: center; font-size: 15px; line-height: 1; }
 .race-flag.emoji.big { font-size: 24px; }
@@ -570,7 +572,7 @@ dialog[open] > .sheet-body:has(> .tabbed-page) { flex-grow: 1; display: flex; fl
    sheet's width, the score the biggest thing and level with the crests' middle,
    the status under it; each side's name, then its record, then 追蹤 small and quiet. */
 @container q-sheet (max-width: 599px) {
-  .match-head { --mh-logo: clamp(56px, 18cqi, 76px); --mh-score: clamp(30px, 10.5cqi, 44px); }
+  .match-head { --mh-logo: clamp(66px, 22cqi, 92px); --mh-score: clamp(30px, 10.5cqi, 44px); }
   .mh-team .logo.lg { width: var(--mh-logo); height: var(--mh-logo); }
   .mh-team strong { font-weight: 700; }
   .mh-side { gap: 2px; }
@@ -652,8 +654,8 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .plays .play-when > * { overflow: hidden; text-overflow: ellipsis; }
 .plays .play-when small { font-size: 11px; }
 .plays .play-when.run-logo { align-items: flex-end; }
-.plays .play-when.run-logo .logo { width: 30px; height: 30px; object-fit: contain; border-radius: 0; background: none; }
-.plays .play-when.run-logo .play-none .lg-mark { --s: 30px; }
+.plays .play-when.run-logo .logo { width: 34px; height: 34px; object-fit: contain; border-radius: 0; background: none; }
+.plays .play-when.run-logo .play-none .lg-mark { --s: 34px; }
 .lineups { display: grid; gap: 12px; }
 .roster-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .roster-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; border-top: 1px solid var(--q-divider, var(--q-border)); }
@@ -881,7 +883,7 @@ tbody th.left small { color: var(--q-muted); font-weight: 500; }
 .wp-why-row > .rc-pin-n { flex: none; margin: 0; }
 .wp-why-row + .wp-why-row { padding-top: 8px; border-top: 0.5px solid var(--q-separator, var(--q-border)); }
 .wp-why-icon { flex: none; display: inline-flex; }
-.wp-why-icon .logo, .wp-mo-face .logo { width: 26px; height: 26px; }
+.wp-why-icon .logo, .wp-mo-face .logo { width: 32px; height: 32px; }
 .wp-mo-face { display: inline-flex; align-items: center; justify-content: center; }
 /* Two players named (a homer and a single, back to back): both faces, the
    second down and to the right over the first, in the one face's column. */
@@ -944,8 +946,8 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
    play on one line, the team and who helped small beneath. */
 .play-text { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .play-text > .wp-who, .play-text > .logo, .play-text > .logo-wrap, .play-text > .play-none { flex: none; }
-.plays .play-text .logo, .plays .play-text > .play-none { width: 30px; height: 30px; vertical-align: 0; }
-.lp-feed .play-text .logo, .lp-feed .play-text > .play-none { width: 22px; height: 22px; vertical-align: 0; }
+.plays .play-text .logo, .plays .play-text > .play-none { width: 34px; height: 34px; vertical-align: 0; }
+.lp-feed .play-text .logo, .lp-feed .play-text > .play-none { width: 28px; height: 28px; vertical-align: 0; }
 .play-text .logo-wrap { display: inline-flex; }
 .play-text .logo.play-team { object-fit: contain; border-radius: 0; background: none; }
 .play-words { display: grid; gap: 1px; min-width: 0; }
@@ -962,8 +964,8 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 .play-text .play-face:has(> .play-badge) { margin-inline-end: 3px; }
 /* (Jay 2026-11-14, "head is being covered and white": a small chip at the face's corner, the face showing, on
    the card's own colour with the theme's logo (ESPN's dark one in dark mode), never a white disc.) */
-.play-text .play-face .logo.play-badge { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; padding: 1px; border-radius: 50%; background: var(--q-surface, #fff); box-shadow: 0 0 0 1px var(--q-sep, rgba(127, 127, 127, 0.3)); object-fit: contain; }
-.plays .play-text .play-face .logo.play-badge { right: -5px; bottom: -3px; width: 16px; height: 16px; }
+.play-text .play-face .logo.play-badge { position: absolute; right: -5px; bottom: -4px; width: 17px; height: 17px; padding: 1px; border-radius: 50%; background: var(--q-surface, #fff); box-shadow: 0 0 0 1px var(--q-sep, rgba(127, 127, 127, 0.3)); object-fit: contain; }
+.plays .play-text .play-face .logo.play-badge { right: -6px; bottom: -4px; width: 19px; height: 19px; }
 .cmp-row > strong { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .cmp-val small { display: block; font-size: 11.5px; font-weight: 600; color: var(--q-muted); line-height: 1.3; }
 .fx-card { min-width: 0; overflow: hidden; }
@@ -1066,8 +1068,8 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
 /* A red card. */
 .lg-red { flex: none; width: 9px; height: 12px; border-radius: 2px; background: #e5383b; }
 .lp-last { margin: 0; font-size: 13px; line-height: 1.45; color: var(--q-text-2); display: grid; gap: 2px; }
-.league-badge.mid { --s: 26px; }
-.league-badge.big { --s: 40px; }
+.league-badge.mid { --s: 36px; }
+.league-badge.big { --s: 48px; }
 /* ---- Nothing cut on a phone: live status, league names, live lines and titles take two lines ---- */
 .live-line span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.3; }
 .live-line.base { margin-top: 6px; gap: 9px; }
@@ -1078,7 +1080,7 @@ button.rc-chip { padding: 0; border: 0; background: none; color: inherit; font: 
    team's colour where it has one: a soft wash, the picture on a ring of it. */
 .player-hero { padding: 14px; border-radius: 18px; background: var(--q-surface); border: 1px solid var(--q-border); }
 .player-hero.tinted { padding: 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--hero) 22%, var(--q-surface)) 0%, var(--q-surface) 78%); border: 1px solid color-mix(in srgb, var(--hero) 30%, var(--q-border)); }
-.player-hero.tinted > .logo.round { box-shadow: 0 0 0 3px var(--q-surface), 0 0 0 5px var(--hero); }
+.player-hero.tinted > .logo.round, .player-hero.tinted > .logo-wrap > .logo.round { box-shadow: 0 0 0 3px var(--q-surface), 0 0 0 5px var(--hero); }
 .hero-form { display: flex; align-items: center; gap: 4px; margin-top: 8px; min-width: 0; overflow: hidden; }
 .hero-form small { flex: none; margin-right: 2px; white-space: nowrap; }
 .hero-form .pos-pill { flex: none; font-size: 12px; padding: 1px 6px; }
@@ -1115,7 +1117,7 @@ table.game-log td, table.game-log th { white-space: nowrap; }
 .glog-date { color: var(--q-label-2); font: 600 13px/1.2 var(--q-font); }
 .glog-opp { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
 .glog-opp strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.glog-opp .logo-wrap, .glog-opp .logo { width: 20px; height: 20px; object-fit: contain; }
+.glog-opp .logo-wrap, .glog-opp .logo { width: 26px; height: 26px; object-fit: contain; }
 /* (The competition under the line, so the result stays on it.) */
 .glog-comp { order: 3; flex-basis: 100%; margin-top: -2px; color: var(--q-muted); font-size: 12px; }
 .glog-head .result-pill { margin-left: auto; font-size: 12.5px; padding: 2px 9px; }
@@ -1276,7 +1278,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .wk-count small { margin-left: 1px; font-size: 13px; font-weight: 500; color: var(--q-label-2, var(--q-muted)); }
 .wk-sub { min-width: 0; font-size: 12px; line-height: 16px; color: var(--q-label-2, var(--q-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wk-winner { display: flex; align-items: center; gap: var(--q-s-2, 8px); min-width: 0; }
-.wk-winner .logo { flex: none; width: 28px; height: 28px; }
+.wk-winner .logo { flex: none; width: 34px; height: 34px; }
 .wk-podium { display: flex; gap: var(--q-s-3, 12px); }
 .wk-pod { display: inline-flex; align-items: center; gap: 4px; color: var(--q-label); font-weight: 600; }
 .wk-pod em { font-style: normal; font-weight: 400; color: var(--q-label-2, var(--q-muted)); }
@@ -1372,7 +1374,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .live-line.base .live-text > .live-who { display: flex; align-items: center; gap: 6px; }
 .live-line.base .live-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lp-person > .logo { width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; background: var(--q-surface); border: 1px solid transparent; }
+.lp-person > .logo, .lp-person > .logo-wrap > .logo { width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; background: var(--q-surface); border: 1px solid transparent; }
 .lp-person p { min-width: 0; }
 /* ---- F1 live board: the part or lap, the time left and the flag on top, then the cars in the result's own rows ---- */
 .live-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1515,7 +1517,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-col { flex-basis: calc((100% - 14px) / 2); }
 .br-tie { padding: 9px 9px; }
 .br-side { grid-template-columns: 12px auto minmax(0, 1fr) auto; gap: 4px; font-size: 14px; }
-.br-side .logo { width: 20px; height: 20px; }
+.br-side .logo { width: 26px; height: 26px; }
 /* (Its logos in the logos' column, the seed's left empty: lined up with the side above it, Jay 12-03.) */
 .br-maybe { grid-column: 2 / 5; gap: 4px; }
 /* A side clinched at its seed (a predicted bracket's): its seed filled in the text's own colour, never green (Jay 2026-11-06: "I hate the green"), the rest still a guess. */
@@ -1525,7 +1527,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .br-tie.br-group { gap: 3px; padding: 8px 9px; align-content: start; }
 .br-gname { font-size: 11px; font-weight: 600; color: var(--q-muted); margin-bottom: 1px; }
 .br-grow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: 12.5px; padding-left: 5px; border-left: 3px solid var(--zone, transparent); border-radius: 2px; }
-.br-grow .logo { width: 16px; height: 16px; }
+.br-grow .logo { width: 22px; height: 22px; }
 .br-grow .br-name { font-weight: 600; }
 .br-rec { font-size: 12px; font-weight: 600; color: var(--q-muted); }
 .br-undrawn { padding: 14px 11px; border: 1px dashed var(--q-border); border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--q-muted); text-align: center; }
@@ -1535,7 +1537,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .po-sure { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; white-space: nowrap; }
 .br-opt { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .br-maybe .br-name { overflow: visible; }
-.br-maybe .logo { width: 20px; height: 20px; flex: none; }
+.br-maybe .logo { width: 24px; height: 24px; flex: none; }
 .br-or { color: var(--q-muted); font-weight: 600; }
 .br-maybe .br-won { display: none; }
 .br-maybe.tight .br-opt .br-name { display: none; }
@@ -1552,7 +1554,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .bracket.stacked .br-ties { gap: 10px; }
 .bracket.stacked .br-tie { padding: 12px 14px; gap: 8px; }
 .bracket.stacked .br-side { grid-template-columns: 16px auto minmax(0, 1fr) auto; gap: 9px; font-size: 15.5px; }
-.bracket.stacked .br-side .logo { width: 26px; height: 26px; }
+.bracket.stacked .br-side .logo { width: 32px; height: 32px; }
 .bracket.stacked .br-maybe { grid-column: 2 / 5; gap: 6px; }
 .bracket.stacked .br-name, .bracket.stacked .br-note { overflow: visible; white-space: nowrap; }
 .bracket.no-seeds .br-seed { display: none; }
@@ -1667,7 +1669,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .sess-where::before { content: '· '; }
 /* 勝率預測 to come: each side's logo by its name; each driver's face by theirs. */
 .wc-labels span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.wc-labels .logo.xs { width: 20px; height: 20px; flex: none; vertical-align: 0; }
+.wc-labels .logo.xs { width: 26px; height: 26px; flex: none; vertical-align: 0; }
 .rc-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .rc-name > span { white-space: nowrap; }
 .rc-name .logo { width: 24px; height: 24px; flex: none; vertical-align: 0; font-size: 9.5px; }
@@ -1683,11 +1685,11 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .mh-side .follow-btn { margin-top: 8px; }
 /* 勝率走勢: each side's logo in a column beside the chart (home at the top,
    away at the bottom, as the halves are coloured), the marks under it lined up. */
-.wp-frame { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.wp-frame { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; margin-top: 6px; }
 .wp-frame .wp-plot { margin-top: 0; }
 .wp-sides { display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 2px 0; }
-.wp-sides .logo, .wc-labels .logo { width: 20px; height: 20px; flex: none; vertical-align: 0; object-fit: contain; }
-.wp-axis-in { margin-left: 30px; }
+.wp-sides .logo, .wc-labels .logo { width: 28px; height: 28px; flex: none; vertical-align: 0; object-fit: contain; }
+.wp-axis-in { margin-left: 36px; }
 .wp-gain { --side: var(--q-text-2); color: var(--ink, var(--side)); background: color-mix(in srgb, var(--side) 16%, transparent); }
 .wp-gain.home, .wp-gain.away { color: var(--ink, var(--side)); background: color-mix(in srgb, var(--side) 16%, transparent); }
 /* The F1 chart's drivers: each face in a ring of their team's colour (a teammate's dashed, as their line). */
@@ -1696,8 +1698,8 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 .rc-chip.mate i.rc-face { width: 24px; height: 24px; border: 2px dashed var(--team); }
 .rc-chip i.rc-face .logo { width: 100%; height: 100%; vertical-align: 0; font-size: 8px; }
 .play-none { display: inline-grid; place-items: center; }
-.plays .play-none .lg-mark { --s: 30px; }
-.lp-feed .play-none .lg-mark { --s: 22px; }
+.plays .play-none .lg-mark { --s: 34px; }
+.lp-feed .play-none .lg-mark { --s: 28px; }
 /* One match followed on its own: the match sheet's button, 追蹤's list. */
 .mh-follow { display: flex; justify-content: center; margin: 10px 0 2px; }
 .game-follow { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--q-sunken); color: var(--q-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
@@ -1737,7 +1739,7 @@ table.game-log { border-collapse: separate; border-spacing: 0; }
 /* Its name, and a club's league under it (歐協聯資格賽), each on one line: the short name where the whole one doesn't fit, never a pill of three lines (Jay 11-17). */
 .hero-team-text { display: grid; min-width: 0; line-height: 1.25; }
 .hero-team-text > .one-line { min-width: 0; overflow: hidden; white-space: nowrap; }
-.hero-team .logo, .hero-team .logo-wrap { width: 20px; height: 20px; flex: none; object-fit: contain; }
+.hero-team .logo, .hero-team .logo-wrap { width: 28px; height: 28px; flex: none; object-fit: contain; }
 /* A driver's long team name takes two lines, never cut. */
 .hero-team { border-radius: 14px; text-align: left; }
 .hero-team span { white-space: normal; overflow-wrap: anywhere; min-width: 0; line-height: 1.25; }
@@ -1801,7 +1803,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 .h2h-bar i.home { background: var(--home); }
 /* Every sport's meetings card the same: badges and numbers big enough to read across (Jay 2026-11-01). */
 .h2h { gap: 14px; }
-.h2h .h2h-who .logo-wrap, .h2h .h2h-who .logo { width: 30px; height: 30px; flex: none; }
+.h2h .h2h-who .logo-wrap, .h2h .h2h-who .logo { width: 38px; height: 38px; flex: none; }
 .h2h .h2h-who { gap: 8px; }
 .h2h .h2h-side .h2h-name { font-size: 15px; }
 .h2h .h2h-n { font-size: 28px; }
@@ -1814,13 +1816,13 @@ button.lp-person.tap:active { opacity: 0.6; }
    "not aligned and look like snake"); the winner's score bright; a › to open it where the app has it. */
 .h2h-games .h2h-game { grid-template-columns: 4.6em minmax(0, 1fr) 2.2em; }
 .h2h-games div.h2h-game { cursor: default; }
-.h2h-line { justify-self: center; display: grid; grid-template-columns: 22px var(--sw, 3ch) 1em var(--sw, 3ch) 22px; align-items: center; column-gap: 12px; font-size: 17px; }
+.h2h-line { justify-self: center; display: grid; grid-template-columns: 28px var(--sw, 3ch) 1em var(--sw, 3ch) 28px; align-items: center; column-gap: 12px; font-size: 17px; }
 .h2h-line .ls-dash { text-align: center; color: var(--q-label-2); }
 .h2h-sc { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--q-label-2); }
 .h2h-sc.right { text-align: left; }
 .h2h-sc.win { color: var(--q-label); }
 .h2h-logo { display: flex; }
-.h2h-logo .logo-wrap, .h2h-logo .logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
+.h2h-logo .logo-wrap, .h2h-logo .logo { width: 28px; height: 28px; flex: none; object-fit: contain; }
 .h2h-games .ls-chev { justify-self: end; }
 /* A meeting level after extra time and settled on penalties: a draw, PK at its end (the bright side won them). */
 .h2h-pk { justify-self: end; color: var(--q-label-2); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
@@ -2206,7 +2208,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 .sub-at { color: var(--q-muted); font-size: 12px; white-space: nowrap; }
 .sub-who { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 .sub-who.sent { grid-column: 2 / -1; }
-.sub-who .logo.xs { width: 20px; height: 20px; flex: none; }
+.sub-who .logo.xs { width: 24px; height: 24px; flex: none; }
 .sub-arrow { width: 9px; font-size: 13px; font-weight: 600; line-height: 1; text-align: center; }
 .sub-arrow.in { color: #1fa34a; }
 .sub-arrow.out { color: #d9443a; }
@@ -2274,7 +2276,7 @@ button.lp-person.tap:active { opacity: 0.6; }
 /* A team named anywhere: its logo beside the name (teamTag). */
 .team-tag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; vertical-align: middle; }
 .team-tag > .logo, .team-tag > picture { flex: none; }
-.team-tag .logo.xs { width: 1.25em; height: 1.25em; vertical-align: 0; }
+.team-tag .logo.xs { width: 1.6em; height: 1.6em; vertical-align: 0; }
 .team-tag > span:last-child { min-width: 0; }
 /* A team's name and logo as a tap to its page: looks as it did, darkens while pressed. */
 button.team-tag, button.team-tap { border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; font-weight: inherit; text-align: inherit; -webkit-tap-highlight-color: transparent; }
@@ -2352,7 +2354,7 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
 .ls-side b { font-weight: 600; }
 .ls-side.win { color: var(--q-label); }
 .ls-side.win b { font-weight: 600; }
-.ls-side .logo-wrap, .ls-side .logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
+.ls-side .logo-wrap, .ls-side .logo { width: 28px; height: 28px; flex: none; object-fit: contain; }
 .ls-dash { color: var(--q-muted); }
 .ls-chev { color: var(--q-muted); font-size: 17px; justify-self: end; }
 .ls-dash { text-align: center; }
@@ -2380,7 +2382,7 @@ button.team-tag:active, button.team-tap:active { opacity: 0.6; }
 
 /* 賽事's 全部: a league's head, its mark beside its name, how many at the right. */
 .all-league .q-section-head { align-items: center; justify-content: flex-start; gap: 8px; }
-.all-league .q-section-head > .league-badge { --s: 24px; }
+.all-league .q-section-head > .league-badge { --s: 32px; }
 .all-league .q-section-head h2 { flex: 1; min-width: 0; }
 /* (The hero heads the day; the first league right under it, Jay 2026-10-27 "so much gap".) */
 .all-day .hero-game + .q-section { margin-top: 24px; }
@@ -2644,7 +2646,7 @@ button.fp-out:active { opacity: 0.6; }
 .career-teams .info-v { color: var(--q-text-2, var(--q-muted)); font-weight: 600; }
 .career-teams li.q-press { cursor: pointer; }
 .season-team { display: inline-flex; align-items: center; gap: 6px; }
-.season-team .logo-wrap, .season-team .logo { width: 18px; height: 18px; object-fit: contain; }
+.season-team .logo-wrap, .season-team .logo { width: 24px; height: 24px; object-fit: contain; }
 .season-team small { font-size: 11px; }
 /* (Every column on a 320 phone: nothing to scroll.) */
 table.career-seasons th, table.career-seasons td { padding-left: 4px; padding-right: 4px; }
@@ -2754,13 +2756,13 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 .lb-stat-name { font-size: 13px; font-weight: 600; color: var(--q-label-2, var(--q-muted)); }
 .lb-stat[aria-pressed='true'] .lb-stat-name { color: var(--accent); }
 .lb-stat-lead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
-.lb-stat-lead .logo.sm { width: 26px; height: 26px; }
+.lb-stat-lead .logo.sm { width: 32px; height: 32px; }
 .lb-stat-lead strong { font-size: 15px; font-weight: 600; }
 .lb-stat-lead b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* The ranking, a size up: faces you can see, the value by its bar. */
 .lb-wide .lb-list { container-type: inline-size; }
 .lb-wide .lb-row { grid-template-columns: 2em auto minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0; }
-.lb-wide .lb-row > .logo.sm, .lb-wide .lb-row > .skel-pic { width: 40px; height: 40px; }
+.lb-wide .lb-row > .logo-wrap > .logo.sm, .lb-wide .lb-row > .logo.sm, .lb-wide .lb-row > .skel-pic { width: 40px; height: 40px; }
 .lb-wide .lb-rank { font-size: 14px; }
 .lb-wide .lb-name strong { font-size: 16px; }
 .lb-wide .lb-name small { font-size: 13px; }
@@ -2785,9 +2787,9 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 @media (max-height: 520px) {
   .q-hero-card.hero-game { gap: 6px 10px; padding: 12px 14px; }
   .hero-game .q-hc-btn { min-height: 36px; }
-  .hc-logo { width: 38px; height: 38px; border-radius: 12px; }
-  .hc-logo .logo { width: 27px; height: 27px; }
-  .hc-logo .logo.round { width: 38px; height: 38px; }
+  .hc-logo { width: 44px; height: 44px; border-radius: 13px; }
+  .hc-logo .logo { width: 38px; height: 38px; }
+  .hc-logo .logo.round { width: 44px; height: 44px; }
   .hc-name { font-size: 18px; line-height: 22px; }
   .hc-score { font-size: 30px; line-height: 34px; }
   .hc-status { padding: 4px 9px; }
@@ -2809,7 +2811,7 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 @media (max-height: 520px) {
   /* A game's head in a sheet: the sides smaller, so the tabs show on the first screen. */
   .match-head { gap: 10px; padding-top: 0; }
-  .mh-team .logo.lg { width: 40px; height: 40px; }
+  .mh-team .logo.lg { width: 48px; height: 48px; }
   .mh-side .q-chip { margin-top: 2px; min-height: 30px; padding-block: 0; font-size: 14px; }
   .mh-score { font-size: 28px; }
   .mh-time { font-size: 22px; }
@@ -2817,16 +2819,16 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 @media (max-height: 520px) {
   /* A team's or a player's head in a sheet: smaller, the tabs on the first screen. */
   .team-hero { padding-block: 12px; }
-  .team-hero .logo.xl { width: 52px; height: 52px; }
+  .team-hero .logo.xl { width: 62px; height: 62px; }
 }
 /* A team's head on a narrow phone: 追蹤 under the name, so the name has the row (洛杉磯湖人 broke in two at 320). */
 @media (max-width: 360px) {
   .team-hero { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
   .team-hero > .team-hero-text { grid-column: 2; grid-row: 1; }
   .team-hero > .follow-btn { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; }
-  .team-hero > .hero-form { grid-column: 2; grid-row: 3; margin-top: 0; }
-  .team-hero > :first-child { grid-row: 1 / 4; }
-  .team-hero .logo.xl { width: 52px; height: 52px; }
+  .team-hero > .hero-form { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+  .team-hero > :first-child { grid-row: 1 / 3; }
+  .team-hero .logo.xl { width: 62px; height: 62px; }
 }
 
 /* ---- A page in a sheet, laid out wide (Jay 2026-11-01: a game on a phone
@@ -2934,7 +2936,7 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
      240 of 390 points.) One row: the stage under the time, the follows
      small, 追蹤這場比賽 the ☆ in the sheet's head; the tabs closer. */
   .q-sheet-wide .match-head { padding: 0 0 2px; }
-  .q-sheet-wide .mh-team .logo.lg { width: 32px; height: 32px; }
+  .q-sheet-wide .mh-team .logo.lg { width: 40px; height: 40px; }
   .q-sheet-wide .mh-side :is(.q-chip, .follow-btn) { min-height: 28px; margin: 0; padding: 0 10px; font-size: 13px; }
   .q-sheet-wide .mh-time { font-size: 22px; line-height: 1.1; }
   .q-sheet-wide .mh-score { font-size: 26px; }
@@ -3028,8 +3030,8 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
 .ml-strip { display: flex; gap: 4px; margin: 0 -16px; padding: 0 12px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ml-strip::-webkit-scrollbar { display: none; }
 .ml-item { flex: none; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 80px; padding: 4px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ml-pic { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 4px; border-radius: 50%; background: var(--o2-card, var(--q-surface)); box-shadow: var(--o2-depth, none); }
-.ml-pic .league-badge.ml-mark { --s: 38px; background: none; box-shadow: none; }
+.ml-pic { display: grid; place-items: center; width: 66px; height: 66px; margin-bottom: 4px; border-radius: 50%; background: var(--o2-card, var(--q-surface)); box-shadow: var(--o2-depth, none); }
+.ml-pic .league-badge.ml-mark { --s: 54px; background: none; box-shadow: none; }
 .ml-item strong { font: 600 14px/1.25 var(--q-font); white-space: nowrap; }
 .ml-item small { color: var(--q-label-2); font: 400 12px/1.3 var(--q-font); white-space: nowrap; }
 :root.q-wide :is(.fl-board, .tv-split) .ml-strip { flex-wrap: wrap; margin: 0; padding: 0; gap: 12px 8px; overflow: visible; }
@@ -3068,7 +3070,7 @@ table.career-seasons th:last-child, table.career-seasons td:last-child { padding
    sheet's room. A phone, upright or on its side, as before. */
 @media (min-height: 521px) {
   @container q-sheet (min-width: 600px) {
-    .mh-team .logo.lg { width: 92px; height: 92px; }
+    .mh-team .logo.lg { width: 108px; height: 108px; }
     .mh-team { gap: 10px; }
     .mh-team strong { font-size: 22px; font-weight: 700; }
     .mh-side small { font-size: 14px; }
@@ -3213,7 +3215,7 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 .hp-highs li.q-press { grid-template-columns: minmax(0, 1fr) auto auto; cursor: pointer; }
 .hp-highs .row-chev { color: var(--q-muted); font-size: 18px; line-height: 1; align-self: center; }
 .hp-high-when { display: flex; align-items: center; gap: 5px; }
-.hp-high-when .logo { width: 16px; height: 16px; }
+.hp-high-when .logo { width: 22px; height: 22px; }
 .hp-high { font: 600 24px/1 var(--nv-display, var(--q-font, system-ui)); font-variant-numeric: tabular-nums; color: var(--q-text); }
 
 /* 追蹤's hero held in its place while their teams' games are read (app.js nextHero). */
@@ -3270,6 +3272,9 @@ table.hp-splits tbody tr.hp-split-new > * { border-top-color: var(--q-divider, v
 button.fo-team:active { opacity: 0.6; }
 /* (A long name, 巴黎聖日耳曼 at 390, shrinks to fit (kit .q-fit-wrap), and wraps only past that, at
    its word (title.mjs nameWords: 巴黎 / 聖日耳曼): never cut, Jay 12-14.) */
+/* (Two teams a row: on a narrow phone the name keeps its room.) */
+@media (max-width: 400px) { .fo-team .logo.sm { width: 26px; height: 26px; } }
+@media (max-width: 359px) { .fo-team .logo.sm { width: 22px; height: 22px; } }
 .fo-name { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .fo-nologo { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-label-2); background: var(--q-fill-3); border-radius: 50%; }
 .fo-pct { font-size: 16px; font-weight: 600; color: var(--q-label-2); white-space: nowrap; }
@@ -3286,7 +3291,7 @@ button.fo-team:active { opacity: 0.6; }
 .fo-pages::-webkit-scrollbar { display: none; }
 .fo-page { min-width: 0; scroll-snap-align: start; }
 @media (max-width: 359px) { .fo-strip { column-gap: 12px; } .fo-team { gap: 6px; } .fo-title .fo-pct { font-size: 14px; } }
-.fo-skel-logo { width: 22px; height: 22px; border-radius: 50%; }
+.fo-skel-logo { width: 30px; height: 30px; border-radius: 50%; }
 .fo-skel-name { width: 45%; }
 .fo-skel-pct { width: 36px; }
 .fo-person .fo-pct { display: block; font-size: 14px; }
@@ -3563,9 +3568,9 @@ html[data-app] .hero-game.is-live { background: var(--q-surface); }
    edge (it also stuck out past the card's rounded corner). */
 html[data-app] .tm-row[style*='--tc']::after { display: none; }
 html[data-app] .tm-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: var(--q-logo-bg, #ffffff);
 }
 
