@@ -305,7 +305,10 @@ async function gameFor({ league = '', id = '', team = '', date = '' }) {
   const pick = date ? all.find(e => dayOf(Date.parse(e.start)) === date) : all.find(e => e.status?.state === 'in') || (all.findLast(e => e.status?.state === 'post' && Date.now() - Date.parse(e.start) < 20 * 3_600_000) ?? all.find(e => e.status?.state === 'pre') ?? all.at(-1));
   if (!pick) throw say(date ? `${t.name || team} 在 ${date}（台灣時間）沒有比賽。` : `${t.name || team} 最近沒有比賽，${leagueName(t.league)}可能在休賽季；給 date 可以查過去某一天。`);
   // (A team's own list carries no channels' marks or colours: the day's copy where there is one.)
-  return LEAGUES[pick.league].asia ? pick : espn.gameNow(pick.league, pick.id).catch(() => pick);
+  const e = LEAGUES[pick.league].asia ? pick : await espn.gameNow(pick.league, pick.id).catch(() => pick);
+  // (The last one over is what was asked as often as the next: both are said.)
+  const next = !date && pick.status?.state === 'post' ? all.find(x => x.status?.state === 'pre') : null;
+  return e && next ? { ...e, following: next } : e;
 }
 const personName = p => p?.full || p?.name || '';
 function tableRows(tables, sport, most) {
@@ -355,6 +358,7 @@ async function game(args) {
   const name = tid => (String(tid) === String(e.home?.id) ? e.home.name : String(tid) === String(e.away?.id) ? e.away.name : '');
   const now = sm?.status && e.status?.state !== 'post' && sm.status.state === 'post' ? { ...e, status: sm.status, home: { ...e.home, score: sm.home?.score ?? e.home.score, winner: sm.home?.winner }, away: { ...e.away, score: sm.away?.score ?? e.away.score, winner: sm.away?.winner } } : e;
   const out = gameRow(now);
+  if (e.following) out.nextGame = gameRow(tv.eltaTime(e.following));
   const round = await within(new Promise(r => { const t = espn.roundTag(e, 'zh', () => r(espn.roundTag(e, 'zh'))); if (t) r(t); }), 4000, '');
   if (round && !out.round) out.round = round;
   if (sm?.venue || sm?.city) out.venue = [sm.venue, sm.city].filter(Boolean).join('，') || out.venue;
